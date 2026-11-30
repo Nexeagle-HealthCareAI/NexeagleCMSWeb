@@ -64,7 +64,7 @@ export const NAV_GROUPS: NavGroup[] = [
         key: 'customers', label: 'Customers', items: [
             { key: 'hospitals', label: 'Hospitals · 1HMS', short: 'Hospitals', to: '/onboarded-hospitals', icon: Building2, allowed: has('onboarded-hospitals.view'), keywords: 'onboarded hospitals easyhms customers', alsoActive: ['/hospital/'] },
             { key: 'centres', label: 'Diagnostic centres · 1Rad', short: 'Centres', to: '/rad-centers', icon: ScanLine, allowed: has('dashboard.view'), keywords: '1rad radiology centers centres' },
-            { key: 'doctors', label: 'Doctors · Doctor Dekho', short: 'Doctors', to: '/doctors', icon: Stethoscope, allowed: anyone, keywords: 'doctor dekho listing featured' },
+            { key: 'doctors', label: 'Doctors · Doctor Dekho', short: 'Doctors', to: '/doctors', icon: Stethoscope, allowed: anyone, keywords: 'doctor dekho listing featured unclaimed requests help calls follow-ups appointment', alsoActive: ['/doctors/'] },
         ],
     },
     {

@@ -1,5 +1,7 @@
 import React, { useEffect, useState, useCallback } from 'react';
 import CustomerTabs from '../../../components/CustomerTabs';
+import DoctorDekhoTabs from '../../unclaimed/DoctorDekhoTabs';
+import '../../unclaimed/unclaimed.css';
 import { Star, EyeOff, Percent, Stethoscope, Eye, ListChecks, X, BadgeCheck, AlertTriangle } from 'lucide-react';
 import { getDoctors, updateDoctorMarketing, type DoctorListItem } from '../services/doctorService';
 import { DoctorDetailModal } from '../components/DoctorDetailModal';
@@ -209,6 +211,7 @@ const DoctorsPage: React.FC = () => {
                 </div>
             </header>
             <div style={{ marginBottom: 16 }}><CustomerTabs /></div>
+            <DoctorDekhoTabs />
 
             <div className="premium-table-card">
                 <div className="premium-controls">

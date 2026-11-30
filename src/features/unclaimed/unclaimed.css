@@ -1,0 +1,38 @@
+/* Unclaimed doctors (CMS → Doctors). Builds on the Health Wiki page styles (hw-*). */
+.ud-tabs { margin-bottom: 16px; }
+.ud-badge { margin-left: 8px; font-size: 12px; font-weight: 700; border-radius: 10px; padding: 1px 8px; background: #F2F4F7; color: #344054; }
+.ud-badge.urgent { background: #FEE4E2; color: #B42318; }
+.ud-stats { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 10px; margin-bottom: 14px; }
+.ud-stat { background: #fff; border: 1px solid #EAECF0; border-radius: 12px; padding: 12px 14px; display: flex; flex-direction: column; gap: 4px; text-align: left; font: inherit; }
+.ud-stat span { font-size: 12.5px; color: #475467; }
+.ud-stat b { font-size: 22px; color: #101828; }
+.ud-stat.red b { color: #B42318; }
+button.ud-stat { cursor: pointer; }
+button.ud-stat.on { border: 1.5px solid #4F46E5; background: #F5F6FF; }
+.ud-pill { display: inline-block; font-size: 12px; font-weight: 600; border-radius: 10px; padding: 2px 9px; background: #F2F4F7; color: #344054; white-space: nowrap; }
+.ud-pill.published, .ud-pill.confirmed, .ud-pill.visited, .ud-pill.booked, .ud-pill.requested { background: #ECFDF3; color: #067647; }
+.ud-pill.draft, .ud-pill.new, .ud-pill.sent, .ud-pill.calling { background: #EEF4FF; color: #3538CD; }
+.ud-pill.suggested, .ud-pill.no_answer { background: #FFFAEB; color: #B54708; }
+.ud-pill.declined, .ud-pill.expired, .ud-pill.no_show, .ud-pill.delisted, .ud-pill.late { background: #FEF3F2; color: #B42318; }
+.ud-split { display: grid; grid-template-columns: minmax(0, 1.25fr) minmax(320px, 1fr); gap: 16px; align-items: start; }
+@media (max-width: 1000px) { .ud-split { grid-template-columns: 1fr; } }
+.ud-side { background: #fff; border: 1px solid #EAECF0; border-radius: 12px; padding: 16px; display: flex; flex-direction: column; gap: 12px; position: sticky; top: 12px; }
+.ud-side h2 { margin: 0; font-size: 17px; }
+.ud-script { background: #F9FAFB; border: 1px solid #EAECF0; border-radius: 10px; padding: 10px 12px; font-size: 13.5px; line-height: 1.5; color: #344054; }
+.ud-script b { color: #101828; }
+.ud-outcomes { display: flex; flex-wrap: wrap; gap: 8px; }
+.ud-chamber { border: 1px solid #EAECF0; border-radius: 12px; padding: 12px; display: flex; flex-direction: column; gap: 10px; background: #FCFCFD; }
+.ud-days { display: flex; flex-wrap: wrap; gap: 6px; }
+.ud-day { height: 36px; min-width: 52px; border-radius: 8px; border: 1px solid #D0D5DD; background: #fff; font-weight: 600; cursor: pointer; font: inherit; }
+.ud-day.on { border-color: #4F46E5; background: #EEF2FF; color: #3730A3; }
+.ud-two { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; }
+.ud-three { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 10px; }
+@media (max-width: 700px) { .ud-two, .ud-three { grid-template-columns: 1fr; } }
+.ud-check { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 6px; font-size: 13.5px; }
+.ud-check li { display: flex; gap: 8px; align-items: flex-start; }
+.ud-check li.ok { color: #067647; }
+.ud-check li.no { color: #B42318; }
+.ud-row-late td:first-child { box-shadow: inset 3px 0 0 #D92D20; }
+.ud-drop { border: 1.5px dashed #D0D5DD; border-radius: 12px; padding: 18px; text-align: center; color: #475467; background: #FCFCFD; }
+.ud-unsure { outline: 2px solid #FDB022; outline-offset: 1px; }
+.ud-muted { color: #475467; font-size: 12.5px; }
