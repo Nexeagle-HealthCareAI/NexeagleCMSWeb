@@ -66,9 +66,10 @@ describe('Unclaimed doctors (CMS)', () => {
     at(<UnclaimedListPage />);
     expect(await screen.findByRole('link', { name: 'Dr. S. Rahman' })).toHaveAttribute('href', '/doctors/unclaimed/d1');
     expect(await screen.findByRole('button', { name: /Due for a recheck\s*2/ })).toBeInTheDocument();
-    expect(screen.getByRole('link', { name: /Quick add/ })).toHaveAttribute('href', '/doctors/unclaimed/quick-add');
+    for (const l of screen.getAllByRole('link', { name: /Add a doctor/ })) expect(l).toHaveAttribute('href', '/doctors/add');
     const tabs = screen.getByRole('navigation', { name: 'Doctor Dekho' });
-    expect(await within(tabs).findByRole('link', { name: /Requests\s*3/ })).toBeInTheDocument();
+    expect(await within(tabs).findByRole('link', { name: /Today\s*15/ })).toHaveAttribute('href', '/doctors/today');
+    expect(within(tabs).getByRole('button', { name: /Find anything/ })).toBeInTheDocument();
   });
 
   it('confirms a request with what the clinic said', async () => {
@@ -125,7 +126,6 @@ describe('Unclaimed doctors (CMS)', () => {
     await user.type(within(side).getByLabelText('Note'), 'Called reception');
     await user.click(within(side).getByRole('button', { name: 'Approve' }));
     expect(post).toHaveBeenCalledWith('/unclaimed/claims/c1/approve', { note: 'Called reception' });
-    expect(screen.getByRole('link', { name: /Claims/ })).toHaveAttribute('href', '/doctors/claims');
   });
 
   it('links an approved profile to the 1HMS doctor only after a second yes', async () => {

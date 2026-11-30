@@ -249,6 +249,31 @@ export interface ClaimRow {
 }
 export interface LinkCandidate { doctorId: string; name: string; hospitalName?: string | null; city?: string | null; licenseNumber?: string | null; registrationMatches: boolean; nameScore: number; score: number }
 
+/** One piece of work in Today. type: request, help, follow, claim, recheck, flag. */
+export interface TodayItem {
+  key: string;
+  type: 'request' | 'help' | 'follow' | 'claim' | 'recheck' | 'flag';
+  refId: string;
+  doctorId?: string | null;
+  title: string;
+  subtitle: string;
+  dueAt?: string | null;
+  late: boolean;
+  score: number;
+  why: string;
+  callWho?: string | null;
+  callNumber?: string | null;
+  language?: string | null;
+  assignedTo?: string | null;
+  status?: string | null;
+  facts: { k: string; v: string }[];
+  preferredDate?: string | null;
+  preferredSlot?: string | null;
+  view?: string | null;
+}
+
+export interface DuplicateMatch { doctorId: string; name: string; status: string; clinicName?: string | null; city?: string | null; reason: 'registration' | 'name' }
+
 export interface ImportResult { row: number; ok: boolean; problems: string[]; doctorId?: string | null }
 
 /** 1HMS's message from a refused request (and a 422's list of problems), else a generic one. */
@@ -262,6 +287,11 @@ const U = '/unclaimed';
 const data = <T,>(r: { data?: { data?: T } }, fallback: T): T => (r.data?.data ?? fallback);
 
 export const unclaimedService = {
+  today: async (mine: boolean) => data<TodayItem[]>(await api.get(`${U}/today`, { params: { mine: mine || undefined } }), []),
+  duplicates: async (q: { name?: string; registrationNumber?: string; city?: string; except?: string }) =>
+    data<DuplicateMatch[]>(await api.get(`${U}/doctors/duplicates`, {
+      params: { name: q.name || undefined, registrationNumber: q.registrationNumber || undefined, city: q.city || undefined, except: q.except || undefined },
+    }), []),
   summary: async () => data<Summary | null>(await api.get(`${U}/summary`), null),
   specialties: async () => data<Specialty[]>(await api.get(`${U}/specialties`), []),
   clinics: async (city?: string, search?: string) => data<Clinic[]>(await api.get(`${U}/clinics`, { params: { city: city || undefined, search: search || undefined } }), []),

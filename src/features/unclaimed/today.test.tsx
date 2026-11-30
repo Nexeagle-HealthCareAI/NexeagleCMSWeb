@@ -1,0 +1,141 @@
+import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { render, screen, within } from '@testing-library/react';
+import userEvent from '@testing-library/user-event';
+import { MemoryRouter } from 'react-router-dom';
+import { useAuthStore } from '../../store/useAuthStore';
+
+// Today (one list for all the work, outcomes by key, a real Undo), Find anything, and Add a doctor (one box, duplicates caught).
+
+const get = vi.fn();
+const post = vi.fn();
+const put = vi.fn();
+vi.mock('../../services/api', () => ({ api: { get: (...a: unknown[]) => get(...a), post: (...a: unknown[]) => post(...a), put: (...a: unknown[]) => put(...a) } }));
+const toast = vi.hoisted(() => ({ success: vi.fn(), error: vi.fn() }));
+vi.mock('sonner', () => ({ toast }));
+
+import TodayPage from './TodayPage';
+import AddDoctorPage from './AddDoctorPage';
+import { matchWork } from './find';
+import { actionsFor, visible } from './today';
+import type { TodayItem } from './unclaimedService';
+
+const ok = (data: unknown) => ({ data: { success: true, data } });
+const request: TodayItem = {
+  key: 'request:r1', type: 'request', refId: 'r1', title: 'Rukhsana Kumari → Dr. S. Rahman', subtitle: 'Seemanchal Nursing Home · wants Wed 2 Dec, evening · DD-7K3Q',
+  dueAt: '2020-01-01T00:00:00Z', late: true, score: 1500, why: 'promised to the patient 20 min ago', callWho: 'the clinic', callNumber: '06454-222333',
+  status: 'new', facts: [{ k: 'Wants', v: 'Wed 2 Dec, evening' }], preferredDate: '2026-12-02', preferredSlot: 'evening',
+};
+const recheck: TodayItem = {
+  key: 'recheck:d9', type: 'recheck', refId: 'd9', doctorId: 'd9', title: 'Dr. R. Verma, last checked 93 days ago', subtitle: 'Purnea',
+  late: false, score: 320, why: 'past 90 days', callWho: 'the clinic', callNumber: '06454-241188', facts: [],
+};
+const claim: TodayItem = {
+  key: 'claim:c1', type: 'claim', refId: 'c1', doctorId: 'd1', title: 'Dr. N. Alam: claimed by Dr. N. Alam', subtitle: 'Heart Care Centre',
+  late: false, score: 700, why: 'the code was verified', facts: [],
+};
+
+beforeEach(() => {
+  get.mockReset(); post.mockReset(); put.mockReset(); toast.success.mockReset(); toast.error.mockReset();
+  post.mockResolvedValue(ok(null));
+  get.mockImplementation((url: string) => Promise.resolve(url === '/unclaimed/today' ? ok([request, claim, recheck]) : url === '/unclaimed/specialties' ? ok([]) : ok(null)));
+  useAuthStore.setState({ permissions: ['unclaimed.view', 'unclaimed.edit', 'unclaimed.publish', 'requests.handle'], user: { id: 'u1', email: 'asha@example.com', name: 'Asha', role: 'Support agent' } });
+  try { localStorage.clear(); } catch { /* fine */ }
+});
+
+const at = (ui: React.ReactElement) => render(<MemoryRouter>{ui}</MemoryRouter>);
+
+describe('Today', () => {
+  it('opens the most urgent item with its reason and fills in the patient’s choice', async () => {
+    const user = userEvent.setup();
+    const view = at(<TodayPage />);
+    expect(get).toHaveBeenCalledWith('/unclaimed/today', { params: { mine: true } });
+    const now = await screen.findByRole('region', { name: /Request: Rukhsana/ });
+    expect(within(now).getByText(/Why it is first: promised to the patient 20 min ago/)).toBeInTheDocument();
+    expect(within(now).getByRole('link', { name: /Call the clinic · 06454-222333/ })).toHaveAttribute('href', 'tel:06454222333');
+
+    await user.keyboard('1');
+    expect(within(now).getByLabelText('Day')).toHaveValue('2026-12-02');
+    expect(within(now).getByLabelText('Time')).toHaveValue('17:30');
+    await user.type(within(now).getByLabelText('Token or note for the patient'), 'Token 12{Enter}');
+
+    // Saved after the undo window; the next item opens at once.
+    expect(post).not.toHaveBeenCalled();
+    expect(await screen.findByRole('status')).toHaveTextContent(/Confirmed/);
+    expect(screen.getByRole('region', { name: /Claim: Dr. N. Alam/ })).toBeInTheDocument();
+    view.unmount();
+    expect(post).toHaveBeenCalledWith('/unclaimed/requests/r1/outcome', { status: 'confirmed', date: '2026-12-02', time: '17:30', tokenNote: 'Token 12' });
+  });
+
+  it('Undo really undoes, and rejecting a claim needs a reason', async () => {
+    const user = userEvent.setup();
+    const view = at(<TodayPage />);
+    await screen.findByRole('region', { name: /Request: Rukhsana/ });
+    await user.keyboard('3');
+    await user.click(screen.getByRole('button', { name: 'Undo' }));
+    expect(screen.getByRole('region', { name: /Request: Rukhsana/ })).toBeInTheDocument();
+
+    await user.keyboard('j');
+    const c = screen.getByRole('region', { name: /Claim: Dr. N. Alam/ });
+    await user.click(within(c).getByRole('button', { name: /Not genuine/ }));
+    expect(within(c).getByRole('button', { name: /Not genuine: save/ })).toBeDisabled();
+    view.unmount();
+    expect(post).not.toHaveBeenCalled();
+  });
+
+  it('a recheck that is all still right is stamped with one key', async () => {
+    const user = userEvent.setup();
+    const view = at(<TodayPage />);
+    await user.click(await screen.findByRole('tab', { name: /Rechecks · 1/ }));
+    await user.keyboard('1');
+    view.unmount();
+    expect(post).toHaveBeenCalledWith('/unclaimed/doctors/d9/verified');
+  });
+
+  it('keeps the outcomes to three, and filters by kind', () => {
+    for (const i of [request, claim, recheck]) expect(actionsFor(i)).toHaveLength(3);
+    expect(actionsFor(claim)[2].noteRequired).toBe(true);
+    expect(visible([request, claim, recheck], ['claim:c1'], 'all').map((i) => i.key)).toEqual(['request:r1', 'recheck:d9']);
+  });
+});
+
+describe('Find anything', () => {
+  it('matches a reference, a name or the last digits of a mobile', () => {
+    const requests = [{ id: 'r1', reference: 'DD-7K3Q', patient: 'Rukhsana Kumari', mobile: '9876500011', doctorName: 'Dr. S. Rahman' }] as never[];
+    const calls = [{ id: 'h1', reference: 'HC-31', patient: 'P. Yadav', mobile: '9876500044', town: 'Kishanganj' }] as never[];
+    expect(matchWork('dd-7k', requests, calls).map((h) => h.label)).toEqual(['DD-7K3Q · Rukhsana Kumari']);
+    expect(matchWork('0044', requests, calls).map((h) => h.label)).toEqual(['HC-31 · P. Yadav']);
+    expect(matchWork('x', requests, calls)).toEqual([]);
+  });
+});
+
+describe('Add a doctor', () => {
+  it('reads pasted text and offers to add the clinic to a doctor already listed', async () => {
+    const user = userEvent.setup();
+    post.mockImplementation((url: string) => Promise.resolve(url === '/unclaimed/quick-read'
+      ? ok({ doctorName: 'Dr. S. Rahman', specialty: 'Urology', clinicName: 'Seemanchal Nursing Home', city: 'Purnea', phone: '06454-222333', phoneKind: 'landline', days: [], unsure: [] })
+      : ok(null)));
+    get.mockImplementation((url: string) => Promise.resolve(url === '/unclaimed/doctors/duplicates'
+      ? ok([{ doctorId: 'd1', name: 'Dr. S. Rahman', status: 'published', clinicName: 'City Care', city: 'Purnea', reason: 'name' }])
+      : url === '/unclaimed/specialties' ? ok([]) : ok(null)));
+    at(<AddDoctorPage />);
+    await user.type(screen.getByLabelText('Text to read'), 'Dr. S. Rahman, Seemanchal Nursing Home, Purnea');
+    await user.click(screen.getByRole('button', { name: /Read the text/ }));
+    const dup = await screen.findByRole('alert');
+    expect(dup).toHaveTextContent(/already listed at City Care, Purnea/);
+    expect(get).toHaveBeenCalledWith('/unclaimed/doctors/duplicates', { params: { name: 'Dr. S. Rahman', registrationNumber: undefined, city: 'Purnea', except: undefined } });
+    expect(within(dup).getByRole('button', { name: /Add this clinic to Dr. S. Rahman’s profile/ })).toBeInTheDocument();
+    await user.click(within(dup).getByRole('button', { name: /different doctor/ }));
+    expect(screen.queryByRole('alert')).not.toBeInTheDocument();
+  });
+
+  it('checks an Excel sheet row by row before adding', async () => {
+    const user = userEvent.setup();
+    post.mockResolvedValue(ok({ results: [{ row: 2, ok: true, problems: [] }, { row: 3, ok: false, problems: ['Days not understood.'] }], ready: 1, committed: false }));
+    at(<AddDoctorPage />);
+    const file = new File(['x'], 'purnea.xlsx', { type: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet' });
+    await user.upload(screen.getByLabelText('Photo or sheet'), file);
+    expect(await screen.findByText('Days not understood.')).toBeInTheDocument();
+    expect(post.mock.calls[0][0]).toBe('/unclaimed/import');
+    expect(screen.getByRole('button', { name: 'Add the 1 ready rows as drafts' })).toBeEnabled();
+  });
+});

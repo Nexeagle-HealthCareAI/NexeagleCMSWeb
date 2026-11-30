@@ -14,8 +14,8 @@ import RadCentreDetails from './features/radCenters/pages/RadCentreDetails';
 import DoctorsPage from './features/doctors/pages/DoctorsPage';
 import UnclaimedListPage from './features/unclaimed/UnclaimedListPage';
 import UnclaimedDoctorPage from './features/unclaimed/UnclaimedDoctorPage';
-import QuickAddPage from './features/unclaimed/QuickAddPage';
-import ImportPage from './features/unclaimed/ImportPage';
+import DoctorDekhoTodayPage from './features/unclaimed/TodayPage';
+import AddDoctorPage from './features/unclaimed/AddDoctorPage';
 import RequestsPage from './features/unclaimed/RequestsPage';
 import HelpCallsPage from './features/unclaimed/HelpCallsPage';
 import FollowUpsPage from './features/unclaimed/FollowUpsPage';
@@ -166,8 +166,10 @@ function App() {
             {/* Unclaimed doctors on Doctor Dekho: listed by the team, appointment by request. */}
             <Route path="doctors/unclaimed" element={<RequirePermission perm="unclaimed.view"><UnclaimedListPage /></RequirePermission>} />
             <Route path="doctors/unclaimed/new" element={<RequirePermission perm="unclaimed.edit"><UnclaimedDoctorPage /></RequirePermission>} />
-            <Route path="doctors/unclaimed/quick-add" element={<RequirePermission perm="unclaimed.edit"><QuickAddPage /></RequirePermission>} />
-            <Route path="doctors/unclaimed/import" element={<RequirePermission perm="unclaimed.edit"><ImportPage /></RequirePermission>} />
+            <Route path="doctors/unclaimed/quick-add" element={<Navigate to="/doctors/add" replace />} />
+            <Route path="doctors/unclaimed/import" element={<Navigate to="/doctors/add" replace />} />
+            <Route path="doctors/today" element={<RequirePermission perm="unclaimed.view"><DoctorDekhoTodayPage /></RequirePermission>} />
+            <Route path="doctors/add" element={<RequirePermission perm="unclaimed.edit"><AddDoctorPage /></RequirePermission>} />
             <Route path="doctors/unclaimed/:id" element={<RequirePermission perm="unclaimed.view"><UnclaimedDoctorPage /></RequirePermission>} />
             <Route path="doctors/requests" element={<RequirePermission perm="unclaimed.view"><RequestsPage /></RequirePermission>} />
             <Route path="doctors/help-calls" element={<RequirePermission perm="unclaimed.view"><HelpCallsPage /></RequirePermission>} />

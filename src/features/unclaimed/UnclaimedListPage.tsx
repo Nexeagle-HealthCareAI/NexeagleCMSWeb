@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
-import { FileSpreadsheet, Plus, Sparkles, Stethoscope } from 'lucide-react';
+import { Plus, Stethoscope } from 'lucide-react';
 import CustomerTabs from '../../components/CustomerTabs';
 import { useAuthStore } from '../../store/useAuthStore';
 import DoctorDekhoTabs from './DoctorDekhoTabs';
@@ -57,9 +57,7 @@ export default function UnclaimedListPage() {
         </div>
         {canEdit && (
           <div className="hw-actions">
-            <Link className="hw-btn" to="/doctors/unclaimed/import"><FileSpreadsheet size={16} /> Import from Excel</Link>
-            <Link className="hw-btn" to="/doctors/unclaimed/new"><Plus size={16} /> Add a doctor</Link>
-            <Link className="hw-btn hw-btn-primary" to="/doctors/unclaimed/quick-add"><Sparkles size={16} /> Quick add</Link>
+            <Link className="hw-btn hw-btn-primary" to="/doctors/add"><Plus size={16} /> Add a doctor</Link>
           </div>
         )}
       </div>
