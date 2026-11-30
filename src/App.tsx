@@ -19,6 +19,7 @@ import ImportPage from './features/unclaimed/ImportPage';
 import RequestsPage from './features/unclaimed/RequestsPage';
 import HelpCallsPage from './features/unclaimed/HelpCallsPage';
 import FollowUpsPage from './features/unclaimed/FollowUpsPage';
+import ClaimsPage from './features/unclaimed/ClaimsPage';
 import MyProfile from './features/profile/pages/MyProfile';
 import LiveSupport from './features/support/pages/LiveSupport';
 import PlanCalculatorPage from './features/subscriptions/PlanCalculatorPage';
@@ -171,6 +172,7 @@ function App() {
             <Route path="doctors/requests" element={<RequirePermission perm="unclaimed.view"><RequestsPage /></RequirePermission>} />
             <Route path="doctors/help-calls" element={<RequirePermission perm="unclaimed.view"><HelpCallsPage /></RequirePermission>} />
             <Route path="doctors/follow-ups" element={<RequirePermission perm="unclaimed.view"><FollowUpsPage /></RequirePermission>} />
+            <Route path="doctors/claims" element={<RequirePermission perm="unclaimed.view"><ClaimsPage /></RequirePermission>} />
             {/* Partners, Leads & CRM and Referral codes were taken out of the CMS (November 2026).
                 Old links and bookmarks land on Today instead of an empty page.
                 /social is now the Facebook and Instagram section (below). */}

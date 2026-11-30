@@ -4,6 +4,7 @@ import { ArrowLeft, BadgeCheck, CheckCircle2, ExternalLink, EyeOff, Flag, Send, 
 import { toast } from 'sonner';
 import { useAuthStore } from '../../store/useAuthStore';
 import DoctorForm from './DoctorForm';
+import LinkTo1hms from './LinkTo1hms';
 import { emptyDoctor, toWrite } from './drafts';
 import { PERM, STATUS_LABEL, day, errorMessage, unclaimedService, type DoctorAdmin, type DoctorWrite } from './unclaimedService';
 import '../healthWiki/healthWiki.css';
@@ -111,6 +112,7 @@ export default function UnclaimedDoctorPage() {
               <dt>Last checked</dt><dd>{doctor.profile.lastVerifiedAt ? `${day(doctor.profile.lastVerifiedAt)}${doctor.lastVerifiedBy ? ` by ${doctor.lastVerifiedBy}` : ''}` : 'Never'}</dd>
               {doctor.delistReason && <><dt>Delisted</dt><dd>{doctor.delistReason.replace('_', ' ')}</dd></>}
             </dl>
+            {canPublish && doctor.status === 'published' && <LinkTo1hms doctorId={doctor.profile.id} onLinked={load} />}
           </aside>
         )}
       </div>

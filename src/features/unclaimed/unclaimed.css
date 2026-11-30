@@ -36,3 +36,7 @@ button.ud-stat.on { border: 1.5px solid #4F46E5; background: #F5F6FF; }
 .ud-drop { border: 1.5px dashed #D0D5DD; border-radius: 12px; padding: 18px; text-align: center; color: #475467; background: #FCFCFD; }
 .ud-unsure { outline: 2px solid #FDB022; outline-offset: 1px; }
 .ud-muted { color: #475467; font-size: 12.5px; }
+.ud-link { border-top: 1px solid #EAECF0; padding-top: 12px; display: flex; flex-direction: column; gap: 8px; }
+.ud-link h3 { margin: 0; font-size: 15px; display: flex; align-items: center; gap: 6px; }
+.ud-cands { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 8px; }
+.ud-cands li { display: flex; justify-content: space-between; align-items: center; gap: 8px; border: 1px solid #EAECF0; border-radius: 8px; padding: 8px 10px; }

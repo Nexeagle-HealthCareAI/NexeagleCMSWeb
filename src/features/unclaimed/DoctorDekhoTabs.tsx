@@ -26,6 +26,7 @@ const DoctorDekhoTabs: React.FC = () => {
     { to: '/doctors/requests', label: 'Requests', badge: summary?.openRequests, urgent: (summary?.overdueRequests ?? 0) > 0 },
     { to: '/doctors/help-calls', label: 'Help calls', badge: summary?.openHelpCalls, urgent: (summary?.openHelpCalls ?? 0) > 0 },
     { to: '/doctors/follow-ups', label: 'Follow-ups', badge: followUps, urgent: (followUps ?? 0) > 0 },
+    { to: '/doctors/claims', label: 'Claims', badge: summary?.claimsToCheck, urgent: (summary?.claimsToCheck ?? 0) > 0 },
   ];
   return (
     <nav className="ne-tabsbar ud-tabs" aria-label="Doctor Dekho">

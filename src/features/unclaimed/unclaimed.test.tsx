@@ -17,6 +17,7 @@ vi.mock('sonner', () => ({ toast }));
 import UnclaimedListPage from './UnclaimedListPage';
 import RequestsPage from './RequestsPage';
 import FollowUpsPage from './FollowUpsPage';
+import ClaimsPage from './ClaimsPage';
 import { draftFrom } from './drafts';
 import { daysText, dueText } from './unclaimedService';
 
@@ -31,6 +32,13 @@ const request = {
   overdue: true, createdAt: '2026-11-30T05:30:00Z', language: 'hi', days: [{ day: 'Mon', from: '17:00', to: '20:00' }, { day: 'Wed', from: '17:00', to: '20:00' }],
 };
 
+const claim = {
+  claimId: 'c1', doctorId: 'd1', doctorName: 'Dr. S. Rahman', clinicName: 'Seemanchal Nursing Home', city: 'Purnea', claimantName: 'Imran (reception)',
+  claimantRole: 'clinic_staff', registrationNumber: 'BMC 41872', registrationCouncil: 'Bihar Medical Council', ourRegistrationNumber: 'BMC 41872',
+  registrationMatches: true, corrections: 'Friday evenings too', wantsOneHms: true, oneHmsStatus: null, codeSentTo: '98••••0011',
+  codeVerifiedAt: '2026-11-30T06:00:00Z', requestLinksConsent: true, status: 'verified', createdAt: '2026-11-30T05:50:00Z', claimed: false,
+};
+
 const routes = (url: string) => {
   if (url === '/unclaimed/summary') return ok(summary);
   if (url === '/unclaimed/doctors') return ok({ items: [{ id: 'd1', name: 'Dr. S. Rahman', specialty: 'Urologist', city: 'Purnea', clinicName: 'Seemanchal Nursing Home', status: 'published', lastVerifiedAt: '2026-11-20T00:00:00Z', dueForRecheck: false, flagged: false, requests30: 9 }], total: 1 });
@@ -39,6 +47,8 @@ const routes = (url: string) => {
   if (url === '/unclaimed/follow-ups/counts') return ok(summary.followUps);
   if (url === '/unclaimed/follow-ups') return ok([{ id: 'r9', reference: 'DD-6H1K', patient: 'P. Yadav', mobile: '9876500033', doctorName: 'Dr. P. Sinha', clinicName: 'Skin & Hair Clinic', visit: 'Sat 29 Nov', status: 'no_show', what: 'No reply to "another time?"' }]);
   if (url === '/unclaimed/follow-ups/sales') return ok([]);
+  if (url === '/unclaimed/claims') return ok([claim]);
+  if (url === '/unclaimed/doctors/d1/link-candidates') return ok([{ doctorId: 'h7', name: 'Dr. Sadiq Rahman', hospitalName: 'Seemanchal Nursing Home', city: 'Purnea', registrationMatches: true, nameScore: 0.9, score: 1.9 }]);
   return ok(null);
 };
 
@@ -101,5 +111,34 @@ describe('Unclaimed doctors (CMS)', () => {
     const now = Date.parse('2026-11-30T07:00:00Z');
     expect(dueText('2026-11-30T07:30:00Z', now)).toBe('in 30 min');
     expect(dueText('2026-11-30T05:45:00Z', now)).toBe('1 h 15 min late');
+  });
+  it('approves a claim after the check, and a rejection needs a note', async () => {
+    const user = userEvent.setup();
+    post.mockResolvedValue(ok(null));
+    at(<ClaimsPage />);
+    expect(get).toHaveBeenCalledWith('/unclaimed/claims', { params: { view: 'check' } });
+    await user.click(await screen.findByText('Imran (reception)'));
+    const side = await screen.findByRole('complementary', { name: 'Claim for Dr. S. Rahman' });
+    expect(within(side).getByText(/Verified on the clinic's number 98••••0011/)).toBeInTheDocument();
+    expect(within(side).getByText(/ours: BMC 41872/)).toBeInTheDocument();
+    expect(within(side).getByRole('button', { name: 'Not genuine' })).toBeDisabled();
+    await user.type(within(side).getByLabelText('Note'), 'Called reception');
+    await user.click(within(side).getByRole('button', { name: 'Approve' }));
+    expect(post).toHaveBeenCalledWith('/unclaimed/claims/c1/approve', { note: 'Called reception' });
+    expect(screen.getByRole('link', { name: /Claims/ })).toHaveAttribute('href', '/doctors/claims');
+  });
+
+  it('links an approved profile to the 1HMS doctor only after a second yes', async () => {
+    const user = userEvent.setup();
+    get.mockImplementation((url: string) =>
+      Promise.resolve(url === '/unclaimed/claims' ? ok([{ ...claim, status: 'approved', oneHmsStatus: 'joined' }]) : routes(url)));
+    post.mockResolvedValue(ok(null));
+    at(<ClaimsPage />);
+    await user.click(await screen.findByText('Imran (reception)'));
+    const panel = await screen.findByRole('region', { name: 'Link to 1HMS' });
+    await user.click(await within(panel).findByRole('button', { name: 'Link' }));
+    expect(post).not.toHaveBeenCalled();
+    await user.click(within(panel).getByRole('button', { name: 'Yes, link' }));
+    expect(post).toHaveBeenCalledWith('/unclaimed/doctors/d1/claim', { doctorId: 'h7' });
   });
 });

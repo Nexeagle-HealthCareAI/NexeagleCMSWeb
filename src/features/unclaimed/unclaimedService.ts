@@ -198,6 +198,7 @@ export interface Summary {
   openRequests: number;
   overdueRequests: number;
   openHelpCalls: number;
+  claimsToCheck?: number;
   followUps: FollowUpCounts;
   requests30: number;
   confirmed30: number;
@@ -219,6 +220,34 @@ export interface QuickRead {
   fee?: number | null;
   unsure: string[];
 }
+
+export type ClaimView = 'check' | 'waiting' | 'approved' | 'rejected' | 'hms';
+export interface ClaimRow {
+  claimId: string;
+  doctorId: string;
+  doctorName: string;
+  clinicName?: string | null;
+  city?: string | null;
+  claimantName: string;
+  claimantRole: 'doctor' | 'clinic_staff';
+  registrationNumber?: string | null;
+  registrationCouncil?: string | null;
+  ourRegistrationNumber?: string | null;
+  registrationMatches?: boolean | null;
+  corrections?: string | null;
+  wantsOneHms: boolean;
+  oneHmsStatus?: string | null;
+  codeSentTo?: string | null;
+  codeVerifiedAt?: string | null;
+  requestLinksConsent: boolean;
+  status: 'code_sent' | 'needs_call' | 'verified' | 'approved' | 'rejected' | 'expired';
+  reviewedBy?: string | null;
+  reviewedAt?: string | null;
+  reviewNote?: string | null;
+  createdAt: string;
+  claimed: boolean;
+}
+export interface LinkCandidate { doctorId: string; name: string; hospitalName?: string | null; city?: string | null; licenseNumber?: string | null; registrationMatches: boolean; nameScore: number; score: number }
 
 export interface ImportResult { row: number; ok: boolean; problems: string[]; doctorId?: string | null }
 
@@ -282,6 +311,13 @@ export const unclaimedService = {
     await api.post(`${U}/help-calls/${id}/outcome`, body);
   },
 
+  claims: async (view: ClaimView) => data<ClaimRow[]>(await api.get(`${U}/claims`, { params: { view } }), []),
+  approveClaim: async (id: string, note: string) => { await api.post(`${U}/claims/${id}/approve`, { note: note || null }); },
+  rejectClaim: async (id: string, note: string) => { await api.post(`${U}/claims/${id}/reject`, { note }); },
+  oneHms: async (id: string, status: string) => { await api.post(`${U}/claims/${id}/one-hms`, { status }); },
+  linkCandidates: async (doctorId: string) => data<LinkCandidate[]>(await api.get(`${U}/doctors/${doctorId}/link-candidates`), []),
+  linkTo1hms: async (doctorId: string, partnerDoctorId: string) => { await api.post(`${U}/doctors/${doctorId}/claim`, { doctorId: partnerDoctorId }); },
+
   followUpCounts: async () => data<FollowUpCounts | null>(await api.get(`${U}/follow-ups/counts`), null),
   followUps: async (view: Exclude<FollowUpView, 'sales'>) => data<FollowUpRow[]>(await api.get(`${U}/follow-ups`, { params: { view } }), []),
   sales: async () => data<SalesRow[]>(await api.get(`${U}/follow-ups/sales`), []),
@@ -318,5 +354,6 @@ export const STATUS_LABEL: Record<string, string> = {
   new: 'New', calling: 'Calling', sent: 'Link sent', confirmed: 'Confirmed', suggested: 'Other time offered', declined: 'Declined',
   expired: 'Expired', cancelled: 'Cancelled', visited: 'Visited', no_show: "Didn't go",
   draft: 'Draft', published: 'Published', delisted: 'Delisted', claimed: 'Claimed',
+  code_sent: 'Waiting for code', needs_call: 'Call the clinic', verified: 'Code verified', approved: 'Approved', rejected: 'Not genuine',
   no_answer: 'No answer', booked: 'Booked', requested: 'Request made', visit_details_sent: 'Details sent', emergency_advised: 'Told to call 108', closed: 'Closed',
 };
