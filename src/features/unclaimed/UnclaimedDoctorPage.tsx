@@ -10,7 +10,8 @@ import { PERM, STATUS_LABEL, day, errorMessage, unclaimedService, type DoctorAdm
 import '../healthWiki/healthWiki.css';
 import './unclaimed.css';
 
-const SITE = 'https://doctordekho.nexeagle.com';
+// The Doctor Dekho site this CMS belongs to: the Dev CMS links to the Dev site, where its doctors are.
+const SITE = (import.meta.env.VITE_DOCTOR_DEKHO_URL || 'https://doctordekho.nexeagle.com').replace(/\/$/, '');
 
 // Add or edit one unclaimed doctor. On the right: what still stops publishing (the API checks the same list), the actions, and how
 // the profile is doing (requests, visits, Call and Directions taps in 30 days).
