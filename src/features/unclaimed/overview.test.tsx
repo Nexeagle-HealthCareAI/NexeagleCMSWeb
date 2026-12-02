@@ -81,3 +81,19 @@ describe('Doctor Dekho section', () => {
     expect(keptShare(overview.funnel, 4)).toBe('56%');
   });
 });
+
+describe('Add a doctor from an empty square', () => {
+  it('picks the plainest specialty in the category and the town', async () => {
+    const { draftFor } = await import('./drafts');
+    const specs = [
+      { id: 'a', name: 'Child Psychiatrist', category: 'Psychiatrist' },
+      { id: 'b', name: 'Psychiatrist', category: 'Psychiatrist' },
+      { id: 'c', name: 'Paediatric Cardiologist', category: 'Paediatrician' },
+      { id: 'd', name: 'Cardiologist / Heart Specialist', category: 'Cardiologist (Heart)' },
+    ];
+    expect(draftFor('psychiatry', 'Purnea', specs).specialityId).toBe('b');
+    expect(draftFor('cardiology', null, specs).specialityId).toBe('d');
+    expect(draftFor('psychiatry', 'Purnea', specs).chambers[0].newClinic?.city).toBe('Purnea');
+    expect(draftFor('dentistry', null, specs).specialityId).toBe('');
+  });
+});

@@ -52,14 +52,25 @@ export function draftFrom(read: QuickRead, specialties: Specialty[]): DoctorWrit
   };
 }
 
-/** An empty form already set to a specialty (the site's id, "urology") and town, from the Overview's empty squares. */
+// The site's specialty ids and their MedicalSpecialities.PatientFacingCategory, as DoctorDekhoWeb's mappers.ts maps them.
+const CATEGORY: Record<string, string[]> = {
+  general: ['General Physician'], pediatrics: ['Paediatrician'], gynecology: ['Gynaecologist', 'Gynaecologist / Obstetrician', 'Obstetrician / Gynaecologist'],
+  dermatology: ['Dermatologist (Skin)'], ent: ['ENT Specialist'], ophthalmology: ['Ophthalmologist (Eye)'], orthopedics: ['Orthopaedic Surgeon (Bone)'],
+  cardiology: ['Cardiologist (Heart)'], neurology: ['Neurologist'], psychiatry: ['Psychiatrist'], urology: ['Urologist'],
+  gastroenterology: ['Gastroenterologist', 'GI/Surgical Gastroenterologist'], pulmonology: ['Pulmonologist (Chest/Lungs)'], oncology: ['Oncologist (Cancer)'],
+  nephrology: ['Nephrologist (Kidney)'], endocrinology: ['Endocrinologist (Hormones/Diabetes)'], rheumatology: ['Rheumatologist'],
+};
+
+/**
+ * An empty form already set to a specialty (the site's id, "psychiatry") and town, from the Overview's empty squares. Among the
+ * specialties in that category the plainest name wins ("Psychiatrist", not "Child Psychiatrist").
+ */
 export function draftFor(specialty: string | null, town: string | null, specialties: Specialty[]): DoctorWrite {
   const d = emptyDoctor();
-  if (specialty) {
-    const stem = specialty.toLowerCase().replace(/y$/, '');
-    const hit = specialties.find((s) => (s.patientFacingName ?? s.name).toLowerCase().includes(stem) || (s.category ?? '').toLowerCase().includes(stem));
-    if (hit) d.specialityId = hit.id;
-  }
+  const cats = specialty ? CATEGORY[specialty.toLowerCase()] ?? [] : [];
+  const label = (s: Specialty) => s.patientFacingName ?? s.name;
+  const hit = specialties.filter((s) => s.category && cats.includes(s.category)).sort((a, b) => label(a).length - label(b).length)[0];
+  if (hit) d.specialityId = hit.id;
   if (town && d.chambers[0].newClinic) d.chambers[0].newClinic.city = town;
   return d;
 }
