@@ -1,11 +1,12 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { useNavigate, useSearchParams } from 'react-router-dom';
-import { Download, FileSpreadsheet, Sparkles, UserPlus } from 'lucide-react';
+import { Camera, Download, FileSpreadsheet, Sparkles, UserPlus } from 'lucide-react';
 import { toast } from 'sonner';
+import { useAuthStore } from '../../store/useAuthStore';
 import DoctorDekhoTabs from './DoctorDekhoTabs';
 import DoctorForm from './DoctorForm';
 import { draftFor, draftFrom, toWrite } from './drafts';
-import { errorMessage, unclaimedService, type DoctorWrite, type DuplicateMatch, type ImportResult, type QuickRead, type Specialty } from './unclaimedService';
+import { PERM, errorMessage, unclaimedService, type DoctorWrite, type DuplicateMatch, type ImportResult, type QuickRead, type Specialty } from './unclaimedService';
 import '../healthWiki/healthWiki.css';
 import './unclaimed.css';
 
@@ -16,6 +17,12 @@ import './unclaimed.css';
 
 const isSheet = (f: File) => /\.(xlsx|csv)$/i.test(f.name);
 const isPhoto = (f: File) => /^image\/(jpeg|png|webp)$/.test(f.type);
+// The form being filled is kept on the device as it is typed (see DoctorForm), so a dropped connection or a closed tab loses nothing.
+const KEPT = 'ud.add.draft';
+const readKept = (): DoctorWrite | null => {
+  try { const v = localStorage.getItem(KEPT); return v ? (JSON.parse(v) as DoctorWrite) : null; } catch { return null; }
+};
+const forgetKept = () => { try { localStorage.removeItem(KEPT); } catch { /* ignore */ } };
 
 export default function AddDoctorPage() {
   const navigate = useNavigate();
@@ -33,6 +40,9 @@ export default function AddDoctorPage() {
   const [different, setDifferent] = useState(false);
   const [sheet, setSheet] = useState<{ file: File; results: ImportResult[]; ready: number; created?: number } | null>(null);
   const picker = useRef<HTMLInputElement>(null);
+  const camera = useRef<HTMLInputElement>(null);
+  const canPublish = (useAuthStore((s) => s.permissions) || []).includes(PERM.publish);
+  const [kept, setKept] = useState<DoctorWrite | null>(() => readKept());
 
   useEffect(() => { unclaimedService.specialties().then(setSpecialties).catch(() => undefined); }, []);
   const preview = useMemo(() => (photo ? URL.createObjectURL(photo) : null), [photo]);
@@ -53,7 +63,7 @@ export default function AddDoctorPage() {
       if (!r) throw new Error();
       const d = draftFrom(r, specialties);
       setRead(r);
-      setDraft(d);
+      startDraft(d);
       setDifferent(false);
       await lookForDuplicates(d);
     } catch (e) { toast.error(errorMessage(e)); }
@@ -89,7 +99,9 @@ export default function AddDoctorPage() {
     return () => window.removeEventListener('paste', onPaste);
   });
 
-  const save = async (body: DoctorWrite) => {
+  const startDraft = (d: DoctorWrite) => { forgetKept(); setKept(null); setDraft(d); };
+
+  const save = async (body: DoctorWrite, publish: boolean) => {
     if (!different) {
       const found = await lookForDuplicates(body);
       if (found.length > 0) { toast.error('This doctor may already be listed. Choose what to do above.'); window.scrollTo({ top: 0, behavior: 'smooth' }); return; }
@@ -97,7 +109,12 @@ export default function AddDoctorPage() {
     setBusy('Saving…');
     try {
       const r = await unclaimedService.create(body);
-      toast.success('Saved as a draft.');
+      forgetKept();
+      if (publish) {
+        // Saved either way; if publishing is refused the doctor stays a draft and its page says what is missing.
+        try { await unclaimedService.publish(r.doctorId); toast.success('Saved and published on Doctor Dekho.'); }
+        catch (e) { toast.error(`Saved as a draft, not published: ${errorMessage(e)}`); }
+      } else toast.success('Saved as a draft.');
       navigate(`/doctors/unclaimed/${r.doctorId}`);
     } catch (e) { toast.error(errorMessage(e)); }
     finally { setBusy(null); }
@@ -138,7 +155,7 @@ export default function AddDoctorPage() {
           <h1 className="hw-h1"><UserPlus size={24} /> Add a doctor</h1>
           <p className="hw-sub">One box for a photo, text or an Excel sheet. You only fill in what couldn’t be read.</p>
         </div>
-        <button type="button" className="hw-btn" onClick={template}><Download size={16} /> Excel template</button>
+        <button type="button" className="hw-btn ad-hide-phone" onClick={template}><Download size={16} /> Excel template</button>
       </div>
       <DoctorDekhoTabs />
 
@@ -147,18 +164,32 @@ export default function AddDoctorPage() {
           Adding a {forSpecialty ?? ''} doctor{forTown ? ` in ${forTown}` : ''}: people looked for one and found nobody. Drop a photo, paste text, or fill in by hand.
         </div>
       )}
+      {kept && !draft && (
+        <div className="hw-banner" role="note" style={{ display: 'flex', gap: 10, alignItems: 'center', flexWrap: 'wrap' }}>
+          <span>You were adding {kept.fullName.trim() || 'a doctor'} and didn’t save. Carry on from where you stopped?</span>
+          <span className="hw-actions">
+            <button type="button" className="hw-btn hw-btn-primary hw-sm" onClick={() => { setRead(null); setSheet(null); setDups([]); setDraft(kept); setKept(null); }}>Carry on</button>
+            <button type="button" className="hw-btn hw-sm" onClick={() => { forgetKept(); setKept(null); }}>Discard</button>
+          </span>
+        </div>
+      )}
       <section className={`ad-drop ${over ? 'over' : ''}`} aria-label="Add from a photo, text or sheet"
         onDragOver={(e) => { e.preventDefault(); setOver(true); }} onDragLeave={() => setOver(false)}
         onDrop={(e) => { e.preventDefault(); setOver(false); take(e.dataTransfer.files); }}>
-        <b style={{ fontSize: 17 }}>Drop a signboard photo or an Excel sheet here, or paste what you have</b>
-        <span className="ud-muted">A photo or text becomes one draft. A sheet becomes many. A photo can also be pasted with Ctrl V.</span>
+        <div className="ad-phone">
+          <button type="button" className="df-btn primary" disabled={!!busy} onClick={() => camera.current?.click()}><Camera size={18} /> Take a photo</button>
+          <button type="button" className="df-btn" disabled={!!busy} onClick={() => { setRead(null); setSheet(null); setDups([]); startDraft(draftFor(forSpecialty, forTown, specialties)); }}>Fill in by hand</button>
+          <input ref={camera} type="file" accept="image/*" capture="environment" style={{ display: 'none' }} aria-label="Take a photo" onChange={(e) => take(e.target.files)} />
+        </div>
+        <b className="ad-desk" style={{ fontSize: 17 }}>Drop a signboard photo or an Excel sheet here, or paste what you have</b>
+        <span className="ud-muted ad-desk">A photo or text becomes one draft. A sheet becomes many. A photo can also be pasted with Ctrl V.</span>
         <textarea rows={3} value={text} onChange={(e) => setText(e.target.value)} aria-label="Text to read"
           onKeyDown={(e) => { if (e.key === 'Enter' && (e.ctrlKey || e.metaKey) && text.trim()) void readIt(photo, text); }}
           placeholder="Dr. S. Rahman, MS, MCh (Urology). Seemanchal Nursing Home, Line Bazar, Purnea. Mon, Wed 5–8 pm." />
         <div className="hw-actions" style={{ justifyContent: 'center' }}>
           <button type="button" className="hw-btn hw-btn-primary" disabled={!!busy || !text.trim()} onClick={() => readIt(photo, text)}><Sparkles size={16} /> Read the text</button>
-          <button type="button" className="hw-btn" disabled={!!busy} onClick={() => picker.current?.click()}><FileSpreadsheet size={16} /> Choose a photo or sheet</button>
-          <button type="button" className="hw-btn" disabled={!!busy} onClick={() => { setRead(null); setSheet(null); setDups([]); setDraft(draftFor(forSpecialty, forTown, specialties)); }}>Fill in by hand</button>
+          <button type="button" className="hw-btn ad-desk" disabled={!!busy} onClick={() => picker.current?.click()}><FileSpreadsheet size={16} /> Choose a photo or sheet</button>
+          <button type="button" className="hw-btn ad-desk" disabled={!!busy} onClick={() => { setRead(null); setSheet(null); setDups([]); startDraft(draftFor(forSpecialty, forTown, specialties)); }}>Fill in by hand</button>
           <input ref={picker} type="file" accept="image/jpeg,image/png,image/webp,.xlsx,.csv" style={{ display: 'none' }} aria-label="Photo or sheet" onChange={(e) => take(e.target.files)} />
         </div>
         {busy && <span role="status" className="ud-muted">{busy}</span>}
@@ -185,7 +216,7 @@ export default function AddDoctorPage() {
             {read && read.unsure.length > 0 && <p className="ud-muted">Outlined fields: the AI was not sure. Check them.</p>}
             {preview && <img src={preview} alt="The photo that was read" style={{ maxWidth: '100%', borderRadius: 10 }} />}
           </div>
-          <DoctorForm initial={draft} unsure={read?.unsure ?? []} saving={busy === 'Saving…'} submitLabel="Save as draft" onSubmit={save} />
+          <DoctorForm initial={draft} unsure={read?.unsure ?? []} saving={busy === 'Saving…'} mode="add" canPublish={canPublish} keepAs={KEPT} onSubmit={save} />
         </div>
       )}
 

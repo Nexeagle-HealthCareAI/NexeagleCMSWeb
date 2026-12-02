@@ -35,17 +35,17 @@ const DoctorDekhoTabs: React.FC = () => {
   const path = typeof window !== 'undefined' ? window.location.pathname : '';
 
   return (
-    <div className="dd-head">
-      <div className="dd-brand">
-        <span className="dd-mark" aria-hidden="true">DD</span>
-        <span className="dd-name">Doctor Dekho</span>
-        <span className="dd-sub">the patient site</span>
+    <div className="ddx-head">
+      <div className="ddx-brand">
+        <span className="ddx-mark" aria-hidden="true">DD</span>
+        <span className="ddx-name">Doctor Dekho</span>
+        <span className="ddx-sub">the patient site</span>
         {canView && <FindAnything />}
       </div>
-      <nav className="dd-tabs" aria-label="Doctor Dekho">
+      <nav className="ddx-tabs" aria-label="Doctor Dekho">
         {tabs.filter((t) => t.show).map((t) => (
           <NavLink key={t.to} to={t.to} end
-            className={({ isActive }) => `dd-tab ${isActive || t.also?.some((p) => path.startsWith(p)) ? 'is-on' : ''}`}>
+            className={({ isActive }) => `ddx-tab ${isActive || t.also?.some((p) => path.startsWith(p)) ? 'is-on' : ''}`}>
             {t.label}
             {t.badge !== undefined && t.badge > 0 && <span className={`ud-badge ${t.urgent ? 'urgent' : ''}`}>{t.badge}</span>}
           </NavLink>

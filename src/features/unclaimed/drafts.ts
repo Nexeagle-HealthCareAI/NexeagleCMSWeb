@@ -61,15 +61,30 @@ const CATEGORY: Record<string, string[]> = {
   nephrology: ['Nephrologist (Kidney)'], endocrinology: ['Endocrinologist (Hormones/Diabetes)'], rheumatology: ['Rheumatologist'],
 };
 
+const label = (s: Specialty) => s.patientFacingName ?? s.name;
+
+/** The plainest specialty in one of the site's categories ("psychiatry" → "Psychiatrist", not "Child Psychiatrist"). */
+export function inCategory(siteId: string, specialties: Specialty[]): Specialty | undefined {
+  const cats = CATEGORY[siteId.toLowerCase()] ?? [];
+  return specialties.filter((s) => s.category && cats.includes(s.category)).sort((a, b) => label(a).length - label(b).length)[0];
+}
+
+// The specialties people look for most in Purnea and Kishanganj, as one-tap chips on the doctor form. "Other…" opens the full list.
+const QUICK: [string, string][] = [
+  ['general', 'Physician'], ['pediatrics', 'Child'], ['gynecology', 'Gynae'], ['orthopedics', 'Ortho'], ['dermatology', 'Skin'],
+  ['ent', 'ENT'], ['ophthalmology', 'Eye'], ['cardiology', 'Heart'], ['pulmonology', 'Chest'], ['psychiatry', 'Psych'],
+];
+export function quickSpecialties(specialties: Specialty[]): { id: string; label: string }[] {
+  return QUICK.flatMap(([site, short]) => { const s = inCategory(site, specialties); return s ? [{ id: s.id, label: short }] : []; });
+}
+
 /**
  * An empty form already set to a specialty (the site's id, "psychiatry") and town, from the Overview's empty squares. Among the
  * specialties in that category the plainest name wins ("Psychiatrist", not "Child Psychiatrist").
  */
 export function draftFor(specialty: string | null, town: string | null, specialties: Specialty[]): DoctorWrite {
   const d = emptyDoctor();
-  const cats = specialty ? CATEGORY[specialty.toLowerCase()] ?? [] : [];
-  const label = (s: Specialty) => s.patientFacingName ?? s.name;
-  const hit = specialties.filter((s) => s.category && cats.includes(s.category)).sort((a, b) => label(a).length - label(b).length)[0];
+  const hit = specialty ? inCategory(specialty, specialties) : undefined;
   if (hit) d.specialityId = hit.id;
   if (town && d.chambers[0].newClinic) d.chambers[0].newClinic.city = town;
   return d;

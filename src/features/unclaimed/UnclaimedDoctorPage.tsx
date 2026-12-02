@@ -5,6 +5,7 @@ import { toast } from 'sonner';
 import { useAuthStore } from '../../store/useAuthStore';
 import DoctorForm from './DoctorForm';
 import LinkTo1hms from './LinkTo1hms';
+import { usePhone } from './usePhone';
 import { emptyDoctor, toWrite } from './drafts';
 import { PERM, STATUS_LABEL, day, errorMessage, unclaimedService, type DoctorAdmin, type DoctorWrite } from './unclaimedService';
 import '../healthWiki/healthWiki.css';
@@ -12,6 +13,8 @@ import './unclaimed.css';
 
 // The Doctor Dekho site this CMS belongs to: the Dev CMS links to the Dev site, where its doctors are.
 const SITE = (import.meta.env.VITE_DOCTOR_DEKHO_URL || 'https://doctordekho.nexeagle.com').replace(/\/$/, '');
+
+const recent = (iso?: string | null) => !!iso && Date.now() - new Date(iso).getTime() < 90 * 24 * 3600 * 1000;
 
 // Add or edit one unclaimed doctor. On the right: what still stops publishing (the API checks the same list), the actions, and how
 // the profile is doing (requests, visits, Call and Directions taps in 30 days).
@@ -25,6 +28,7 @@ export default function UnclaimedDoctorPage() {
   const [doctor, setDoctor] = useState<DoctorAdmin | null>(null);
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const phone = usePhone();
 
   const load = useCallback(() => {
     if (isNew) return;
@@ -34,16 +38,23 @@ export default function UnclaimedDoctorPage() {
 
   const initial = useMemo(() => (doctor ? toWrite(doctor) : emptyDoctor()), [doctor]);
 
-  const save = async (body: DoctorWrite) => {
+  // Save, and when asked (the form only offers it once nothing is missing) publish straight after. If publishing is refused the
+  // doctor is still saved, and the panel says what is missing.
+  const publishAfter = async (doctorId: string) => {
+    try { await unclaimedService.publish(doctorId); toast.success('Saved and published on Doctor Dekho.'); }
+    catch (e) { toast.error(`Saved, not published: ${errorMessage(e)}`); }
+  };
+  const save = async (body: DoctorWrite, publish: boolean) => {
     setSaving(true);
     try {
       if (isNew) {
         const r = await unclaimedService.create(body);
-        toast.success('Saved as a draft.');
+        if (publish) await publishAfter(r.doctorId); else toast.success('Saved as a draft.');
         navigate(`/doctors/unclaimed/${r.doctorId}`, { replace: true });
       } else {
         const r = await unclaimedService.update(id!, body);
-        toast.success(r.status === 'draft' && doctor?.status === 'published' ? 'Saved. It went back to draft: see what is missing.' : 'Saved.');
+        if (publish) await publishAfter(id!);
+        else toast.success(r.status === 'draft' && doctor?.status === 'published' ? 'Saved. It went back to draft: see what is missing.' : 'Saved.');
         load();
       }
     } catch (e) {
@@ -74,7 +85,8 @@ export default function UnclaimedDoctorPage() {
       </div>
 
       <div className="ud-split">
-        {canEdit ? <DoctorForm initial={initial} saving={saving} submitLabel={isNew ? 'Save as draft' : 'Save'} onSubmit={save} />
+        {canEdit ? <DoctorForm initial={initial} saving={saving} mode={isNew ? 'add' : 'edit'} canPublish={canPublish && doctor?.status !== 'claimed'}
+            published={doctor?.status === 'published'} checkedRecently={recent(doctor?.profile.lastVerifiedAt)} onSubmit={save} />
           : <div className="hw-card hw-muted">You can see this profile but not change it.</div>}
 
         {doctor && (
@@ -106,16 +118,22 @@ export default function UnclaimedDoctorPage() {
                 <button type="button" className="hw-btn" onClick={() => act(() => unclaimedService.registrationChecked(doctor.profile.id), 'Registration marked as checked.')}>Registration checked</button>
               )}
             </div>
-            <p className="ud-muted">Check the registration on the NMC's Indian Medical Register search before marking it checked.</p>
+            {!phone && <p className="ud-muted">Check the registration on the NMC's Indian Medical Register search before marking it checked.</p>}
             {doctor.status === 'published' && pageUrl && <a className="hw-btn hw-sm" href={pageUrl} target="_blank" rel="noreferrer"><ExternalLink size={14} /> See the page</a>}
+            {doctor.status === 'published' && (
+              <div className="ud-tiles" aria-label="Last 30 days">
+                <span><b>{doctor.requests30}</b>requests</span><span><b>{doctor.visits30}</b>visits</span><span><b>{doctor.leads30}</b>call taps</span>
+              </div>
+            )}
             <dl className="hw-dl">
-              <dt>Last 30 days</dt><dd>{doctor.requests30} requests · {doctor.visits30} visits · {doctor.leads30} Call or Directions taps</dd>
               <dt>Last checked</dt><dd>{doctor.profile.lastVerifiedAt ? `${day(doctor.profile.lastVerifiedAt)}${doctor.lastVerifiedBy ? ` by ${doctor.lastVerifiedBy}` : ''}` : 'Never'}</dd>
               {doctor.delistReason && <><dt>Delisted</dt><dd>{doctor.delistReason.replace('_', ' ')}</dd></>}
             </dl>
-            {canPublish && doctor.status === 'published' && <LinkTo1hms doctorId={doctor.profile.id} onLinked={load} />}
+            {!phone && canPublish && doctor.status === 'published' && <LinkTo1hms doctorId={doctor.profile.id} onLinked={load} />}
           </aside>
         )}
+        {/* On a phone the panel stays short so the form starts on the first screen; linking to 1HMS waits below the form. */}
+        {phone && doctor && canPublish && doctor.status === 'published' && <div className="ud-side ud-after"><LinkTo1hms doctorId={doctor.profile.id} onLinked={load} /></div>}
       </div>
     </div>
   );

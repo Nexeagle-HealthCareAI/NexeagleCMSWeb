@@ -1,174 +1,341 @@
-import React, { useEffect, useMemo, useState } from 'react';
-import { Plus, Trash2 } from 'lucide-react';
-import { emptyChamber, emptyClinic } from './drafts';
+import React, { useEffect, useMemo, useRef, useState } from 'react';
+import { Check, ChevronDown, ChevronUp, Plus, Trash2 } from 'lucide-react';
+import { emptyChamber, emptyClinic, quickSpecialties } from './drafts';
+import { DAY_SETS, FEES, HOURS, hoursKey, readiness, type ReadyItem } from './doctorReady';
+import { usePhone } from './usePhone';
 import { DAYS, unclaimedService, type ChamberWrite, type Clinic, type ClinicWrite, type DoctorWrite, type Specialty } from './unclaimedService';
 
-// The unclaimed doctor's profile: who they are, where and when they sit (chambers), where the details came from and the clinic's
-// consent. Used to add and to edit, and by Quick add with what the AI read filled in (fields it was unsure of are outlined).
+// The unclaimed doctor's profile, made to be filled in quickly on a phone at the clinic: taps instead of typing wherever the answer is
+// one of a few (specialty, clinic, OPD days, hours, fee, source, consent), three short sections with the optional details folded away,
+// and a bar at the bottom that says what still stops publishing and saves and publishes in one go. Used to add (with the AI's reading
+// filled in and its unsure fields outlined) and to edit; when editing on a phone each section opens from a one-line summary.
 
-const SOURCES: [string, string][] = [
-  ['field_visit', 'Field visit'], ['signboard', 'Signboard photo'], ['clinic_website', "Clinic's website"], ['visiting_list', 'Visiting-consultant list'], ['other', 'Other'],
-];
-const CONSENT: [string, string][] = [['none', 'Not asked yet'], ['verbal_on_visit', 'Agreed on a visit'], ['written', 'Agreed in writing']];
+const SOURCES: [string, string][] = [['field_visit', 'Field visit'], ['signboard', 'Signboard'], ['clinic_website', 'Website'], ['visiting_list', 'Visiting list'], ['other', 'Other']];
+const CONSENT: [string, string][] = [['none', 'Not asked'], ['verbal_on_visit', 'Agreed on a visit'], ['written', 'Agreed in writing']];
+const TOWN_KEY = 'ud.lastTown';
+
+const readTown = () => { try { return localStorage.getItem(TOWN_KEY) ?? ''; } catch { return ''; } };
+const num = (v: string) => (v.replace(/\D/g, '') ? Number(v.replace(/\D/g, '')) : null);
 
 interface Props {
   initial: DoctorWrite;
   unsure?: string[];
   saving: boolean;
-  submitLabel: string;
-  onSubmit: (body: DoctorWrite) => void;
+  /** "add" saves a new draft; "edit" saves an existing doctor. */
+  mode: 'add' | 'edit';
+  /** Published already: the main button only saves. */
+  published?: boolean;
+  /** May publish: the main button saves and publishes once everything is in. */
+  canPublish?: boolean;
+  /** Checked within 90 days (from the saved profile), so "Checked today" need not be ticked again to publish. */
+  checkedRecently?: boolean;
+  /** Keep the form in this browser under this key as it is typed, so a dropped connection loses nothing. */
+  keepAs?: string;
+  onSubmit: (body: DoctorWrite, publish: boolean) => void;
 }
 
-export default function DoctorForm({ initial, unsure = [], saving, submitLabel, onSubmit }: Props) {
+export default function DoctorForm({ initial, unsure = [], saving, mode, published = false, canPublish = false, checkedRecently = false, keepAs, onSubmit }: Props) {
   const [d, setD] = useState<DoctorWrite>(initial);
   const [specialties, setSpecialties] = useState<Specialty[]>([]);
   const [clinics, setClinics] = useState<Clinic[]>([]);
   const [problem, setProblem] = useState<string | null>(null);
+  const [allSpecialties, setAllSpecialties] = useState(false);
+  const [more, setMore] = useState(false);
+  const [moreChamber, setMoreChamber] = useState<number | null>(null);
+  const [otherHours, setOtherHours] = useState<Record<number, boolean>>({});
+  const [otherFee, setOtherFee] = useState<Record<number, boolean>>({});
+  const phone = usePhone();
+  const compact = phone && mode === 'edit';
+  const [open, setOpen] = useState<Record<string, boolean>>({});
+  const refs = { doctor: useRef<HTMLElement>(null), clinic: useRef<HTMLElement>(null), source: useRef<HTMLElement>(null) };
 
   useEffect(() => { setD(initial); }, [initial]);
   useEffect(() => {
     unclaimedService.specialties().then(setSpecialties).catch(() => undefined);
     unclaimedService.clinics().then(setClinics).catch(() => undefined);
   }, []);
+  useEffect(() => {
+    if (!keepAs) return;
+    const t = setTimeout(() => { try { localStorage.setItem(keepAs, JSON.stringify(d)); } catch { /* storage full or blocked */ } }, 400);
+    return () => clearTimeout(t);
+  }, [d, keepAs]);
 
+  const quick = useMemo(() => quickSpecialties(specialties), [specialties]);
   const groups = useMemo(() => {
     const m = new Map<string, Specialty[]>();
     for (const s of specialties) m.set(s.category ?? 'Other', [...(m.get(s.category ?? 'Other') ?? []), s]);
     return [...m.entries()];
   }, [specialties]);
+  const chosen = specialties.find((s) => s.id === d.specialityId);
+  const chosenIsQuick = quick.some((q) => q.id === d.specialityId);
+
+  const items = readiness(d, checkedRecently);
+  const missing = items.filter((i) => !i.ok);
+  const done = items.length - missing.length;
 
   const set = <K extends keyof DoctorWrite>(k: K, v: DoctorWrite[K]) => setD((x) => ({ ...x, [k]: v }));
   const setChamber = (i: number, c: Partial<ChamberWrite>) => setD((x) => ({ ...x, chambers: x.chambers.map((ch, j) => (j === i ? { ...ch, ...c } : ch)) }));
   const setNewClinic = (i: number, c: Partial<ClinicWrite>) =>
     setD((x) => ({ ...x, chambers: x.chambers.map((ch, j) => (j === i ? { ...ch, newClinic: { ...(ch.newClinic ?? emptyClinic()), ...c } } : ch)) }));
-  const cls = (field: string) => (unsure.includes(field) ? 'ud-unsure' : undefined);
+  const cls = (field: string, base = '') => `${base} ${unsure.includes(field) ? 'ud-unsure' : ''}`.trim() || undefined;
 
-  const toggleDay = (i: number, dayName: string) => {
+  const setDays = (i: number, names: string[]) => {
     const ch = d.chambers[i];
-    const has = ch.days.some((x) => x.day === dayName);
-    const template = ch.days[0] ?? { from: '10:00', to: '14:00' };
-    setChamber(i, { days: has ? ch.days.filter((x) => x.day !== dayName) : DAYS.filter((n) => n === dayName || ch.days.some((x) => x.day === n)).map((n) => ch.days.find((x) => x.day === n) ?? { day: n, from: template.from, to: template.to }) });
+    const t = ch.days[0] ?? { from: HOURS[1].from, to: HOURS[1].to };
+    setChamber(i, { days: DAYS.filter((n) => names.includes(n)).map((n) => ch.days.find((x) => x.day === n) ?? { day: n, from: t.from, to: t.to }) });
   };
-  const setHours = (i: number, which: 'from' | 'to', value: string) =>
-    setChamber(i, { days: d.chambers[i].days.map((x) => ({ ...x, [which]: value })) });
+  const toggleDay = (i: number, n: string) => {
+    const on = d.chambers[i].days.map((x) => x.day);
+    setDays(i, on.includes(n) ? on.filter((x) => x !== n) : [...on, n]);
+  };
+  const setHours = (i: number, from: string, to: string) => setChamber(i, { days: d.chambers[i].days.map((x) => ({ ...x, from, to })) });
+  const setTime = (i: number, which: 'from' | 'to', value: string) => setChamber(i, { days: d.chambers[i].days.map((x) => ({ ...x, [which]: value })) });
 
-  const submit = (e: React.FormEvent) => {
-    e.preventDefault();
-    if (!d.fullName.trim()) return setProblem("Add the doctor's name.");
-    if (!d.specialityId) return setProblem('Choose a specialty.');
+  // Recent clinics: those in the town last used (or this chamber's town), so the usual few are one tap.
+  const town = (d.chambers.map((c) => c.newClinic?.city).find(Boolean) ?? readTown()).trim().toLowerCase();
+  const nearby = clinics.filter((c) => !town || c.city.toLowerCase() === town).slice(0, 3);
+
+  const jumpTo = (item: ReadyItem | undefined) => {
+    if (!item) return;
+    const section = item.key === 'name' || item.key === 'specialty' ? 'doctor' : item.key === 'source' || item.key === 'checked' ? 'source' : 'clinic';
+    setOpen((o) => ({ ...o, [section]: true }));
+    requestAnimationFrame(() => refs[section].current?.scrollIntoView?.({ behavior: 'smooth', block: 'start' }));
+  };
+
+  const submit = (publish: boolean) => {
+    if (!d.fullName.trim()) { jumpTo(items[0]); return setProblem("Add the doctor's name."); }
+    if (!d.specialityId) { jumpTo(items[1]); return setProblem('Choose a specialty.'); }
     for (const ch of d.chambers) {
-      if (!ch.clinicId && !(ch.newClinic?.name.trim() && ch.newClinic?.city.trim())) return setProblem('Each chamber needs a clinic (choose one, or give the new clinic\'s name and town).');
-      if (ch.newClinic?.whatsAppOptIn && !ch.newClinic.whatsAppNumber?.trim()) return setProblem("Give the clinic's WhatsApp number to send it request links.");
+      if (!ch.clinicId && !(ch.newClinic?.name.trim() && ch.newClinic?.city.trim())) { jumpTo(items[2]); return setProblem("Each clinic needs a name and town, or choose one already listed."); }
+      if (ch.newClinic?.whatsAppOptIn && !ch.newClinic.whatsAppNumber?.trim()) { setMoreChamber(d.chambers.indexOf(ch)); return setProblem("Give the clinic's WhatsApp number to send it request links."); }
     }
     setProblem(null);
-    onSubmit({ ...d, chambers: d.chambers.map((ch) => (ch.clinicId ? { ...ch, newClinic: null } : ch)) });
+    const newTown = d.chambers.map((c) => c.newClinic?.city?.trim()).find(Boolean);
+    if (newTown) { try { localStorage.setItem(TOWN_KEY, newTown); } catch { /* ignore */ } }
+    onSubmit({ ...d, chambers: d.chambers.map((ch) => (ch.clinicId ? { ...ch, newClinic: null } : ch)) }, publish);
   };
 
-  return (
-    <form className="hw-card" onSubmit={submit} aria-label="Doctor's profile" style={{ display: 'flex', flexDirection: 'column', gap: 16 }}>
-      <fieldset style={{ border: 0, margin: 0, padding: 0, display: 'flex', flexDirection: 'column', gap: 10 }}>
-        <legend className="hw-label">Doctor</legend>
-        <div className="ud-two">
-          <label className="hw-field">Name<input type="text" className={cls('doctorName')} value={d.fullName} onChange={(e) => set('fullName', e.target.value)} placeholder="Dr. S. Rahman" /></label>
-          <label className="hw-field">Specialty
-            <select className={cls('specialty')} value={d.specialityId} onChange={(e) => set('specialityId', e.target.value)}>
-              <option value="">Choose…</option>
-              {groups.map(([g, list]) => (
-                <optgroup key={g} label={g}>{list.map((s) => <option key={s.id} value={s.id}>{s.patientFacingName ?? s.name}</option>)}</optgroup>
-              ))}
-            </select>
-          </label>
-        </div>
-        <div className="ud-three">
-          <label className="hw-field">Qualifications<input type="text" className={cls('qualifications')} value={d.qualifications ?? ''} onChange={(e) => set('qualifications', e.target.value)} placeholder="MBBS, MS" /></label>
-          <label className="hw-field">Years of experience<input type="text" inputMode="numeric" value={d.experienceYears ?? ''} onChange={(e) => set('experienceYears', e.target.value ? Number(e.target.value.replace(/\D/g, '')) : null)} /></label>
-          <label className="hw-field">Languages<input type="text" value={d.languages ?? ''} onChange={(e) => set('languages', e.target.value)} placeholder="Hindi, English, Bengali" /></label>
-        </div>
-        <label className="hw-field">What they commonly treat<input type="text" value={d.focusAreas ?? ''} onChange={(e) => set('focusAreas', e.target.value)} placeholder="Kidney stones, prostate problems" /></label>
-      </fieldset>
+  const ready = missing.length === 0;
+  const willPublish = canPublish && !published;
+  const sectionOk = { doctor: items[0].ok && items[1].ok, clinic: items[2].ok && items[3].ok, source: items[4].ok && items[5].ok };
 
-      <fieldset style={{ border: 0, margin: 0, padding: 0, display: 'flex', flexDirection: 'column', gap: 10 }}>
-        <legend className="hw-label">Where and when they see patients</legend>
-        {d.chambers.map((ch, i) => (
-          <div className="ud-chamber" key={i}>
-            <div className="ud-two">
-              <label className="hw-field">Clinic
-                <select value={ch.clinicId ?? ''} onChange={(e) => setChamber(i, { clinicId: e.target.value || null, newClinic: e.target.value ? null : emptyClinic() })}>
-                  <option value="">A new clinic…</option>
-                  {clinics.map((c) => <option key={c.clinicId} value={c.clinicId}>{c.name}, {c.city}</option>)}
-                </select>
-              </label>
-              <label className="hw-field">Fee (₹, may change)<input type="text" inputMode="numeric" className={cls('fee')} value={ch.fee ?? ''} onChange={(e) => setChamber(i, { fee: e.target.value ? Number(e.target.value.replace(/\D/g, '')) : null })} /></label>
+  const chamberSummary = (c: ChamberWrite) => {
+    const clinic = c.clinicId ? clinics.find((x) => x.clinicId === c.clinicId)?.name : c.newClinic?.name;
+    const days = c.days.length ? `${c.days.map((x) => x.day).join(', ')} ${c.days[0].from}–${c.days[0].to}` : 'no OPD days yet';
+    return [clinic || 'No clinic yet', days, c.fee ? `₹${c.fee}` : ''].filter(Boolean).join(' · ');
+  };
+  const summaries = {
+    doctor: [chosen ? chosen.patientFacingName ?? chosen.name : 'No specialty yet', d.qualifications].filter(Boolean).join(' · '),
+    clinic: d.chambers.map(chamberSummary).join(' / '),
+    source: [SOURCES.find(([v]) => v === d.source)?.[1], CONSENT.find(([v]) => v === d.consentStatus)?.[1]].filter(Boolean).join(' · '),
+  };
+
+  const Section = ({ id, n, title, children }: { id: 'doctor' | 'clinic' | 'source'; n: number; title: string; children: React.ReactNode }) => {
+    const isOpen = !compact || open[id];
+    return (
+      <section ref={refs[id]} className="df-card" aria-label={title}>
+        {compact ? (
+          <button type="button" className="df-sum" aria-expanded={!!isOpen} onClick={() => setOpen((o) => ({ ...o, [id]: !o[id] }))}>
+            <span className={`df-n ${sectionOk[id] ? 'ok' : 'todo'}`}>{sectionOk[id] ? <Check size={13} /> : '!'}</span>
+            <span className="df-sum-text"><b>{title}</b><span className="ud-muted">{summaries[id]}</span></span>
+            {isOpen ? <ChevronUp size={18} /> : <ChevronDown size={18} />}
+          </button>
+        ) : (
+          <h2 className="df-h"><span className={`df-n ${sectionOk[id] ? 'ok' : ''}`}>{sectionOk[id] ? <Check size={13} /> : n}</span>{title}</h2>
+        )}
+        {isOpen && <div className="df-body">{children}</div>}
+      </section>
+    );
+  };
+
+  // Enter in a text box does nothing: only the buttons save, so a stray Enter can never publish.
+  return (
+    <form className="df" onSubmit={(e) => e.preventDefault()} aria-label="Doctor's profile">
+      <div className="df-ready" aria-label="Before publishing">
+        <div className="df-bars">{items.map((i) => <span key={i.key} className={i.ok ? 'ok' : ''} />)}</div>
+        <span className="ud-muted">
+          {ready ? 'Everything needed to publish is in.' : `${done} of ${items.length} done to publish · missing: `}
+          {missing.map((m, k) => <React.Fragment key={m.key}>{k > 0 && ', '}<button type="button" className="df-link" onClick={() => jumpTo(m)}>{m.label}</button></React.Fragment>)}
+        </span>
+        {keepAs && <span className="df-kept">Kept on this device</span>}
+      </div>
+
+      {/* Rendered as a function, not as <Section>: a component defined in the render would remount (and lose focus) on every key. */}
+      {Section({ id: 'doctor', n: 1, title: 'Doctor', children: (
+        <>
+          <label className="hw-field">Name<input type="text" className={cls('doctorName')} value={d.fullName} onChange={(e) => set('fullName', e.target.value)} placeholder="Dr. S. Rahman" autoComplete="off" /></label>
+          <div className="hw-field">Specialty
+            <div className={cls('specialty', 'df-chips')} role="group" aria-label="Specialty">
+              {quick.map((q) => <button key={q.id} type="button" className={`df-chip ${d.specialityId === q.id ? 'on' : ''}`} aria-pressed={d.specialityId === q.id} onClick={() => set('specialityId', q.id)}>{q.label}</button>)}
+              {chosen && !chosenIsQuick && <button type="button" className="df-chip on" aria-pressed="true" onClick={() => setAllSpecialties(true)}>{chosen.patientFacingName ?? chosen.name}</button>}
+              <button type="button" className={`df-chip ${allSpecialties ? 'soft' : ''}`} onClick={() => setAllSpecialties((v) => !v)}>Other…</button>
             </div>
-            {!ch.clinicId && ch.newClinic && (
-              <div className="ud-chamber" style={{ background: '#fff' }}>
-                <div className="ud-two">
-                  <label className="hw-field">Clinic name<input type="text" className={cls('clinicName')} value={ch.newClinic.name} onChange={(e) => setNewClinic(i, { name: e.target.value })} /></label>
-                  <label className="hw-field">Town<input type="text" className={cls('city')} value={ch.newClinic.city} onChange={(e) => setNewClinic(i, { city: e.target.value })} placeholder="Purnea" /></label>
-                </div>
-                <div className="ud-two">
-                  <label className="hw-field">Address<input type="text" className={cls('address')} value={ch.newClinic.address ?? ''} onChange={(e) => setNewClinic(i, { address: e.target.value })} /></label>
-                  <label className="hw-field">Reception phone (published number only)<input type="text" className={cls('phone')} value={ch.newClinic.receptionPhone ?? ''} onChange={(e) => setNewClinic(i, { receptionPhone: e.target.value })} /></label>
-                </div>
-                <label className="hw-check"><input type="checkbox" checked={ch.newClinic.acceptsRequests} onChange={(e) => setNewClinic(i, { acceptsRequests: e.target.checked })} /> The clinic agreed to receive appointment requests through Doctor Dekho</label>
-                <label className="hw-check"><input type="checkbox" checked={ch.newClinic.whatsAppOptIn} onChange={(e) => setNewClinic(i, { whatsAppOptIn: e.target.checked })} /> The clinic opted in to WhatsApp request links</label>
-                {ch.newClinic.whatsAppOptIn && (
-                  <label className="hw-field">Clinic's WhatsApp number<input type="text" inputMode="tel" value={ch.newClinic.whatsAppNumber ?? ''} onChange={(e) => setNewClinic(i, { whatsAppNumber: e.target.value })} /></label>
-                )}
-              </div>
-            )}
-            <div>
-              <span className="hw-label">OPD days</span>
-              <div className={`ud-days ${cls('days') ?? ''}`} role="group" aria-label="OPD days">
-                {DAYS.map((n) => (
-                  <button key={n} type="button" className={`ud-day ${ch.days.some((x) => x.day === n) ? 'on' : ''}`} aria-pressed={ch.days.some((x) => x.day === n)} onClick={() => toggleDay(i, n)}>{n}</button>
-                ))}
-              </div>
-            </div>
-            <div className="ud-three">
-              <label className="hw-field">From<input type="time" value={ch.days[0]?.from ?? ''} disabled={ch.days.length === 0} onChange={(e) => setHours(i, 'from', e.target.value)} /></label>
-              <label className="hw-field">To<input type="time" value={ch.days[0]?.to ?? ''} disabled={ch.days.length === 0} onChange={(e) => setHours(i, 'to', e.target.value)} /></label>
-              <label className="hw-field">Free follow-up (days)<input type="text" inputMode="numeric" value={ch.freeFollowUpDays ?? ''} onChange={(e) => setChamber(i, { freeFollowUpDays: e.target.value ? Number(e.target.value.replace(/\D/g, '')) : null })} placeholder="7" /></label>
-            </div>
-            <div className="ud-two">
-              <label className="hw-field">Tokens start at<input type="time" value={ch.tokenStartTime ?? ''} onChange={(e) => setChamber(i, { tokenStartTime: e.target.value })} /></label>
-              <label className="hw-field">Patients
-                <select value={ch.walkInMode} onChange={(e) => setChamber(i, { walkInMode: e.target.value })}>
-                  <option value="both">Walk in or call first</option><option value="walk_in">Walk in</option><option value="call_first">Call first</option>
-                </select>
-              </label>
-            </div>
-            {d.chambers.length > 1 && (
-              <button type="button" className="hw-btn hw-sm" onClick={() => setD((x) => ({ ...x, chambers: x.chambers.filter((_, j) => j !== i) }))}><Trash2 size={14} /> Remove this chamber</button>
+            {allSpecialties && (
+              <select aria-label="All specialties" value={d.specialityId} onChange={(e) => { set('specialityId', e.target.value); setAllSpecialties(false); }}>
+                <option value="">Choose…</option>
+                {groups.map(([g, list]) => <optgroup key={g} label={g}>{list.map((s) => <option key={s.id} value={s.id}>{s.patientFacingName ?? s.name}</option>)}</optgroup>)}
+              </select>
             )}
           </div>
-        ))}
-        <button type="button" className="hw-btn hw-sm" style={{ alignSelf: 'flex-start' }} onClick={() => setD((x) => ({ ...x, chambers: [...x.chambers, { ...emptyChamber(), isPrimary: false }] }))}>
-          <Plus size={14} /> Another chamber
-        </button>
-      </fieldset>
+          <label className="hw-field">Qualifications<input type="text" className={cls('qualifications')} value={d.qualifications ?? ''} onChange={(e) => set('qualifications', e.target.value)} placeholder="MBBS, MS" autoComplete="off" /></label>
+        </>
+      ) })}
 
-      <fieldset style={{ border: 0, margin: 0, padding: 0, display: 'flex', flexDirection: 'column', gap: 10 }}>
-        <legend className="hw-label">Source and consent</legend>
-        <div className="ud-two">
-          <label className="hw-field">Where the details came from
-            <select value={d.source} onChange={(e) => set('source', e.target.value)}>{SOURCES.map(([v, l]) => <option key={v} value={v}>{l}</option>)}</select>
-          </label>
-          <label className="hw-field">Clinic's consent to list
-            <select value={d.consentStatus} onChange={(e) => set('consentStatus', e.target.value)}>{CONSENT.map(([v, l]) => <option key={v} value={v}>{l}</option>)}</select>
-          </label>
-        </div>
-        <label className="hw-field">Note<input type="text" value={d.sourceNote ?? ''} onChange={(e) => set('sourceNote', e.target.value)} placeholder="Visited 28 Nov, spoke to the receptionist" /></label>
-        <div className="ud-three">
-          <label className="hw-field">Registration number<input type="text" value={d.registrationNumber ?? ''} onChange={(e) => set('registrationNumber', e.target.value)} /></label>
-          <label className="hw-field">Council<input type="text" value={d.registrationCouncil ?? ''} onChange={(e) => set('registrationCouncil', e.target.value)} placeholder="Bihar Medical Council" /></label>
-          <label className="hw-field">Year<input type="text" inputMode="numeric" value={d.registrationYear ?? ''} onChange={(e) => set('registrationYear', e.target.value ? Number(e.target.value.replace(/\D/g, '')) : null)} /></label>
-        </div>
-        <label className="hw-check"><input type="checkbox" checked={d.verified} onChange={(e) => set('verified', e.target.checked)} /> I checked these details today</label>
-      </fieldset>
+      {Section({ id: 'clinic', n: 2, title: 'Clinic and OPD', children: (
+        <>
+          {d.chambers.map((ch, i) => {
+            const hk = hoursKey(ch);
+            const showTimes = otherHours[i] || hk === 'other';
+            const feeOther = otherFee[i] || (ch.fee != null && !FEES.includes(ch.fee));
+            const listed = ch.clinicId ? clinics.find((c) => c.clinicId === ch.clinicId) : undefined;
+            return (
+              <div key={i} className={d.chambers.length > 1 ? 'df-chamber' : 'df-stack'}>
+                {d.chambers.length > 1 && <b>Clinic {i + 1}</b>}
+                <div className="hw-field">Clinic
+                  <div className="df-chips" role="group" aria-label="Clinic">
+                    {nearby.map((c) => <button key={c.clinicId} type="button" className={`df-chip ${ch.clinicId === c.clinicId ? 'on' : ''}`} aria-pressed={ch.clinicId === c.clinicId} onClick={() => setChamber(i, { clinicId: c.clinicId, newClinic: null })}>{c.name}</button>)}
+                    {listed && !nearby.includes(listed) && <button type="button" className="df-chip on" aria-pressed="true">{listed.name}</button>}
+                    <button type="button" className={`df-chip ${!ch.clinicId ? 'on' : ''}`} aria-pressed={!ch.clinicId} onClick={() => setChamber(i, { clinicId: null, newClinic: ch.newClinic ?? emptyClinic(readTown()) })}><Plus size={14} /> New clinic</button>
+                  </div>
+                  {clinics.length > nearby.length && (
+                    <select aria-label="Find a listed clinic" value={ch.clinicId ?? ''} onChange={(e) => setChamber(i, { clinicId: e.target.value || null, newClinic: e.target.value ? null : emptyClinic(readTown()) })}>
+                      <option value="">Or choose any listed clinic…</option>
+                      {clinics.map((c) => <option key={c.clinicId} value={c.clinicId}>{c.name}, {c.city}</option>)}
+                    </select>
+                  )}
+                </div>
+
+                {!ch.clinicId && ch.newClinic && (
+                  <div className="df-new">
+                    <label className="hw-field">Clinic name<input type="text" className={cls('clinicName')} value={ch.newClinic.name} onChange={(e) => setNewClinic(i, { name: e.target.value })} placeholder="Name on the board" autoComplete="off" /></label>
+                    <div className="ud-two">
+                      <label className="hw-field">Town<input type="text" className={cls('city')} value={ch.newClinic.city} onChange={(e) => setNewClinic(i, { city: e.target.value })} placeholder="Purnea" autoComplete="off" /></label>
+                      <label className="hw-field">Reception phone (published number)<input type="tel" inputMode="tel" className={cls('phone')} value={ch.newClinic.receptionPhone ?? ''} onChange={(e) => setNewClinic(i, { receptionPhone: e.target.value })} autoComplete="off" /></label>
+                    </div>
+                    <label className="hw-field">Address<input type="text" className={cls('address')} value={ch.newClinic.address ?? ''} onChange={(e) => setNewClinic(i, { address: e.target.value })} placeholder="Line Bazar, near the post office" autoComplete="off" /></label>
+                    <label className="hw-check"><input type="checkbox" checked={ch.newClinic.acceptsRequests} onChange={(e) => setNewClinic(i, { acceptsRequests: e.target.checked })} /> The clinic agreed to receive appointment requests through Doctor Dekho</label>
+                  </div>
+                )}
+
+                <div className="hw-field">OPD days
+                  <div className={cls('days', 'df-days')} role="group" aria-label="OPD days">
+                    {DAYS.map((n) => { const on = ch.days.some((x) => x.day === n); return <button key={n} type="button" className={`df-day ${on ? 'on' : ''}`} aria-pressed={on} onClick={() => toggleDay(i, n)}>{n}</button>; })}
+                  </div>
+                  <div className="df-chips">
+                    {DAY_SETS.map(([label, names]) => <button key={label} type="button" className="df-chip sm" onClick={() => setDays(i, names)}>{label}</button>)}
+                    {ch.days.length > 0 && <button type="button" className="df-chip sm" onClick={() => setDays(i, [])}>Clear</button>}
+                  </div>
+                </div>
+
+                <div className="hw-field">Hours
+                  <div className="df-chips" role="group" aria-label="Hours">
+                    {HOURS.map((h) => { const on = hk === h.key && !otherHours[i]; return <button key={h.key} type="button" className={`df-chip ${on ? 'on' : ''}`} aria-pressed={on} disabled={!ch.days.length} onClick={() => { setOtherHours((o) => ({ ...o, [i]: false })); setHours(i, h.from, h.to); }}>{h.label}</button>; })}
+                    <button type="button" className={`df-chip ${showTimes ? 'on' : ''}`} aria-pressed={showTimes} disabled={!ch.days.length} onClick={() => setOtherHours((o) => ({ ...o, [i]: true }))}>Other times</button>
+                  </div>
+                  {!ch.days.length && <span className="ud-muted">Pick the days first.</span>}
+                  {showTimes && ch.days.length > 0 && (
+                    <div className="ud-two">
+                      <label className="hw-field">From<input type="time" value={ch.days[0]?.from ?? ''} onChange={(e) => setTime(i, 'from', e.target.value)} /></label>
+                      <label className="hw-field">To<input type="time" value={ch.days[0]?.to ?? ''} onChange={(e) => setTime(i, 'to', e.target.value)} /></label>
+                    </div>
+                  )}
+                </div>
+
+                <div className="hw-field">Fee (may change)
+                  <div className={cls('fee', 'df-chips')} role="group" aria-label="Fee">
+                    {FEES.map((f) => { const on = ch.fee === f && !otherFee[i]; return <button key={f} type="button" className={`df-chip ${on ? 'on' : ''}`} aria-pressed={on} onClick={() => { setOtherFee((o) => ({ ...o, [i]: false })); setChamber(i, { fee: on ? null : f }); }}>₹{f}</button>; })}
+                    <button type="button" className={`df-chip ${feeOther ? 'on' : ''}`} aria-pressed={feeOther} onClick={() => setOtherFee((o) => ({ ...o, [i]: true }))}>Other</button>
+                  </div>
+                  {feeOther && <input type="text" inputMode="numeric" aria-label="Fee in rupees" value={ch.fee ?? ''} onChange={(e) => setChamber(i, { fee: num(e.target.value) })} placeholder="₹" />}
+                </div>
+
+                <button type="button" className="df-more" aria-expanded={moreChamber === i} onClick={() => setMoreChamber(moreChamber === i ? null : i)}>
+                  More about this clinic <span className="ud-muted">tokens, free follow-up, walk-ins, WhatsApp</span>{moreChamber === i ? <ChevronUp size={16} /> : <ChevronDown size={16} />}
+                </button>
+                {moreChamber === i && (
+                  <div className="df-stack">
+                    <div className="ud-two">
+                      <label className="hw-field">Tokens start at<input type="time" value={ch.tokenStartTime ?? ''} onChange={(e) => setChamber(i, { tokenStartTime: e.target.value })} /></label>
+                      <label className="hw-field">Free follow-up (days)<input type="text" inputMode="numeric" value={ch.freeFollowUpDays ?? ''} onChange={(e) => setChamber(i, { freeFollowUpDays: num(e.target.value) })} placeholder="7" /></label>
+                    </div>
+                    <label className="hw-field">Patients
+                      <select value={ch.walkInMode} onChange={(e) => setChamber(i, { walkInMode: e.target.value })}>
+                        <option value="both">Walk in or call first</option><option value="walk_in">Walk in</option><option value="call_first">Call first</option>
+                      </select>
+                    </label>
+                    {!ch.clinicId && ch.newClinic && (
+                      <>
+                        <label className="hw-check"><input type="checkbox" checked={ch.newClinic.whatsAppOptIn} onChange={(e) => setNewClinic(i, { whatsAppOptIn: e.target.checked })} /> The clinic opted in to WhatsApp request links</label>
+                        {ch.newClinic.whatsAppOptIn && <label className="hw-field">Clinic's WhatsApp number<input type="tel" inputMode="tel" value={ch.newClinic.whatsAppNumber ?? ''} onChange={(e) => setNewClinic(i, { whatsAppNumber: e.target.value })} /></label>}
+                      </>
+                    )}
+                  </div>
+                )}
+                {d.chambers.length > 1 && (
+                  <button type="button" className="hw-btn hw-sm" style={{ alignSelf: 'flex-start' }} onClick={() => setD((x) => ({ ...x, chambers: x.chambers.filter((_, j) => j !== i) }))}><Trash2 size={14} /> Remove this clinic</button>
+                )}
+              </div>
+            );
+          })}
+          <button type="button" className="df-add" onClick={() => setD((x) => ({ ...x, chambers: [...x.chambers, { ...emptyChamber(), isPrimary: false, newClinic: emptyClinic(readTown()) }] }))}>
+            <Plus size={16} /> Another clinic for this doctor
+          </button>
+        </>
+      ) })}
+
+      {Section({ id: 'source', n: 3, title: 'Source and consent', children: (
+        <>
+          <div className="hw-field">Where the details came from
+            <div className="df-chips" role="group" aria-label="Where the details came from">
+              {SOURCES.map(([v, l]) => <button key={v} type="button" className={`df-chip ${d.source === v ? 'on' : ''}`} aria-pressed={d.source === v} onClick={() => set('source', v)}>{l}</button>)}
+            </div>
+          </div>
+          <div className="hw-field">Clinic's consent to list
+            <div className="df-seg" role="group" aria-label="Clinic's consent to list">
+              {CONSENT.map(([v, l]) => <button key={v} type="button" className={d.consentStatus === v ? 'on' : ''} aria-pressed={d.consentStatus === v} onClick={() => set('consentStatus', v)}>{l}</button>)}
+            </div>
+          </div>
+          <button type="button" className="df-tick" role="checkbox" aria-checked={d.verified} onClick={() => set('verified', !d.verified)}>
+            <span className={d.verified ? 'on' : ''}>{d.verified && <Check size={15} />}</span> I checked these details today
+          </button>
+        </>
+      ) })}
+
+      <section className="df-card">
+        <button type="button" className="df-more big" aria-expanded={more} onClick={() => setMore((v) => !v)}>
+          More details <span className="ud-muted">optional</span>{more ? <ChevronUp size={18} /> : <ChevronDown size={18} />}
+        </button>
+        {more && (
+          <div className="df-body">
+            <div className="ud-two">
+              <label className="hw-field">Years of experience<input type="text" inputMode="numeric" value={d.experienceYears ?? ''} onChange={(e) => set('experienceYears', num(e.target.value))} /></label>
+              <label className="hw-field">Languages<input type="text" value={d.languages ?? ''} onChange={(e) => set('languages', e.target.value)} placeholder="Hindi, English, Bengali" /></label>
+            </div>
+            <label className="hw-field">What they commonly treat<input type="text" value={d.focusAreas ?? ''} onChange={(e) => set('focusAreas', e.target.value)} placeholder="Kidney stones, prostate problems" /></label>
+            <div className="ud-three">
+              <label className="hw-field">Registration number<input type="text" value={d.registrationNumber ?? ''} onChange={(e) => set('registrationNumber', e.target.value)} autoComplete="off" /></label>
+              <label className="hw-field">Council<input type="text" value={d.registrationCouncil ?? ''} onChange={(e) => set('registrationCouncil', e.target.value)} placeholder="Bihar Medical Council" /></label>
+              <label className="hw-field">Year<input type="text" inputMode="numeric" value={d.registrationYear ?? ''} onChange={(e) => set('registrationYear', num(e.target.value))} /></label>
+            </div>
+            <label className="hw-field">Note<input type="text" value={d.sourceNote ?? ''} onChange={(e) => set('sourceNote', e.target.value)} placeholder="Visited 28 Nov, spoke to the receptionist" /></label>
+          </div>
+        )}
+      </section>
 
       {problem && <p role="alert" className="hw-err">{problem}</p>}
-      <div className="hw-actions"><button type="submit" className="hw-btn hw-btn-primary" disabled={saving}>{saving ? 'Saving…' : submitLabel}</button></div>
+
+      <div className="df-bar">
+        {willPublish ? (
+          <>
+            <button type="button" className="df-btn" disabled={saving} onClick={() => submit(false)}>{mode === 'add' ? 'Save draft' : 'Save'}</button>
+            {ready
+              ? <button type="button" className="df-btn primary" disabled={saving} onClick={() => submit(true)}>{saving ? 'Saving…' : 'Save and publish'}</button>
+              : <button type="button" className="df-btn waiting" onClick={() => jumpTo(missing[0])}>{missing.length} left to publish</button>}
+          </>
+        ) : (
+          <button type="button" className="df-btn primary" disabled={saving} onClick={() => submit(false)}>{saving ? 'Saving…' : mode === 'add' ? 'Save as draft' : 'Save'}</button>
+        )}
+      </div>
     </form>
   );
 }
