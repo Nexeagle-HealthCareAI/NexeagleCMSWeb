@@ -11,10 +11,11 @@ export default function LinkTo1hms({ doctorId, onLinked }: { doctorId: string; o
   const [list, setList] = useState<LinkCandidate[] | null>(null);
   const [picked, setPicked] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
+  const [failed, setFailed] = useState<string | null>(null);
 
   useEffect(() => {
     let live = true;
-    unclaimedService.linkCandidates(doctorId).then((r) => { if (live) setList(r); }).catch(() => { if (live) setList([]); });
+    unclaimedService.linkCandidates(doctorId).then((r) => { if (live) setList(r); }).catch((e) => { if (live) { setList([]); setFailed(errorMessage(e)); } });
     return () => { live = false; };
   }, [doctorId]);
 
@@ -29,7 +30,7 @@ export default function LinkTo1hms({ doctorId, onLinked }: { doctorId: string; o
     <section className="ud-link" aria-label="Link to 1HMS">
       <h3><Link2 size={16} /> Link to 1HMS</h3>
       <p className="ud-muted">When the clinic has joined 1HMS, choose the doctor they set up there. This can&apos;t be undone.</p>
-      {!list ? <div className="hw-empty">Looking…</div> : list.length === 0 ? <div className="hw-empty">No 1HMS doctor in this city or hospital yet.</div> : (
+      {!list ? <div className="hw-empty">Looking…</div> : failed ? <p role="alert" className="hw-err">Couldn’t look for 1HMS doctors: {failed}</p> : list.length === 0 ? <div className="hw-empty">No 1HMS doctor in this doctor’s towns matches the name or registration number yet.</div> : (
         <ul className="ud-cands">
           {list.map((c) => (
             <li key={c.doctorId}>

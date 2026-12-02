@@ -83,7 +83,7 @@ export default function UnclaimedListPage() {
             <b>No doctors here yet.</b> {canEdit && 'Use Quick add with a photo of the signboard, or import the field team\'s sheet.'}
           </div>
         ) : (
-          <div className="hw-tbl">
+          <div className="hw-tbl ud-list">
             <table>
               <thead><tr><th>Doctor</th><th>Clinic and town</th><th>Status</th><th>Last checked</th><th>Requests (30 days)</th></tr></thead>
               <tbody>

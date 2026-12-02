@@ -1,6 +1,6 @@
 import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { Check, ChevronDown, ChevronUp, Plus, Trash2 } from 'lucide-react';
-import { emptyChamber, emptyClinic, inCategory, quickSpecialties } from './drafts';
+import { emptyChamber, emptyClinic, inCategory, quickSpecialties, readTown, TOWN_KEY } from './drafts';
 import { DAY_SETS, FEES, HOURS, hoursKey, readiness, type ReadyItem } from './doctorReady';
 import { usePhone } from './usePhone';
 import { DAYS, unclaimedService, type ChamberWrite, type Clinic, type ClinicWrite, type DoctorWrite, type Specialty } from './unclaimedService';
@@ -12,9 +12,7 @@ import { DAYS, unclaimedService, type ChamberWrite, type Clinic, type ClinicWrit
 
 const SOURCES: [string, string][] = [['field_visit', 'Field visit'], ['signboard', 'Signboard'], ['clinic_website', 'Website'], ['visiting_list', 'Visiting list'], ['other', 'Other']];
 const CONSENT: [string, string][] = [['none', 'Not asked'], ['verbal_on_visit', 'Agreed on a visit'], ['written', 'Agreed in writing']];
-const TOWN_KEY = 'ud.lastTown';
 
-const readTown = () => { try { return localStorage.getItem(TOWN_KEY) ?? ''; } catch { return ''; } };
 const num = (v: string) => (v.replace(/\D/g, '') ? Number(v.replace(/\D/g, '')) : null);
 
 interface Props {
@@ -106,16 +104,16 @@ export default function DoctorForm({ initial, unsure = [], saving, mode, publish
 
   const jumpTo = (item: ReadyItem | undefined) => {
     if (!item) return;
-    const section = item.key === 'name' || item.key === 'specialty' ? 'doctor' : item.key === 'source' || item.key === 'checked' ? 'source' : 'clinic';
+    const section = item.key === 'name' || item.key === 'specialty' ? 'doctor' : item.key === 'source' || item.key === 'consent' || item.key === 'checked' ? 'source' : 'clinic';
     setOpen((o) => ({ ...o, [section]: true }));
     requestAnimationFrame(() => refs[section].current?.scrollIntoView?.({ behavior: 'smooth', block: 'start' }));
   };
 
   const submit = (publish: boolean) => {
-    if (!d.fullName.trim()) { jumpTo(items[0]); return setProblem("Add the doctor's name."); }
-    if (!d.specialityId) { jumpTo(items[1]); return setProblem('Choose a specialty.'); }
+    if (!d.fullName.trim()) { jumpTo(items.find((i) => i.key === 'name')); return setProblem("Add the doctor's name."); }
+    if (!d.specialityId) { jumpTo(items.find((i) => i.key === 'specialty')); return setProblem('Choose a specialty.'); }
     for (const ch of d.chambers) {
-      if (!ch.clinicId && !(ch.newClinic?.name.trim() && ch.newClinic?.city.trim())) { jumpTo(items[2]); return setProblem("Each clinic needs a name and town, or choose one already listed."); }
+      if (!ch.clinicId && !(ch.newClinic?.name.trim() && ch.newClinic?.city.trim())) { jumpTo(items.find((i) => i.key === 'clinic')); return setProblem("Each clinic needs a name and town, or choose one already listed."); }
       if (ch.newClinic?.whatsAppOptIn && !ch.newClinic.whatsAppNumber?.trim()) { setMoreChamber(d.chambers.indexOf(ch)); return setProblem("Give the clinic's WhatsApp number to send it request links."); }
     }
     setProblem(null);
@@ -126,16 +124,18 @@ export default function DoctorForm({ initial, unsure = [], saving, mode, publish
 
   const ready = missing.length === 0;
   const willPublish = canPublish && !published;
-  const sectionOk = { doctor: items[0].ok && items[1].ok, clinic: items[2].ok && items[3].ok, source: items[4].ok && items[5].ok };
+  const ok = (k: ReadyItem['key']) => items.find((i) => i.key === k)!.ok;
+  const sectionOk = { doctor: ok('name') && ok('specialty'), clinic: ok('clinic') && ok('days'), source: ok('source') && ok('consent') && ok('checked') };
 
   const chamberSummary = (c: ChamberWrite) => {
     const clinic = c.clinicId ? clinics.find((x) => x.clinicId === c.clinicId)?.name : c.newClinic?.name;
     const days = c.days.length ? `${c.days.map((x) => x.day).join(', ')} ${c.days[0].from}–${c.days[0].to}` : 'no OPD days yet';
     return [clinic || 'No clinic yet', days, c.fee ? `₹${c.fee}` : ''].filter(Boolean).join(' · ');
   };
+  const loaded = specialties.length > 0 && clinics.length > 0;
   const summaries = {
-    doctor: [chosen ? chosen.patientFacingName ?? chosen.name : 'No specialty yet', d.qualifications].filter(Boolean).join(' · '),
-    clinic: d.chambers.map(chamberSummary).join(' / '),
+    doctor: !loaded && d.specialityId ? 'Loading…' : [chosen ? chosen.patientFacingName ?? chosen.name : 'No specialty yet', d.qualifications].filter(Boolean).join(' · '),
+    clinic: !loaded && d.chambers.some((c) => c.clinicId) ? 'Loading…' : d.chambers.map(chamberSummary).join(' / '),
     source: [SOURCES.find(([v]) => v === d.source)?.[1], CONSENT.find(([v]) => v === d.consentStatus)?.[1]].filter(Boolean).join(' · '),
   };
 

@@ -14,7 +14,7 @@ import './unclaimed.css';
 // saved, so Undo really undoes it.
 
 const UNDO_MS = 10_000;
-const FILTERS: [string, string][] = [['all', 'Everything'], ['request', 'Requests'], ['help', 'Help calls'], ['follow', 'Follow-ups'], ['claim', 'Claims'], ['recheck', 'Rechecks']];
+const FILTERS: [string, string][] = [['all', 'Everything'], ['request', 'Requests'], ['help', 'Help calls'], ['follow', 'Follow-ups'], ['claim', 'Claims'], ['recheck', 'Rechecks and flags']];
 const MINE_KEY = 'ud.today.mine';
 
 interface Pending { item: TodayItem; action: TodayAction; input: TodayInput; timer: ReturnType<typeof setTimeout> }

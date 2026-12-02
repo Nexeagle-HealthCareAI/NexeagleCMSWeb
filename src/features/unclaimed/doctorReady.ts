@@ -1,9 +1,10 @@
 import type { ChamberWrite, DoctorWrite } from './unclaimedService';
 
 // What still stops a doctor from going live, worked out as the form is filled. The same rules as the API's PublishProblems, which
-// stays the final word: name, specialty, a clinic, OPD days, where the details came from, and checked within 90 days.
+// stays the final word: name, specialty, a clinic, OPD days, where the details came from, the clinic's consent (the API's
+// Unclaimed:ConsentRequired, on unless switched off), and checked within 90 days.
 
-export interface ReadyItem { key: 'name' | 'specialty' | 'clinic' | 'days' | 'source' | 'checked'; label: string; ok: boolean }
+export interface ReadyItem { key: 'name' | 'specialty' | 'clinic' | 'days' | 'source' | 'consent' | 'checked'; label: string; ok: boolean }
 
 const hasClinic = (c: ChamberWrite) => !!c.clinicId || !!(c.newClinic?.name.trim() && c.newClinic?.city.trim());
 
@@ -14,6 +15,7 @@ export function readiness(d: DoctorWrite, checkedRecently = false): ReadyItem[] 
     { key: 'clinic', label: 'Clinic', ok: d.chambers.length > 0 && d.chambers.every(hasClinic) },
     { key: 'days', label: 'OPD days', ok: d.chambers.some((c) => c.days.length > 0) },
     { key: 'source', label: 'Where it came from', ok: !!d.source },
+    { key: 'consent', label: 'Clinic\'s consent', ok: d.consentStatus !== 'none' },
     { key: 'checked', label: 'Checked today', ok: d.verified || checkedRecently },
   ];
 }

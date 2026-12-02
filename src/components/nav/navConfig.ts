@@ -66,7 +66,7 @@ export const NAV_GROUPS: NavGroup[] = [
         // Doctor Dekho's own group: the only way around it (its pages carry no tab bar of their own).
         key: 'doctordekho', label: 'Doctor Dekho', items: [
             { key: 'dd-overview', label: 'Overview', to: '/doctor-dekho', icon: LayoutDashboard, allowed: has('unclaimed.view'), keywords: 'doctor dekho overview numbers requests visits funnel coverage specialty town clinics ready 1hms' },
-            { key: 'dd-work', label: 'Work today', short: 'Work', to: '/doctors/today', icon: Sun, allowed: has('unclaimed.view'), badge: 'ddwork', keywords: 'doctor dekho requests help calls follow-ups claims rechecks queue', alsoActive: ['/doctors/requests', '/doctors/help-calls', '/doctors/follow-ups', '/doctors/claims'] },
+            { key: 'dd-work', label: 'Work today', short: 'Work today', to: '/doctors/today', icon: Sun, allowed: has('unclaimed.view'), badge: 'ddwork', keywords: 'doctor dekho requests help calls follow-ups claims rechecks queue', alsoActive: ['/doctors/requests', '/doctors/help-calls', '/doctors/follow-ups', '/doctors/claims'] },
             { key: 'dd-doctors', label: 'Doctors', to: '/doctors/unclaimed', icon: Stethoscope, allowed: has('unclaimed.view'), keywords: 'doctor dekho unclaimed doctors listing profiles recheck', alsoActive: ['/doctors/unclaimed/'] },
             { key: 'dd-add', label: 'Add a doctor', short: 'Add', to: '/doctors/add', icon: UserPlus, allowed: has('unclaimed.edit'), keywords: 'doctor dekho quick add photo signboard excel import' },
             { key: 'dd-partners', label: 'Doctors on 1HMS', short: '1HMS doctors', to: '/doctors', icon: Stethoscope, allowed: anyone, exact: true, keywords: 'doctor dekho listing featured discount delist 1hms doctors' },

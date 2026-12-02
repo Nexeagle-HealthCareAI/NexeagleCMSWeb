@@ -14,6 +14,7 @@ import './unclaimed.css';
 // The Doctor Dekho site this CMS belongs to: the Dev CMS links to the Dev site, where its doctors are.
 const SITE = (import.meta.env.VITE_DOCTOR_DEKHO_URL || 'https://doctordekho.nexeagle.com').replace(/\/$/, '');
 
+const DELIST: [string, string][] = [['doctor_asked', 'The doctor asked'], ['wrong_data', 'Details are wrong'], ['repeated_failures', 'Patients keep finding it closed'], ['not_rechecked', 'Can’t be rechecked'], ['other', 'Something else']];
 const recent = (iso?: string | null) => !!iso && Date.now() - new Date(iso).getTime() < 90 * 24 * 3600 * 1000;
 
 // Add or edit one unclaimed doctor. On the right: what still stops publishing (the API checks the same list), the actions, and how
@@ -29,6 +30,7 @@ export default function UnclaimedDoctorPage() {
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const phone = usePhone();
+  const [delisting, setDelisting] = useState(false);
 
   const load = useCallback(() => {
     if (isNew) return;
@@ -68,6 +70,7 @@ export default function UnclaimedDoctorPage() {
     try { await what(); toast.success(done); load(); } catch (e) { toast.error(errorMessage(e)); }
   };
 
+  const hasRegistration = !!(doctor?.registrationNumber?.trim() && doctor?.registrationCouncil?.trim());
   if (!isNew && !doctor) return <div className="hw-page">{error ? <p role="alert" className="hw-err">{error}</p> : <div className="hw-empty">Loading…</div>}</div>;
   const pageUrl = doctor ? `${SITE}/doctors/${doctor.profile.slug}` : null;
 
@@ -111,14 +114,27 @@ export default function UnclaimedDoctorPage() {
                   onClick={() => act(() => unclaimedService.publish(doctor.profile.id), 'Published on Doctor Dekho.')}><Send size={16} /> Publish</button>
               )}
               {canPublish && doctor.status === 'published' && (
-                <button type="button" className="hw-btn" onClick={() => act(() => unclaimedService.delist(doctor.profile.id, 'other'), 'Taken off Doctor Dekho.')}><EyeOff size={16} /> Delist</button>
+                <button type="button" className="hw-btn" aria-expanded={delisting} onClick={() => setDelisting((v) => !v)}><EyeOff size={16} /> Delist</button>
               )}
               {canEdit && <button type="button" className="hw-btn" onClick={() => act(() => unclaimedService.verified(doctor.profile.id), 'Marked as checked today.')}>Checked today</button>}
               {canPublish && !doctor.registrationVerifiedAt && (
-                <button type="button" className="hw-btn" onClick={() => act(() => unclaimedService.registrationChecked(doctor.profile.id), 'Registration marked as checked.')}>Registration checked</button>
+                <button type="button" className="hw-btn" disabled={!hasRegistration} title={hasRegistration ? undefined : 'Add the registration number and council first'}
+                  onClick={() => act(() => unclaimedService.registrationChecked(doctor.profile.id), 'Registration marked as checked.')}>Registration checked</button>
               )}
             </div>
-            {!phone && <p className="ud-muted">Check the registration on the NMC's Indian Medical Register search before marking it checked.</p>}
+            {delisting && doctor.status === 'published' && (
+              <div className="ud-delist" role="group" aria-label="Why take this doctor off">
+                <b>Why take {doctor.profile.name} off Doctor Dekho?</b>
+                <div className="df-chips">
+                  {DELIST.map(([v, l]) => (
+                    <button key={v} type="button" className="df-chip" onClick={() => { setDelisting(false); void act(() => unclaimedService.delist(doctor.profile.id, v), 'Taken off Doctor Dekho.'); }}>{l}</button>
+                  ))}
+                </div>
+                <span className="ud-muted">The page comes off the site; publish again at any time.</span>
+                <button type="button" className="hw-btn hw-sm" style={{ alignSelf: 'flex-start' }} onClick={() => setDelisting(false)}>Cancel</button>
+              </div>
+            )}
+            {!phone && !doctor.registrationVerifiedAt && <p className="ud-muted">{hasRegistration ? 'Check the registration on the NMC\'s Indian Medical Register search before marking it checked.' : 'To mark the registration checked, first add the registration number and council (More details), then save.'}</p>}
             {doctor.status === 'published' && pageUrl && <a className="hw-btn hw-sm" href={pageUrl} target="_blank" rel="noreferrer"><ExternalLink size={14} /> See the page</a>}
             {doctor.status === 'published' && (
               <div className="ud-tiles" aria-label="Last 30 days">
@@ -127,7 +143,7 @@ export default function UnclaimedDoctorPage() {
             )}
             <dl className="hw-dl">
               <dt>Last checked</dt><dd>{doctor.profile.lastVerifiedAt ? `${day(doctor.profile.lastVerifiedAt)}${doctor.lastVerifiedBy ? ` by ${doctor.lastVerifiedBy}` : ''}` : 'Never'}</dd>
-              {doctor.delistReason && <><dt>Delisted</dt><dd>{doctor.delistReason.replace('_', ' ')}</dd></>}
+              {doctor.delistReason && <><dt>Delisted</dt><dd>{DELIST.find(([v]) => v === doctor.delistReason)?.[1] ?? doctor.delistReason}</dd></>}
             </dl>
             {!phone && canPublish && doctor.status === 'published' && <LinkTo1hms doctorId={doctor.profile.id} onLinked={load} />}
           </aside>

@@ -118,7 +118,7 @@ export default function OverviewPage() {
                           <td key={c.specialty}>
                             <button type="button" title={title} aria-label={title}
                               className={`ov-cell ${c.foundNobody ? 'hot' : n === 0 ? 'none' : n < 2 ? 'few' : 'ok'}`}
-                              onClick={() => navigate(`/doctors/add?specialty=${encodeURIComponent(c.specialty)}&town=${encodeURIComponent(row.town)}`)}>
+                              onClick={() => navigate(`/doctors/add?specialty=${encodeURIComponent(c.specialty)}&town=${encodeURIComponent(row.town)}${c.foundNobody ? '&found=nobody' : ''}`)}>
                               {n}
                             </button>
                           </td>

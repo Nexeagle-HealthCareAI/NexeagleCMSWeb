@@ -274,3 +274,27 @@ a.ddx-eyebrow:hover { text-decoration: underline; }
 @media (max-width: 768px) {
   .hw-btn.ud-add { position: fixed; right: 16px; bottom: calc(80px + env(safe-area-inset-bottom)); z-index: 30; height: 52px; padding: 0 20px; border-radius: 26px; font-size: 15px; box-shadow: 0 6px 16px rgba(79, 70, 229, .4); }
 }
+
+/* Lists beside a detail panel (Claims, Requests, Help calls): the tabs wrap instead of scrolling out of sight, and the table
+   fits its column instead of forcing a sideways scroll at 620 px. */
+.main-content .ud-split .hw-tabs { flex-wrap: wrap; overflow-x: visible; }
+.ud-split .hw-tbl table { min-width: 0; }
+
+/* Delist: choose why, then it comes off. */
+.ud-delist { display: flex; flex-direction: column; gap: 8px; padding: 12px; border: 1px solid #FECDCA; background: #FFFBFA; border-radius: 12px; }
+
+/* The Doctors list on a phone: one card per doctor instead of a five-column table, with room below for the floating button. */
+@media (max-width: 768px) {
+  .ud-list table { min-width: 0; }
+  .ud-list thead { display: none; }
+  .ud-list tbody tr { display: grid; grid-template-columns: 1fr auto; gap: 4px 12px; padding: 12px 14px; border-bottom: 1px solid #EAECF0; }
+  .ud-list tbody td { padding: 0; border: 0; }
+  .ud-list tbody td:nth-child(1) { grid-column: 1; }
+  .ud-list tbody td:nth-child(3) { grid-column: 2; grid-row: 1; align-self: start; }
+  .ud-list tbody td:nth-child(2) { grid-column: 1 / -1; }
+  .ud-list tbody td:nth-child(4)::before { content: 'Checked '; color: #667085; }
+  .ud-list tbody td:nth-child(4) { grid-column: 1; font-size: 13px; }
+  .ud-list tbody td:nth-child(5)::after { content: ' requests'; color: #667085; }
+  .ud-list tbody td:nth-child(5) { grid-column: 2; font-size: 13px; text-align: right; }
+  .ud-list { margin-bottom: 76px; }
+}

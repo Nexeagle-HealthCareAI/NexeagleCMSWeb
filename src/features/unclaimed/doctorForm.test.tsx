@@ -32,7 +32,7 @@ beforeEach(() => {
 describe('Doctor form helpers', () => {
   it('lists the publish blockers the way the API does', () => {
     const d = emptyDoctor();
-    expect(readiness(d).filter((i) => !i.ok).map((i) => i.key)).toEqual(['name', 'specialty', 'clinic', 'days']);
+    expect(readiness(d).filter((i) => !i.ok).map((i) => i.key)).toEqual(['name', 'specialty', 'clinic', 'days', 'consent']);
     d.verified = false;
     expect(readiness(d, true).find((i) => i.key === 'checked')!.ok).toBe(true);
     expect(readiness(d, false).find((i) => i.key === 'checked')!.ok).toBe(false);
@@ -61,7 +61,7 @@ describe('Doctor form', () => {
 
   it('is filled with taps, then saves and publishes in one go', async () => {
     const onSubmit = renderForm();
-    expect(screen.getByRole('button', { name: '4 left to publish' })).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: '5 left to publish' })).toBeInTheDocument();
 
     await userEvent.type(screen.getByRole('textbox', { name: 'Name' }), 'Dr. S. Rahman');
     await userEvent.click(await screen.findByRole('button', { name: 'Psych' }));
@@ -89,11 +89,17 @@ describe('Doctor form', () => {
 
   it('only saves a draft when something is missing, and points to it', async () => {
     const onSubmit = renderForm();
-    await userEvent.click(screen.getByRole('button', { name: '4 left to publish' }));
+    await userEvent.click(screen.getByRole('button', { name: '5 left to publish' }));
     expect(onSubmit).not.toHaveBeenCalled();
     await userEvent.type(screen.getByRole('textbox', { name: 'Name' }), 'Dr. Q');
     await userEvent.click(screen.getByRole('button', { name: 'Save draft' }));
     expect(screen.getByRole('alert')).toHaveTextContent('Choose a specialty.');
+  });
+
+  it('counts the clinic\'s consent, as publishing needs it', () => {
+    const d = emptyDoctor();
+    expect(readiness(d).find((i) => i.key === 'consent')!.ok).toBe(false);
+    expect(readiness({ ...d, consentStatus: 'verbal_on_visit' }).find((i) => i.key === 'consent')!.ok).toBe(true);
   });
 
   it('chooses the suggested specialty once the list has loaded', async () => {

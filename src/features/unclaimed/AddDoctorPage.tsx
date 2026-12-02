@@ -5,7 +5,7 @@ import { ArrowLeft, Camera, Download, FileSpreadsheet, PencilLine, Sparkles, Use
 import { toast } from 'sonner';
 import { useAuthStore } from '../../store/useAuthStore';
 import DoctorForm from './DoctorForm';
-import { draftFor, draftFrom, toWrite } from './drafts';
+import { draftFor, draftFrom, readTown, toWrite } from './drafts';
 import { PERM, errorMessage, unclaimedService, type DoctorWrite, type DuplicateMatch, type ImportResult, type QuickRead, type Specialty } from './unclaimedService';
 import '../healthWiki/healthWiki.css';
 import './unclaimed.css';
@@ -29,6 +29,8 @@ export default function AddDoctorPage() {
   const [params] = useSearchParams();
   const forSpecialty = params.get('specialty');
   const forTown = params.get('town');
+  // Opened from a red square on the Overview: people looked for this specialty in this town and found nobody.
+  const foundNobody = params.get('found') === 'nobody';
   const [specialties, setSpecialties] = useState<Specialty[]>([]);
   const [over, setOver] = useState(false);
   const [text, setText] = useState('');
@@ -167,7 +169,7 @@ export default function AddDoctorPage() {
   };
 
   const startAgain = () => { setDraft(null); setRead(null); setSheet(null); setDups([]); setDifferent(false); setPhoto(null); setKept(readKept()); };
-  const byHand = () => { setRead(null); setSheet(null); setDups([]); setPhoto(null); startDraft(draftFor(forSpecialty, forTown, specialties)); };
+  const byHand = () => { setRead(null); setSheet(null); setDups([]); setPhoto(null); startDraft(draftFor(forSpecialty, forTown || readTown() || null, specialties)); };
   const step = draft ? (read ? 'Check what was read, then save' : 'Fill in what you know; taps do most of it') : sheet ? 'Rows in the sheet' : 'A photo, some text or an Excel sheet. You only fill in what couldn’t be read.';
 
   return createPortal(
@@ -187,7 +189,7 @@ export default function AddDoctorPage() {
 
         <div className={`adm-body ${over ? 'over' : ''}`} ref={body}>
           {(forSpecialty || forTown) && !sheet && (
-            <div className="hw-banner" role="note">Adding a {forSpecialty ?? ''} doctor{forTown ? ` in ${forTown}` : ''}: people looked for one and found nobody.</div>
+            <div className="hw-banner" role="note">Adding a {forSpecialty ?? ''} doctor{forTown ? ` in ${forTown}` : ''}{foundNobody ? ': people looked for one and found nobody.' : '.'}</div>
           )}
           {kept && !draft && !sheet && (
             <div className="hw-banner adm-kept" role="note">

@@ -63,6 +63,10 @@ const CATEGORY: Record<string, string[]> = {
 
 const label = (s: Specialty) => s.patientFacingName ?? s.name;
 
+/** The town of the last clinic saved on this device, so the next new clinic starts there. */
+export const TOWN_KEY = 'ud.lastTown';
+export const readTown = () => { try { return localStorage.getItem(TOWN_KEY) ?? ''; } catch { return ''; } };
+
 /** The plainest specialty in one of the site's categories ("psychiatry" → "Psychiatrist", not "Child Psychiatrist"). */
 export function inCategory(siteId: string, specialties: Specialty[]): Specialty | undefined {
   const cats = CATEGORY[siteId.toLowerCase()] ?? [];

@@ -85,7 +85,7 @@ describe('Today', () => {
   it('a recheck that is all still right is stamped with one key', async () => {
     const user = userEvent.setup();
     const view = at(<TodayPage />);
-    await user.click(await screen.findByRole('tab', { name: /Rechecks · 1/ }));
+    await user.click(await screen.findByRole('tab', { name: /Rechecks and flags · 1/ }));
     await user.keyboard('1');
     view.unmount();
     expect(post).toHaveBeenCalledWith('/unclaimed/doctors/d9/verified');

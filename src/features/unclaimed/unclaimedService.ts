@@ -1,4 +1,5 @@
 import { api } from '../../services/api';
+import { useCountsStore } from '../../store/useCountsStore';
 
 // Unclaimed doctors on Doctor Dekho (claude/unclaimed-doctors-plan.md): doctors whose hospital is not on 1HMS, listed by the team.
 // CMS API /api/v1/unclaimed relays to 1HMSAPI, which keeps the profiles, the appointment requests, help calls and follow-ups and
@@ -301,6 +302,15 @@ const data = <T,>(r: { data?: { data?: T } }, fallback: T): T => (r.data?.data ?
 // other CMS uploads do, or the server sees no photo, text or file.
 const MULTIPART = { headers: { 'Content-Type': 'multipart/form-data' } };
 
+// Every change made here (an outcome, a claim decision, a save) also refreshes Work today's count in the menu at once, instead of
+// leaving the old number for up to a minute.
+const refreshCount = () => { void useCountsStore.getState().refreshDoctorDekho(); };
+const changes = {
+  post: async <T = unknown>(...a: Parameters<typeof api.post>) => { const r = await api.post<T>(...a); refreshCount(); return r; },
+  put: async <T = unknown>(...a: Parameters<typeof api.put>) => { const r = await api.put<T>(...a); refreshCount(); return r; },
+  delete: async <T = unknown>(...a: Parameters<typeof api.delete>) => { const r = await api.delete<T>(...a); refreshCount(); return r; },
+};
+
 export const unclaimedService = {
   overview: async (days: number) => data<Overview | null>(await api.get(`${U}/overview`, { params: { days } }), null),
   today: async (mine: boolean) => data<TodayItem[]>(await api.get(`${U}/today`, { params: { mine: mine || undefined } }), []),
@@ -320,54 +330,54 @@ export const unclaimedService = {
       },
     }), { items: [], total: 0 }),
   doctor: async (id: string) => data<DoctorAdmin | null>(await api.get(`${U}/doctors/${id}`), null),
-  create: async (body: DoctorWrite) => data<{ doctorId: string; status: string }>(await api.post(`${U}/doctors`, body), { doctorId: '', status: '' }),
-  update: async (id: string, body: DoctorWrite) => data<{ doctorId: string; status: string }>(await api.put(`${U}/doctors/${id}`, body), { doctorId: id, status: '' }),
-  publish: async (id: string) => { await api.post(`${U}/doctors/${id}/publish`); },
-  delist: async (id: string, reason: string) => { await api.post(`${U}/doctors/${id}/delist`, { reason }); },
-  verified: async (id: string) => { await api.post(`${U}/doctors/${id}/verified`); },
-  registrationChecked: async (id: string) => { await api.post(`${U}/doctors/${id}/registration-checked`); },
-  clearFlag: async (id: string) => { await api.post(`${U}/doctors/${id}/clear-flag`); },
+  create: async (body: DoctorWrite) => data<{ doctorId: string; status: string }>(await changes.post(`${U}/doctors`, body), { doctorId: '', status: '' }),
+  update: async (id: string, body: DoctorWrite) => data<{ doctorId: string; status: string }>(await changes.put(`${U}/doctors/${id}`, body), { doctorId: id, status: '' }),
+  publish: async (id: string) => { await changes.post(`${U}/doctors/${id}/publish`); },
+  delist: async (id: string, reason: string) => { await changes.post(`${U}/doctors/${id}/delist`, { reason }); },
+  verified: async (id: string) => { await changes.post(`${U}/doctors/${id}/verified`); },
+  registrationChecked: async (id: string) => { await changes.post(`${U}/doctors/${id}/registration-checked`); },
+  clearFlag: async (id: string) => { await changes.post(`${U}/doctors/${id}/clear-flag`); },
 
   quickRead: async (photo: File | null, text: string) => {
     const form = new FormData();
     if (photo) form.append('photo', photo);
     if (text.trim()) form.append('text', text.trim());
-    return data<QuickRead | null>(await api.post(`${U}/quick-read`, form, { ...MULTIPART, timeout: 60_000 }), null);
+    return data<QuickRead | null>(await changes.post(`${U}/quick-read`, form, { ...MULTIPART, timeout: 60_000 }), null);
   },
   template: async () => (await api.get(`${U}/import/template`, { responseType: 'blob' })).data as Blob,
   importFile: async (file: File, commit: boolean) => {
     const form = new FormData();
     form.append('file', file);
     return data<{ results: ImportResult[]; ready: number; created?: number; committed: boolean }>(
-      await api.post(`${U}/import`, form, { ...MULTIPART, params: commit ? { commit: true } : undefined, timeout: 120_000 }),
+      await changes.post(`${U}/import`, form, { ...MULTIPART, params: commit ? { commit: true } : undefined, timeout: 120_000 }),
       { results: [], ready: 0, committed: false });
   },
 
   requests: async (filter: { status?: string; overdue?: boolean; assignedTo?: string }) =>
     data<RequestRow[]>(await api.get(`${U}/requests`, { params: { status: filter.status || undefined, overdue: filter.overdue || undefined, assignedTo: filter.assignedTo || undefined } }), []),
   request: async (id: string) => data<RequestDetail | null>(await api.get(`${U}/requests/${id}`), null),
-  assignRequest: async (id: string, to: string | null) => { await api.post(`${U}/requests/${id}/assign`, { to }); },
+  assignRequest: async (id: string, to: string | null) => { await changes.post(`${U}/requests/${id}/assign`, { to }); },
   outcome: async (id: string, body: { status: string; date?: string; time?: string; tokenNote?: string; note?: string; notify?: boolean }) => {
-    await api.post(`${U}/requests/${id}/outcome`, body);
+    await changes.post(`${U}/requests/${id}/outcome`, body);
   },
 
   helpCalls: async (status?: string) => data<HelpCallRow[]>(await api.get(`${U}/help-calls`, { params: { status: status || undefined } }), []),
   helpCall: async (id: string) => data<{ call: HelpCallRow; history: HistoryRow[] } | null>(await api.get(`${U}/help-calls/${id}`), null),
   helpCallOutcome: async (id: string, body: { status: string; note?: string; doctorId?: string; chamberId?: string; request?: unknown }) => {
-    await api.post(`${U}/help-calls/${id}/outcome`, body);
+    await changes.post(`${U}/help-calls/${id}/outcome`, body);
   },
 
   claims: async (view: ClaimView) => data<ClaimRow[]>(await api.get(`${U}/claims`, { params: { view } }), []),
-  approveClaim: async (id: string, note: string) => { await api.post(`${U}/claims/${id}/approve`, { note: note || null }); },
-  rejectClaim: async (id: string, note: string) => { await api.post(`${U}/claims/${id}/reject`, { note }); },
-  oneHms: async (id: string, status: string) => { await api.post(`${U}/claims/${id}/one-hms`, { status }); },
+  approveClaim: async (id: string, note: string) => { await changes.post(`${U}/claims/${id}/approve`, { note: note || null }); },
+  rejectClaim: async (id: string, note: string) => { await changes.post(`${U}/claims/${id}/reject`, { note }); },
+  oneHms: async (id: string, status: string) => { await changes.post(`${U}/claims/${id}/one-hms`, { status }); },
   linkCandidates: async (doctorId: string) => data<LinkCandidate[]>(await api.get(`${U}/doctors/${doctorId}/link-candidates`), []),
-  linkTo1hms: async (doctorId: string, partnerDoctorId: string) => { await api.post(`${U}/doctors/${doctorId}/claim`, { doctorId: partnerDoctorId }); },
+  linkTo1hms: async (doctorId: string, partnerDoctorId: string) => { await changes.post(`${U}/doctors/${doctorId}/claim`, { doctorId: partnerDoctorId }); },
 
   followUpCounts: async () => data<FollowUpCounts | null>(await api.get(`${U}/follow-ups/counts`), null),
   followUps: async (view: Exclude<FollowUpView, 'sales'>) => data<FollowUpRow[]>(await api.get(`${U}/follow-ups`, { params: { view } }), []),
   sales: async () => data<SalesRow[]>(await api.get(`${U}/follow-ups/sales`), []),
-  handled: async (id: string, note?: string) => { await api.post(`${U}/follow-ups/${id}/handled`, { note: note || null }); },
+  handled: async (id: string, note?: string) => { await changes.post(`${U}/follow-ups/${id}/handled`, { note: note || null }); },
 };
 
 // ---- small helpers shared by the pages ----------------------------------------------------------------------------------

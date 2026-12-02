@@ -36,7 +36,10 @@ export function scriptFor(i: TodayItem): string {
     case 'follow': return '“This is Doctor Dekho, following up on your visit. Would you like another day, another doctor nearby, or is everything fine?”';
     case 'claim': return `“Doctor Dekho here. ${i.title.split(':')[0]}’s profile was claimed today. I’m only checking it was done by the clinic before we mark it as claimed.”`;
     case 'recheck': return `“Doctor Dekho here, checking ${i.title.split(',')[0]}’s days, timings and fee are still as on our page.”`;
-    case 'flag': return '“Doctor Dekho here. A few patients couldn’t see the doctor recently. Are the timings on our page still right?”';
+    case 'flag':
+      if (i.why.startsWith('Doctor asked to be removed')) return `“Doctor Dekho here. We had a request to take ${i.title.replace(/ asked to be removed$/, '')}’s page off our site. Is that what the doctor wants?”`;
+      if (i.why.startsWith('Reported as incorrect')) return `“Doctor Dekho here. A patient told us something on ${i.title.replace(/: a patient reported a problem$/, '')}’s page may be wrong. Could we check the days, timings and fee?”`;
+      return '“Doctor Dekho here. A few patients couldn’t see the doctor recently. Are the timings on our page still right?”';
   }
 }
 
