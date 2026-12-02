@@ -24,12 +24,14 @@ export default function FindAnything() {
   const [work, setWork] = useState<{ requests: RequestRow[]; calls: HelpCallRow[] }>({ requests: [], calls: [] });
   const input = useRef<HTMLInputElement>(null);
 
+  // On Doctor Dekho pages Ctrl K is ours. The CMS's own search also listens for it on window, so we catch the key first (capture)
+  // and stop it there; otherwise both boxes open on top of each other.
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
-      if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'k') { e.preventDefault(); setOpen(true); }
+      if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'k') { e.preventDefault(); e.stopImmediatePropagation(); setOpen(true); }
     };
-    window.addEventListener('keydown', onKey);
-    return () => window.removeEventListener('keydown', onKey);
+    window.addEventListener('keydown', onKey, true);
+    return () => window.removeEventListener('keydown', onKey, true);
   }, []);
 
   useEffect(() => {

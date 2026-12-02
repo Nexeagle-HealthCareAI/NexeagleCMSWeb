@@ -15,6 +15,7 @@ vi.mock('sonner', () => ({ toast }));
 
 import TodayPage from './TodayPage';
 import AddDoctorPage from './AddDoctorPage';
+import FindAnything from './FindAnything';
 import { matchWork } from './find';
 import { actionsFor, visible } from './today';
 import type { TodayItem } from './unclaimedService';
@@ -141,5 +142,18 @@ describe('Add a doctor', () => {
     // Sent as a multipart upload: the shared client defaults to JSON, which would drop the file.
     expect(post.mock.calls[0][2].headers['Content-Type']).toBe('multipart/form-data');
     expect(screen.getByRole('button', { name: 'Add the 1 ready rows as drafts' })).toBeEnabled();
+  });
+});
+
+describe('Find anything', () => {
+  it('takes Ctrl K for itself, so the CMS search does not open on top of it', async () => {
+    get.mockResolvedValue({ data: [] });
+    const cmsSearch = vi.fn((e: KeyboardEvent) => e.key);
+    window.addEventListener('keydown', cmsSearch);
+    render(<MemoryRouter><FindAnything /></MemoryRouter>);
+    await userEvent.keyboard('{Control>}k{/Control}');
+    expect(screen.getByRole('dialog', { name: 'Find anything' })).toBeInTheDocument();
+    expect(cmsSearch.mock.calls.map(([e]) => e.key.toLowerCase())).not.toContain('k');
+    window.removeEventListener('keydown', cmsSearch);
   });
 });
