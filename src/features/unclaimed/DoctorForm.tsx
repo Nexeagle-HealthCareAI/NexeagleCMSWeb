@@ -1,6 +1,6 @@
 import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { Check, ChevronDown, ChevronUp, Plus, Trash2 } from 'lucide-react';
-import { emptyChamber, emptyClinic, quickSpecialties } from './drafts';
+import { emptyChamber, emptyClinic, inCategory, quickSpecialties } from './drafts';
 import { DAY_SETS, FEES, HOURS, hoursKey, readiness, type ReadyItem } from './doctorReady';
 import { usePhone } from './usePhone';
 import { DAYS, unclaimedService, type ChamberWrite, type Clinic, type ClinicWrite, type DoctorWrite, type Specialty } from './unclaimedService';
@@ -31,10 +31,12 @@ interface Props {
   checkedRecently?: boolean;
   /** Keep the form in this browser under this key as it is typed, so a dropped connection loses nothing. */
   keepAs?: string;
+  /** A site specialty (e.g. "psychiatry", from the Overview) to choose once the list has loaded, if none is chosen yet. */
+  suggestSpecialty?: string | null;
   onSubmit: (body: DoctorWrite, publish: boolean) => void;
 }
 
-export default function DoctorForm({ initial, unsure = [], saving, mode, published = false, canPublish = false, checkedRecently = false, keepAs, onSubmit }: Props) {
+export default function DoctorForm({ initial, unsure = [], saving, mode, published = false, canPublish = false, checkedRecently = false, keepAs, suggestSpecialty, onSubmit }: Props) {
   const [d, setD] = useState<DoctorWrite>(initial);
   const [specialties, setSpecialties] = useState<Specialty[]>([]);
   const [clinics, setClinics] = useState<Clinic[]>([]);
@@ -59,6 +61,13 @@ export default function DoctorForm({ initial, unsure = [], saving, mode, publish
     const t = setTimeout(() => { try { localStorage.setItem(keepAs, JSON.stringify(d)); } catch { /* storage full or blocked */ } }, 400);
     return () => clearTimeout(t);
   }, [d, keepAs]);
+
+  // "Fill in by hand" can be tapped before the specialty list has loaded; choose the suggested one as soon as it has.
+  useEffect(() => {
+    if (!suggestSpecialty || !specialties.length) return;
+    const hit = inCategory(suggestSpecialty, specialties);
+    if (hit) setD((x) => (x.specialityId ? x : { ...x, specialityId: hit.id }));
+  }, [suggestSpecialty, specialties]);
 
   const quick = useMemo(() => quickSpecialties(specialties), [specialties]);
   const groups = useMemo(() => {

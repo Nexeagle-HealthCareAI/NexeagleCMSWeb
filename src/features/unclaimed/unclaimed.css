@@ -199,7 +199,8 @@ kbd { display: inline-block; min-width: 16px; text-align: center; font: 600 11px
 
 /* Phones: one column, the publishing panel first, and the bottom bar sitting just above the CMS's own tab bar. */
 @media (max-width: 768px) {
-  .df-bar { bottom: calc(68px + env(safe-area-inset-bottom)); margin: 0 -4px; }
+  /* The CMS's scroll area already ends above its tab bar (its bottom padding clears it), so the bar needs no extra offset. */
+  .df-bar { bottom: 0; margin: 0 -4px; }
   .df input[type=text], .df input[type=tel], .df input[type=time], .df select { font-size: 16px; } /* 16px stops iOS zooming in */
   .ud-split > .ud-side { order: -1; position: static; }
   .ud-split > .ud-side.ud-after { order: 1; }

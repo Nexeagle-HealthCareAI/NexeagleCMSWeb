@@ -41,6 +41,7 @@ export default function AddDoctorPage() {
   const [sheet, setSheet] = useState<{ file: File; results: ImportResult[]; ready: number; created?: number } | null>(null);
   const picker = useRef<HTMLInputElement>(null);
   const camera = useRef<HTMLInputElement>(null);
+  const dupBox = useRef<HTMLDivElement>(null);
   const canPublish = (useAuthStore((s) => s.permissions) || []).includes(PERM.publish);
   const [kept, setKept] = useState<DoctorWrite | null>(() => readKept());
 
@@ -104,7 +105,8 @@ export default function AddDoctorPage() {
   const save = async (body: DoctorWrite, publish: boolean) => {
     if (!different) {
       const found = await lookForDuplicates(body);
-      if (found.length > 0) { toast.error('This doctor may already be listed. Choose what to do above.'); window.scrollTo({ top: 0, behavior: 'smooth' }); return; }
+      // The CMS scrolls its main panel, not the window, so bring the notice itself into view (on a phone it is far above the bar).
+      if (found.length > 0) { toast.error('This doctor may already be listed. Choose what to do above.'); requestAnimationFrame(() => dupBox.current?.scrollIntoView?.({ behavior: 'smooth', block: 'start' })); return; }
     }
     setBusy('Saving…');
     try {
@@ -199,7 +201,7 @@ export default function AddDoctorPage() {
         <div className="ud-split" style={{ marginTop: 16 }}>
           <div style={{ display: 'flex', flexDirection: 'column', gap: 12, minWidth: 0 }}>
             {dups.length > 0 && !different && (
-              <div className="ad-dup" role="alert">
+              <div className="ad-dup" role="alert" ref={dupBox} style={{ scrollMarginTop: 72 }}>
                 {dups.map((m) => (
                   <div key={m.doctorId} style={{ display: 'flex', flexDirection: 'column', gap: 8 }}>
                     <span><b>{m.name}</b> is already listed{m.clinicName ? ` at ${m.clinicName}${m.city ? `, ${m.city}` : ''}` : ''} ({m.status}){m.reason === 'registration' ? ', with the same registration number' : ', with a similar name in the same town'}.</span>
@@ -216,7 +218,7 @@ export default function AddDoctorPage() {
             {read && read.unsure.length > 0 && <p className="ud-muted">Outlined fields: the AI was not sure. Check them.</p>}
             {preview && <img src={preview} alt="The photo that was read" style={{ maxWidth: '100%', borderRadius: 10 }} />}
           </div>
-          <DoctorForm initial={draft} unsure={read?.unsure ?? []} saving={busy === 'Saving…'} mode="add" canPublish={canPublish} keepAs={KEPT} onSubmit={save} />
+          <DoctorForm initial={draft} unsure={read?.unsure ?? []} saving={busy === 'Saving…'} mode="add" canPublish={canPublish} keepAs={KEPT} suggestSpecialty={forSpecialty} onSubmit={save} />
         </div>
       )}
 

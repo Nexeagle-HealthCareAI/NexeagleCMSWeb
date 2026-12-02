@@ -96,6 +96,11 @@ describe('Doctor form', () => {
     expect(screen.getByRole('alert')).toHaveTextContent('Choose a specialty.');
   });
 
+  it('chooses the suggested specialty once the list has loaded', async () => {
+    renderForm(vi.fn(), { suggestSpecialty: 'psychiatry' });
+    expect(await screen.findByRole('button', { name: 'Psych', pressed: true })).toBeInTheDocument();
+  });
+
   it('offers only Save to someone who cannot publish, or once published', async () => {
     renderForm(vi.fn(), { canPublish: false });
     expect(screen.getByRole('button', { name: 'Save as draft' })).toBeInTheDocument();
