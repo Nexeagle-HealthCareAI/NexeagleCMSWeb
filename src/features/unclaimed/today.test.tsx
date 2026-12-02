@@ -4,7 +4,7 @@ import userEvent from '@testing-library/user-event';
 import { MemoryRouter } from 'react-router-dom';
 import { useAuthStore } from '../../store/useAuthStore';
 
-// Today (one list for all the work, outcomes by key, a real Undo), Find anything, and Add a doctor (one box, duplicates caught).
+// Today (one list for all the work, outcomes by key, a real Undo), finding work, and Add a doctor (one box, duplicates caught).
 
 const get = vi.fn();
 const post = vi.fn();
@@ -15,7 +15,6 @@ vi.mock('sonner', () => ({ toast }));
 
 import TodayPage from './TodayPage';
 import AddDoctorPage from './AddDoctorPage';
-import FindAnything from './FindAnything';
 import { matchWork } from './find';
 import { actionsFor, visible } from './today';
 import type { TodayItem } from './unclaimedService';
@@ -99,7 +98,7 @@ describe('Today', () => {
   });
 });
 
-describe('Find anything', () => {
+describe('Finding work by reference, name or mobile', () => {
   it('matches a reference, a name or the last digits of a mobile', () => {
     const requests = [{ id: 'r1', reference: 'DD-7K3Q', patient: 'Rukhsana Kumari', mobile: '9876500011', doctorName: 'Dr. S. Rahman' }] as never[];
     const calls = [{ id: 'h1', reference: 'HC-31', patient: 'P. Yadav', mobile: '9876500044', town: 'Kishanganj' }] as never[];
@@ -142,18 +141,5 @@ describe('Add a doctor', () => {
     // Sent as a multipart upload: the shared client defaults to JSON, which would drop the file.
     expect(post.mock.calls[0][2].headers['Content-Type']).toBe('multipart/form-data');
     expect(screen.getByRole('button', { name: 'Add the 1 ready rows as drafts' })).toBeEnabled();
-  });
-});
-
-describe('Find anything', () => {
-  it('takes Ctrl K for itself, so the CMS search does not open on top of it', async () => {
-    get.mockResolvedValue({ data: [] });
-    const cmsSearch = vi.fn((e: KeyboardEvent) => e.key);
-    window.addEventListener('keydown', cmsSearch);
-    render(<MemoryRouter><FindAnything /></MemoryRouter>);
-    await userEvent.keyboard('{Control>}k{/Control}');
-    expect(screen.getByRole('dialog', { name: 'Find anything' })).toBeInTheDocument();
-    expect(cmsSearch.mock.calls.map(([e]) => e.key.toLowerCase())).not.toContain('k');
-    window.removeEventListener('keydown', cmsSearch);
   });
 });

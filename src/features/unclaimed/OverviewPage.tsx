@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import { LayoutDashboard } from 'lucide-react';
-import DoctorDekhoTabs from './DoctorDekhoTabs';
+import DoctorDekhoEyebrow from './DoctorDekhoEyebrow';
 import { keptShare } from './overview';
 import { TYPE_LABEL } from './today';
 import { dueText, errorMessage, unclaimedService, type Overview, type TodayItem } from './unclaimedService';
@@ -47,11 +47,11 @@ export default function OverviewPage() {
     <div className="hw-page">
       <div className="hw-top">
         <div>
+          <DoctorDekhoEyebrow />
           <h1 className="hw-h1"><LayoutDashboard size={24} /> Overview</h1>
           <p className="hw-sub">How Doctor Dekho is doing, and where to work next.</p>
         </div>
       </div>
-      <DoctorDekhoTabs />
 
       <div className="ov-range" role="group" aria-label="Period">
         <span className="ud-muted">Showing</span>

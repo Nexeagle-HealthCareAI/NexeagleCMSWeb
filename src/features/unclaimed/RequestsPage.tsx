@@ -2,7 +2,7 @@ import { useCallback, useEffect, useState } from 'react';
 import { CalendarClock, Phone, RefreshCw } from 'lucide-react';
 import { toast } from 'sonner';
 import { useAuthStore } from '../../store/useAuthStore';
-import DoctorDekhoTabs from './DoctorDekhoTabs';
+import DoctorDekhoEyebrow from './DoctorDekhoEyebrow';
 import { PERM, STATUS_LABEL, day, daysText, dueText, errorMessage, unclaimedService, when, type RequestDetail, type RequestRow } from './unclaimedService';
 import '../healthWiki/healthWiki.css';
 import './unclaimed.css';
@@ -43,11 +43,11 @@ export default function RequestsPage() {
     <div className="hw-page">
       <div className="hw-top">
         <div>
+          <DoctorDekhoEyebrow back />
           <h1 className="hw-h1"><CalendarClock size={24} /> Appointment requests</h1>
           <p className="hw-sub">Promise to patients: confirmed with the clinic within 2 hours, 9 am–7 pm. After 6 pm, by 10 am the next day.</p>
         </div>
       </div>
-      <DoctorDekhoTabs />
 
       <div className="ud-split">
         <div className="hw-panel">

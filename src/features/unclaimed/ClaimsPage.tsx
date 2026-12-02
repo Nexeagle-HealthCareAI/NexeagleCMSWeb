@@ -3,7 +3,7 @@ import { Link } from 'react-router-dom';
 import { BadgeCheck, ExternalLink, RefreshCw } from 'lucide-react';
 import { toast } from 'sonner';
 import { useAuthStore } from '../../store/useAuthStore';
-import DoctorDekhoTabs from './DoctorDekhoTabs';
+import DoctorDekhoEyebrow from './DoctorDekhoEyebrow';
 import LinkTo1hms from './LinkTo1hms';
 import { PERM, STATUS_LABEL, errorMessage, unclaimedService, when, type ClaimRow, type ClaimView } from './unclaimedService';
 import '../healthWiki/healthWiki.css';
@@ -46,11 +46,11 @@ export default function ClaimsPage() {
     <div className="hw-page">
       <div className="hw-top">
         <div>
+          <DoctorDekhoEyebrow back />
           <h1 className="hw-h1"><BadgeCheck size={24} /> Claims</h1>
           <p className="hw-sub">Doctors who claimed their profile. Approve after checking the registration and calling the clinic once.</p>
         </div>
       </div>
-      <DoctorDekhoTabs />
       <div className="ud-split">
         <div className="hw-panel">
           <div className="hw-tabs" role="tablist">

@@ -50,6 +50,7 @@ const Layout: React.FC = () => {
     const [isProfileOpen, setProfileOpen] = useState(false);
     const [paletteOpen, setPaletteOpen] = useState(false);
     const badges = useBadgeCounts();
+    const ddLate = useCountsStore(s => s.ddLate);
 
     const [deferredPrompt, setDeferredPrompt] = useState<BeforeInstallPromptEvent | null>(null);
     const [showInstallPrompt, setShowInstallPrompt] = useState(false);
@@ -149,6 +150,16 @@ const Layout: React.FC = () => {
         const id = window.setInterval(() => { void refreshApprovals(); }, 60_000);
         return () => window.clearInterval(id);
     }, [canSeeMoney, refreshApprovals]);
+
+    // Doctor Dekho work waiting, for Work today's count in the menu: on load, then every minute.
+    const canSeeDD = permissions.includes('unclaimed.view');
+    const refreshDoctorDekho = useCountsStore(s => s.refreshDoctorDekho);
+    useEffect(() => {
+        if (!canSeeDD) return;
+        void refreshDoctorDekho();
+        const id = window.setInterval(() => { void refreshDoctorDekho(); }, 60_000);
+        return () => window.clearInterval(id);
+    }, [canSeeDD, refreshDoctorDekho]);
 
     // Refresh the current user's permissions on app load so route/menu gating stays current.
     useEffect(() => { void useAuthStore.getState().fetchMe(); }, []);
@@ -265,7 +276,7 @@ const Layout: React.FC = () => {
                                                         onClick={() => { if (item.key === 'chat') resetUnread(); setSheetOpen(false); }}>
                                                         <Icon size={20} aria-hidden="true" />
                                                         <span>{item.short || item.label}</span>
-                                                        {count > 0 && <span className="ne-sheet-count">{count}</span>}
+                                                        {count > 0 && <span className={`ne-sheet-count ${item.badge === 'ddwork' && ddLate ? 'is-urgent' : ''}`}>{count}</span>}
                                                     </Link>
                                                 );
                                             })}

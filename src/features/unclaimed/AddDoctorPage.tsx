@@ -48,7 +48,7 @@ export default function AddDoctorPage() {
   // was typed is kept on the device, so closing never loses a half-filled doctor.
   const close = useCallback(() => navigate('/doctors/unclaimed'), [navigate]);
   useEffect(() => {
-    const onKey = (e: KeyboardEvent) => { if (e.key === 'Escape' && !document.querySelector('.ck-back')) close(); };
+    const onKey = (e: KeyboardEvent) => { if (e.key === 'Escape' && !document.querySelector('.ne-pal-backdrop')) close(); };
     window.addEventListener('keydown', onKey);
     const behind = [document.body, document.querySelector<HTMLElement>('.main-content')].filter((x): x is HTMLElement => !!x);
     const was = behind.map((el) => el.style.overflow);

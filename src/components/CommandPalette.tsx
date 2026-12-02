@@ -1,21 +1,23 @@
 import React from 'react';
 import { useNavigate } from 'react-router-dom';
-import { Search, Building2, ScanLine, Zap, CornerDownLeft } from 'lucide-react';
+import { Search, Building2, ScanLine, Zap, CornerDownLeft, Stethoscope, CalendarClock, PhoneCall } from 'lucide-react';
 import type { LucideIcon } from 'lucide-react';
 import { useAuthStore } from '../store/useAuthStore';
 import { allItems } from './nav/navConfig';
 import { getHospitals } from '../features/dashboard/services/hospitalService';
 import { getRadHospitals } from '../features/radCenters/services/radHospitalsService';
+import { matchWork } from '../features/unclaimed/find';
+import { unclaimedService, type DoctorRow, type HelpCallRow, type RequestRow } from '../features/unclaimed/unclaimedService';
 import './CommandPalette.css';
 
 interface Hit {
     id: string;
-    group: 'Customers' | 'Pages' | 'Actions';
+    group: 'Doctor Dekho' | 'Customers' | 'Pages' | 'Actions';
     title: string;
     sub: string;
     to: string;
     icon: LucideIcon;
-    tone: 'blue' | 'violet' | 'grey' | 'amber';
+    tone: 'blue' | 'violet' | 'grey' | 'amber' | 'teal';
 }
 
 interface Customer { id: string; name: string; sub: string; to: string; kind: '1hms' | '1rad' }
@@ -58,7 +60,7 @@ const ACTIONS: { title: string; sub: string; to: string; allowed: (p: string[]) 
 
 const norm = (s: string) => s.toLowerCase().normalize('NFKD').replace(/[^\p{L}\p{N} ]/gu, ' ');
 
-/** Ctrl K: find a customer, open any page, or start a common job. */
+/** Ctrl K: find a Doctor Dekho doctor, request or help call, a customer, any page, or start a common job. The one search in the CMS. */
 const CommandPalette: React.FC<{ open: boolean; onClose: () => void }> = ({ open, onClose }) => {
     const navigate = useNavigate();
     const rawPerms = useAuthStore((s) => s.permissions);
@@ -66,6 +68,11 @@ const CommandPalette: React.FC<{ open: boolean; onClose: () => void }> = ({ open
     const [query, setQuery] = React.useState('');
     const [active, setActive] = React.useState(0);
     const [customers, setCustomers] = React.useState<Customer[]>([]);
+    // Doctor Dekho: open requests and help calls are matched here (by reference, patient name or the last digits of a mobile);
+    // unclaimed doctors are searched on the server. Only for staff who can see Doctor Dekho's work.
+    const canDD = permissions.includes('unclaimed.view');
+    const [work, setWork] = React.useState<{ requests: RequestRow[]; calls: HelpCallRow[] }>({ requests: [], calls: [] });
+    const [doctors, setDoctors] = React.useState<{ q: string; list: DoctorRow[] }>({ q: '', list: [] });
     const inputRef = React.useRef<HTMLInputElement>(null);
     const listRef = React.useRef<HTMLDivElement>(null);
     const restoreRef = React.useRef<HTMLElement | null>(null);
@@ -76,6 +83,10 @@ const CommandPalette: React.FC<{ open: boolean; onClose: () => void }> = ({ open
         const id = window.setTimeout(() => inputRef.current?.focus(), 0);
         let alive = true;
         loadCustomers(permissions).then(c => { if (alive) setCustomers(c); });
+        if (canDD) {
+            Promise.all([unclaimedService.requests({}).catch(() => []), unclaimedService.helpCalls().catch(() => [])])
+                .then(([requests, calls]) => { if (alive) setWork({ requests, calls }); });
+        }
         return () => {
             alive = false;
             window.clearTimeout(id);
@@ -84,6 +95,16 @@ const CommandPalette: React.FC<{ open: boolean; onClose: () => void }> = ({ open
         // eslint-disable-next-line react-hooks/exhaustive-deps
     }, [open]);
 
+    const ddQuery = query.trim().replace(/^>\s*/, '');
+    React.useEffect(() => {
+        if (!open || !canDD || query.trim().startsWith('>') || ddQuery.length < 2) return;
+        let alive = true;
+        const t = window.setTimeout(() => {
+            unclaimedService.doctors({ search: ddQuery }).then(r => { if (alive) setDoctors({ q: ddQuery, list: r.items.slice(0, 5) }); }).catch(() => undefined);
+        }, 200);
+        return () => { alive = false; window.clearTimeout(t); };
+    }, [open, canDD, ddQuery, query]);
+
     const hits = React.useMemo<Hit[]>(() => {
         const raw = query.trim();
         const actionsOnly = raw.startsWith('>');
@@ -91,6 +112,16 @@ const CommandPalette: React.FC<{ open: boolean; onClose: () => void }> = ({ open
         const words = q.split(/\s+/).filter(Boolean);
         const matches = (text: string) => words.every(w => norm(text).includes(w));
         const out: Hit[] = [];
+        if (!actionsOnly && canDD && q.length >= 2) {
+            if (doctors.q === ddQuery) doctors.list.forEach(d => out.push({
+                id: `dd-d-${d.id}`, group: 'Doctor Dekho', title: d.name, sub: [d.specialty, d.clinicName, d.city, d.status].filter(Boolean).join(' · '),
+                to: `/doctors/unclaimed/${d.id}`, icon: Stethoscope, tone: 'teal',
+            }));
+            matchWork(ddQuery, work.requests, work.calls).forEach(w => out.push({
+                id: `dd-${w.key}`, group: 'Doctor Dekho', title: w.label, sub: w.sub, to: w.to,
+                icon: w.key.startsWith('h-') ? PhoneCall : CalendarClock, tone: 'teal',
+            }));
+        }
         if (!actionsOnly && words.length) {
             customers.filter(c => matches(`${c.name} ${c.sub}`)).slice(0, 6).forEach(c => out.push({
                 id: `c-${c.kind}-${c.id}`, group: 'Customers', title: c.name, sub: c.sub, to: c.to,
@@ -106,7 +137,7 @@ const CommandPalette: React.FC<{ open: boolean; onClose: () => void }> = ({ open
         ACTIONS.filter(a => a.allowed(permissions) && (!words.length || matches(`${a.title} ${a.sub}`)))
             .forEach(a => out.push({ id: `a-${a.to}`, group: 'Actions', title: a.title, sub: a.sub, to: a.to, icon: Zap, tone: 'amber' }));
         return out;
-    }, [query, customers, permissions]);
+    }, [query, customers, permissions, canDD, doctors, ddQuery, work]);
 
     const safeActive = hits.length ? Math.min(active, hits.length - 1) : 0;
 
@@ -141,7 +172,7 @@ const CommandPalette: React.FC<{ open: boolean; onClose: () => void }> = ({ open
                         ref={inputRef}
                         value={query}
                         onChange={(e) => { setQuery(e.target.value); setActive(0); }}
-                        placeholder="Type a customer, page or action"
+                        placeholder="A doctor, patient, mobile, reference, customer or page"
                         aria-label="Search"
                         aria-controls="ne-pal-list"
                         aria-activedescendant={hits[safeActive] ? `ne-pal-${hits[safeActive].id}` : undefined}

@@ -3,7 +3,7 @@ import { Link, useNavigate } from 'react-router-dom';
 import { ExternalLink, Phone, RefreshCw, Sun } from 'lucide-react';
 import { toast } from 'sonner';
 import { useAuthStore } from '../../store/useAuthStore';
-import DoctorDekhoTabs from './DoctorDekhoTabs';
+import DoctorDekhoEyebrow from './DoctorDekhoEyebrow';
 import { TYPE_LABEL, actionsFor, scriptFor, slotTime, visible, type TodayAction, type TodayInput } from './today';
 import { dueText, errorMessage, unclaimedService, type TodayItem } from './unclaimedService';
 import '../healthWiki/healthWiki.css';
@@ -136,11 +136,11 @@ export default function TodayPage() {
     <div className="hw-page">
       <div className="hw-top">
         <div>
-          <h1 className="hw-h1"><Sun size={24} /> Today</h1>
+          <DoctorDekhoEyebrow />
+          <h1 className="hw-h1"><Sun size={24} /> Work today</h1>
           <p className="hw-sub">All the work on unclaimed doctors in one list, most urgent first.</p>
         </div>
       </div>
-      <DoctorDekhoTabs />
 
       <div className="td-bar">
         <b className="td-count">{items ? (list.length ? `${list.length} to do` : 'Nothing to do') : 'Loading…'}</b>

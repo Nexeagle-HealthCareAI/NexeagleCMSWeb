@@ -62,15 +62,16 @@ beforeEach(() => {
 const at = (ui: React.ReactElement) => render(<MemoryRouter>{ui}</MemoryRouter>);
 
 describe('Unclaimed doctors (CMS)', () => {
-  it('lists doctors with the counts and the Doctor Dekho tabs', async () => {
+  it('lists doctors with the counts, and leaves getting around to the side menu', async () => {
     at(<UnclaimedListPage />);
     expect(await screen.findByRole('link', { name: 'Dr. S. Rahman' })).toHaveAttribute('href', '/doctors/unclaimed/d1');
     expect(await screen.findByRole('button', { name: /Due for a recheck\s*2/ })).toBeInTheDocument();
     for (const l of screen.getAllByRole('link', { name: /Add a doctor/ })) expect(l).toHaveAttribute('href', '/doctors/add');
-    const tabs = screen.getByRole('navigation', { name: 'Doctor Dekho' });
-    expect(await within(tabs).findByRole('link', { name: /Work today\s*15/ })).toHaveAttribute('href', '/doctors/today');
-    expect(within(tabs).getAllByRole('link').map((l) => l.textContent?.replace(/\d+$/, ''))).toEqual(['Overview', 'Work today', 'Doctors', 'Add a doctor', 'Doctors on 1HMS', 'Site insights']);
-    expect(screen.getByRole('button', { name: /Find anything/ })).toBeInTheDocument();
+    expect(screen.getByRole('heading', { name: 'Doctors' })).toBeInTheDocument();
+    expect(screen.getByText('Doctor Dekho')).toBeInTheDocument();
+    // No tab bar and no second search: the side menu and the CMS's own search do those jobs.
+    expect(screen.queryByRole('navigation', { name: 'Doctor Dekho' })).not.toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: /Find anything/ })).not.toBeInTheDocument();
     expect(screen.queryByRole('navigation', { name: 'Customers' })).not.toBeInTheDocument();
   });
 

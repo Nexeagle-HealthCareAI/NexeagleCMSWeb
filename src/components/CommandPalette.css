@@ -28,6 +28,7 @@
 .ne-pal-ico.tone-violet { background: #F4F3FF; color: #5925DC; }
 .ne-pal-ico.tone-grey { background: #F2F4F7; color: #344054; }
 .ne-pal-ico.tone-amber { background: #FEF6EE; color: #B93815; }
+.ne-pal-ico.tone-teal { background: #CCFBF1; color: #0F766E; }
 .ne-pal-text { flex: 1 1 auto; min-width: 0; display: flex; flex-direction: column; }
 .ne-pal-title { font-size: 15px; font-weight: 600; color: var(--ink); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .ne-pal-sub { font-size: 13px; color: var(--ink-3); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }

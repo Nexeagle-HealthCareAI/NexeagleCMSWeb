@@ -11,8 +11,12 @@ interface CountsState {
     hmsPending: number;
     radPending: number;
     today: number;
+    /** Doctor Dekho work waiting (Work today's list), and whether any of it is late. */
+    ddWork: number;
+    ddLate: boolean;
     loadedAt: number | null;
     refreshApprovals: () => Promise<void>;
+    refreshDoctorDekho: () => Promise<void>;
     setToday: (n: number) => void;
 }
 
@@ -20,6 +24,8 @@ export const useCountsStore = create<CountsState>((set) => ({
     hmsPending: 0,
     radPending: 0,
     today: 0,
+    ddWork: 0,
+    ddLate: false,
     loadedAt: null,
     refreshApprovals: async () => {
         const [hms, rad] = await Promise.allSettled([
@@ -35,6 +41,19 @@ export const useCountsStore = create<CountsState>((set) => ({
                 : s.radPending,
             loadedAt: Date.now(),
         }));
+    },
+    refreshDoctorDekho: async () => {
+        // The same sum Work today shows: open requests and help calls, follow-ups due, claims to check and flagged profiles.
+        try {
+            const r = await api.get('/unclaimed/summary');
+            const s = r.data?.data ?? r.data;
+            if (!s || typeof s.openRequests !== 'number') return;
+            const f = s.followUps ?? {};
+            set({
+                ddWork: s.openRequests + s.openHelpCalls + (f.waiting ?? 0) + (f.noShow ?? 0) + (f.feedback ?? 0) + (s.claimsToCheck ?? 0) + (s.flagged ?? 0),
+                ddLate: (s.overdueRequests ?? 0) > 0 || (s.openHelpCalls ?? 0) > 0,
+            });
+        } catch { /* keep the last count */ }
     },
     setToday: (n) => set({ today: n }),
 }));

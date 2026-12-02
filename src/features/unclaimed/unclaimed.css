@@ -268,3 +268,9 @@ kbd { display: inline-block; min-width: 16px; text-align: center; font: 600 11px
   .adm-choice.primary span { display: none; }
   .adm-read { align-self: stretch; justify-content: center; }
 }
+.ddx-eyebrow { display: inline-flex; align-items: center; gap: 4px; font-size: 13px; font-weight: 600; color: #0F766E; text-decoration: none; margin-bottom: 2px; }
+a.ddx-eyebrow:hover { text-decoration: underline; }
+/* On a phone the Doctors list's one action floats above the CMS's tab bar, always in reach. */
+@media (max-width: 768px) {
+  .hw-btn.ud-add { position: fixed; right: 16px; bottom: calc(80px + env(safe-area-inset-bottom)); z-index: 30; height: 52px; padding: 0 20px; border-radius: 26px; font-size: 15px; box-shadow: 0 6px 16px rgba(79, 70, 229, .4); }
+}

@@ -2,7 +2,7 @@ import { useCallback, useEffect, useState } from 'react';
 import { HeartPulse, Phone } from 'lucide-react';
 import { toast } from 'sonner';
 import { useAuthStore } from '../../store/useAuthStore';
-import DoctorDekhoTabs from './DoctorDekhoTabs';
+import DoctorDekhoEyebrow from './DoctorDekhoEyebrow';
 import { PERM, STATUS_LABEL, day, errorMessage, unclaimedService, type FollowUpCounts, type FollowUpRow, type FollowUpView, type SalesRow } from './unclaimedService';
 import '../healthWiki/healthWiki.css';
 import './unclaimed.css';
@@ -51,11 +51,11 @@ export default function FollowUpsPage() {
     <div className="hw-page">
       <div className="hw-top">
         <div>
+          <DoctorDekhoEyebrow back />
           <h1 className="hw-h1"><HeartPulse size={24} /> Follow-ups</h1>
           <p className="hw-sub">Reminders, “did you go” and feedback questions go out by themselves. This tab is for the cases a person should handle.</p>
         </div>
       </div>
-      <DoctorDekhoTabs />
 
       <div className="ud-stats" role="group" aria-label="Show">
         {VIEWS.map((v) => (

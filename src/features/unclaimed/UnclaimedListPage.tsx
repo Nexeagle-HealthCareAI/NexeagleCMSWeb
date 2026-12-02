@@ -2,7 +2,7 @@ import { useEffect, useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import { Plus, Stethoscope } from 'lucide-react';
 import { useAuthStore } from '../../store/useAuthStore';
-import DoctorDekhoTabs from './DoctorDekhoTabs';
+import DoctorDekhoEyebrow from './DoctorDekhoEyebrow';
 import { PERM, STATUS_LABEL, day, errorMessage, unclaimedService, type DoctorRow, type Summary } from './unclaimedService';
 import '../healthWiki/healthWiki.css';
 import './unclaimed.css';
@@ -51,16 +51,16 @@ export default function UnclaimedListPage() {
     <div className="hw-page">
       <div className="hw-top">
         <div>
-          <h1 className="hw-h1"><Stethoscope size={24} /> Doctors · Doctor Dekho</h1>
+          <DoctorDekhoEyebrow />
+          <h1 className="hw-h1"><Stethoscope size={24} /> Doctors</h1>
           <p className="hw-sub">Partner doctors book instantly. Unclaimed doctors take appointment requests that our team confirms with the clinic.</p>
         </div>
         {canEdit && (
           <div className="hw-actions">
-            <Link className="hw-btn hw-btn-primary" to="/doctors/add"><Plus size={16} /> Add a doctor</Link>
+            <Link className="hw-btn hw-btn-primary ud-add" to="/doctors/add"><Plus size={16} /> Add a doctor</Link>
           </div>
         )}
       </div>
-      <DoctorDekhoTabs />
 
       <div className="ud-stats" role="group" aria-label="Show">
         {stats.map((s) => (

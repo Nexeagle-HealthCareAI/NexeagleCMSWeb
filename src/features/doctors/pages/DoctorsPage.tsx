@@ -1,5 +1,5 @@
 import React, { useEffect, useState, useCallback } from 'react';
-import DoctorDekhoTabs from '../../unclaimed/DoctorDekhoTabs';
+import DoctorDekhoEyebrow from '../../unclaimed/DoctorDekhoEyebrow';
 import '../../unclaimed/unclaimed.css';
 import { Star, EyeOff, Percent, Stethoscope, Eye, ListChecks, X, BadgeCheck, AlertTriangle } from 'lucide-react';
 import { getDoctors, updateDoctorMarketing, type DoctorListItem } from '../services/doctorService';
@@ -205,11 +205,11 @@ const DoctorsPage: React.FC = () => {
         <div className="premium-container">
             <header className="premium-header">
                 <div>
+                    <DoctorDekhoEyebrow />
                     <h1 className="premium-title">Doctors on 1HMS</h1>
                     <p className="premium-subtitle">Doctors from 1HMS hospitals on Doctor Dekho: feature, discount or delist any of them.</p>
                 </div>
             </header>
-            <DoctorDekhoTabs />
 
             <div className="premium-table-card">
                 <div className="premium-controls">

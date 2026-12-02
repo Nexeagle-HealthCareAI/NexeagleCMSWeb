@@ -2,7 +2,7 @@ import { useCallback, useEffect, useState } from 'react';
 import { Headset, Phone, RefreshCw, Siren } from 'lucide-react';
 import { toast } from 'sonner';
 import { useAuthStore } from '../../store/useAuthStore';
-import DoctorDekhoTabs from './DoctorDekhoTabs';
+import DoctorDekhoEyebrow from './DoctorDekhoEyebrow';
 import { PERM, STATUS_LABEL, daysText, dueText, errorMessage, unclaimedService, when, type DoctorAdmin, type DoctorRow, type HelpCallRow, type HistoryRow } from './unclaimedService';
 import '../healthWiki/healthWiki.css';
 import './unclaimed.css';
@@ -28,11 +28,11 @@ export default function HelpCallsPage() {
     <div className="hw-page">
       <div className="hw-top">
         <div>
+          <DoctorDekhoEyebrow back />
           <h1 className="hw-h1"><Headset size={24} /> Help calls</h1>
           <p className="hw-sub">Patients who asked a person to help them choose a doctor. Call by the time shown.</p>
         </div>
       </div>
-      <DoctorDekhoTabs />
       <div className="ud-split">
         <div className="hw-panel">
           <div className="hw-tabs"><span className="hw-tab on">Waiting</span>
