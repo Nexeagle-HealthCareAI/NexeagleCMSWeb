@@ -2,7 +2,6 @@ import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import { ExternalLink, Phone, RefreshCw, Sun } from 'lucide-react';
 import { toast } from 'sonner';
-import CustomerTabs from '../../components/CustomerTabs';
 import { useAuthStore } from '../../store/useAuthStore';
 import DoctorDekhoTabs from './DoctorDekhoTabs';
 import { TYPE_LABEL, actionsFor, scriptFor, slotTime, visible, type TodayAction, type TodayInput } from './today';
@@ -141,7 +140,6 @@ export default function TodayPage() {
           <p className="hw-sub">All the work on unclaimed doctors in one list, most urgent first.</p>
         </div>
       </div>
-      <CustomerTabs />
       <DoctorDekhoTabs />
 
       <div className="td-bar">

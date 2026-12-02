@@ -1,7 +1,6 @@
 import { useCallback, useEffect, useState } from 'react';
 import { CalendarClock, Phone, RefreshCw } from 'lucide-react';
 import { toast } from 'sonner';
-import CustomerTabs from '../../components/CustomerTabs';
 import { useAuthStore } from '../../store/useAuthStore';
 import DoctorDekhoTabs from './DoctorDekhoTabs';
 import { PERM, STATUS_LABEL, day, daysText, dueText, errorMessage, unclaimedService, when, type RequestDetail, type RequestRow } from './unclaimedService';
@@ -48,7 +47,6 @@ export default function RequestsPage() {
           <p className="hw-sub">Promise to patients: confirmed with the clinic within 2 hours, 9 am–7 pm. After 6 pm, by 10 am the next day.</p>
         </div>
       </div>
-      <CustomerTabs />
       <DoctorDekhoTabs />
 
       <div className="ud-split">

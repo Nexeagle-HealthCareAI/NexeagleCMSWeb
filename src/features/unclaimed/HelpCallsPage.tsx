@@ -1,7 +1,6 @@
 import { useCallback, useEffect, useState } from 'react';
 import { Headset, Phone, RefreshCw, Siren } from 'lucide-react';
 import { toast } from 'sonner';
-import CustomerTabs from '../../components/CustomerTabs';
 import { useAuthStore } from '../../store/useAuthStore';
 import DoctorDekhoTabs from './DoctorDekhoTabs';
 import { PERM, STATUS_LABEL, daysText, dueText, errorMessage, unclaimedService, when, type DoctorAdmin, type DoctorRow, type HelpCallRow, type HistoryRow } from './unclaimedService';
@@ -33,7 +32,6 @@ export default function HelpCallsPage() {
           <p className="hw-sub">Patients who asked a person to help them choose a doctor. Call by the time shown.</p>
         </div>
       </div>
-      <CustomerTabs />
       <DoctorDekhoTabs />
       <div className="ud-split">
         <div className="hw-panel">

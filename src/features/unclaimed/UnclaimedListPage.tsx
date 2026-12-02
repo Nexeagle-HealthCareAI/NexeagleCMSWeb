@@ -1,7 +1,6 @@
 import { useEffect, useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import { Plus, Stethoscope } from 'lucide-react';
-import CustomerTabs from '../../components/CustomerTabs';
 import { useAuthStore } from '../../store/useAuthStore';
 import DoctorDekhoTabs from './DoctorDekhoTabs';
 import { PERM, STATUS_LABEL, day, errorMessage, unclaimedService, type DoctorRow, type Summary } from './unclaimedService';
@@ -61,7 +60,6 @@ export default function UnclaimedListPage() {
           </div>
         )}
       </div>
-      <CustomerTabs />
       <DoctorDekhoTabs />
 
       <div className="ud-stats" role="group" aria-label="Show">

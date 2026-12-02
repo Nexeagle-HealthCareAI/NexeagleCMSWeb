@@ -1,3 +1,4 @@
+import DoctorDekhoTabs from '../unclaimed/DoctorDekhoTabs';
 import React from 'react';
 import { PlansTab } from '../subscriptions/PlansTab';
 import { InsightsTab } from '../insights/components/InsightsTab';
@@ -32,6 +33,7 @@ export const PlansPage: React.FC = () => (
 export const InsightsPage: React.FC = () => (
     <div className="ne-page">
         <PageHead title="Patient app insights" sub="Doctor Dekho, the WhatsApp bot and nexeagle.com: visits, searches, bookings and sign-ins." />
+        <DoctorDekhoTabs />
         <InsightsTab />
     </div>
 );

@@ -12,7 +12,7 @@ const PLACES: Hit[] = [
   { key: 'p-today', label: 'Today', sub: 'All the work, most urgent first', to: '/doctors/today' },
   { key: 'p-doctors', label: 'Doctors', sub: 'Every unclaimed doctor', to: '/doctors/unclaimed' },
   { key: 'p-add', label: 'Add a doctor', sub: 'Photo, text or Excel', to: '/doctors/add' },
-  { key: 'p-partners', label: 'Partner doctors', sub: 'Doctors on 1HMS', to: '/doctors' },
+  { key: 'p-partners', label: 'Doctors on 1HMS', sub: 'Partner doctors from 1HMS hospitals', to: '/doctors' },
 ];
 
 export default function FindAnything() {

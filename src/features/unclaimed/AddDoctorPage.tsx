@@ -1,11 +1,10 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
-import { useNavigate } from 'react-router-dom';
+import { useNavigate, useSearchParams } from 'react-router-dom';
 import { Download, FileSpreadsheet, Sparkles, UserPlus } from 'lucide-react';
 import { toast } from 'sonner';
-import CustomerTabs from '../../components/CustomerTabs';
 import DoctorDekhoTabs from './DoctorDekhoTabs';
 import DoctorForm from './DoctorForm';
-import { draftFrom, emptyDoctor, toWrite } from './drafts';
+import { draftFor, draftFrom, toWrite } from './drafts';
 import { errorMessage, unclaimedService, type DoctorWrite, type DuplicateMatch, type ImportResult, type QuickRead, type Specialty } from './unclaimedService';
 import '../healthWiki/healthWiki.css';
 import './unclaimed.css';
@@ -20,6 +19,9 @@ const isPhoto = (f: File) => /^image\/(jpeg|png|webp)$/.test(f.type);
 
 export default function AddDoctorPage() {
   const navigate = useNavigate();
+  const [params] = useSearchParams();
+  const forSpecialty = params.get('specialty');
+  const forTown = params.get('town');
   const [specialties, setSpecialties] = useState<Specialty[]>([]);
   const [over, setOver] = useState(false);
   const [text, setText] = useState('');
@@ -138,9 +140,13 @@ export default function AddDoctorPage() {
         </div>
         <button type="button" className="hw-btn" onClick={template}><Download size={16} /> Excel template</button>
       </div>
-      <CustomerTabs />
       <DoctorDekhoTabs />
 
+      {(forSpecialty || forTown) && (
+        <div className="hw-banner" role="note">
+          Adding a {forSpecialty ?? ''} doctor{forTown ? ` in ${forTown}` : ''}: people looked for one and found nobody. Drop a photo, paste text, or fill in by hand.
+        </div>
+      )}
       <section className={`ad-drop ${over ? 'over' : ''}`} aria-label="Add from a photo, text or sheet"
         onDragOver={(e) => { e.preventDefault(); setOver(true); }} onDragLeave={() => setOver(false)}
         onDrop={(e) => { e.preventDefault(); setOver(false); take(e.dataTransfer.files); }}>
@@ -152,7 +158,7 @@ export default function AddDoctorPage() {
         <div className="hw-actions" style={{ justifyContent: 'center' }}>
           <button type="button" className="hw-btn hw-btn-primary" disabled={!!busy || !text.trim()} onClick={() => readIt(photo, text)}><Sparkles size={16} /> Read the text</button>
           <button type="button" className="hw-btn" disabled={!!busy} onClick={() => picker.current?.click()}><FileSpreadsheet size={16} /> Choose a photo or sheet</button>
-          <button type="button" className="hw-btn" disabled={!!busy} onClick={() => { setRead(null); setSheet(null); setDups([]); setDraft(emptyDoctor()); }}>Fill in by hand</button>
+          <button type="button" className="hw-btn" disabled={!!busy} onClick={() => { setRead(null); setSheet(null); setDups([]); setDraft(draftFor(forSpecialty, forTown, specialties)); }}>Fill in by hand</button>
           <input ref={picker} type="file" accept="image/jpeg,image/png,image/webp,.xlsx,.csv" style={{ display: 'none' }} aria-label="Photo or sheet" onChange={(e) => take(e.target.files)} />
         </div>
         {busy && <span role="status" className="ud-muted">{busy}</span>}

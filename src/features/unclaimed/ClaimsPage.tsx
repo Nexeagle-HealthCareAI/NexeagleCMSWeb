@@ -2,7 +2,6 @@ import { useCallback, useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { BadgeCheck, ExternalLink, RefreshCw } from 'lucide-react';
 import { toast } from 'sonner';
-import CustomerTabs from '../../components/CustomerTabs';
 import { useAuthStore } from '../../store/useAuthStore';
 import DoctorDekhoTabs from './DoctorDekhoTabs';
 import LinkTo1hms from './LinkTo1hms';
@@ -51,7 +50,6 @@ export default function ClaimsPage() {
           <p className="hw-sub">Doctors who claimed their profile. Approve after checking the registration and calling the clinic once.</p>
         </div>
       </div>
-      <CustomerTabs />
       <DoctorDekhoTabs />
       <div className="ud-split">
         <div className="hw-panel">

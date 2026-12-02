@@ -101,3 +101,51 @@ kbd { display: inline-block; min-width: 16px; text-align: center; font: 600 11px
 .ad-drop.over { background: #EEF4FF; border-color: #4F46E5; }
 .ad-drop textarea { width: 100%; max-width: 720px; box-sizing: border-box; border: 1px solid #D0D5DD; border-radius: 10px; padding: 10px 12px; font: inherit; font-size: 14px; }
 .ad-dup { border: 1px solid #FEC84B; background: #FFFAEB; border-radius: 10px; padding: 12px 14px; display: flex; flex-direction: column; gap: 10px; }
+
+/* Doctor Dekho section header: its own mark and tabs, apart from the 1HMS and 1Rad customer pages */
+.dd-head { display: flex; flex-direction: column; gap: 6px; margin-bottom: 16px; }
+.dd-brand { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
+.dd-mark { width: 30px; height: 30px; border-radius: 9px; background: #0D9488; color: #fff; display: grid; place-items: center; font: 700 12px/1 Poppins, Inter, sans-serif; }
+.dd-name { font-weight: 700; color: #0F766E; font-size: 15px; }
+.dd-sub { font-size: 12.5px; color: #475467; }
+.dd-tabs { display: flex; gap: 2px; border-bottom: 1px solid #EAECF0; overflow-x: auto; }
+.dd-tab { display: inline-flex; align-items: center; gap: 8px; padding: 10px 14px; font-size: 14px; color: #475467; text-decoration: none; border-bottom: 2px solid transparent; margin-bottom: -1px; white-space: nowrap; }
+.dd-tab:hover { color: #0F766E; }
+.dd-tab.is-on { color: #0F766E; font-weight: 600; border-bottom-color: #0D9488; }
+.dd-brand .ud-find { margin-left: auto; }
+
+/* Overview */
+.ov-range { display: flex; gap: 6px; align-items: center; margin-bottom: 14px; flex-wrap: wrap; }
+.ov-card { background: #fff; border: 1px solid #EAECF0; border-radius: 14px; padding: 16px; display: flex; flex-direction: column; gap: 10px; margin-bottom: 16px; }
+.ov-tiles { display: flex; gap: 12px; flex-wrap: wrap; margin-bottom: 4px; }
+.ov-tile { flex: 1 1 170px; gap: 4px; margin-bottom: 12px; }
+.ov-tile b { font: 700 26px/1.2 Poppins, Inter, sans-serif; color: #101828; }
+.ov-note { font-size: 12.5px; font-weight: 600; color: #475467; }
+.ov-note.good { color: #067647; }
+.ov-note.bad { color: #B54708; }
+.ov-two { display: flex; gap: 16px; flex-wrap: wrap; align-items: flex-start; }
+.ov-two > .ov-card { flex: 1 1 380px; min-width: 0; }
+.ov-head { display: flex; gap: 10px; align-items: baseline; flex-wrap: wrap; }
+.ov-head a { margin-left: auto; font-size: 13px; color: #0F766E; font-weight: 600; text-decoration: none; }
+.ov-now { display: flex; gap: 10px; align-items: center; padding: 10px 0; border-top: 1px solid #F2F4F7; color: inherit; text-decoration: none; }
+.ov-step { display: flex; flex-direction: column; gap: 4px; }
+.ov-step-top { display: flex; gap: 8px; font-size: 13.5px; }
+.ov-step-top b { margin-left: auto; }
+.ov-kept { width: 44px; text-align: right; }
+.ov-bar { height: 10px; background: #F2F4F7; border-radius: 5px; overflow: hidden; }
+.ov-bar > div { height: 100%; background: #0D9488; border-radius: 5px; }
+.ov-bar > div.drop { background: #F79009; }
+.ov-tip { font-size: 13px; background: #FFFAEB; color: #93370D; border-radius: 8px; padding: 8px 10px; }
+.ov-grid-wrap { overflow-x: auto; }
+.ov-grid { border-collapse: separate; border-spacing: 6px; font-size: 12.5px; }
+.ov-grid th { color: #475467; font-weight: 600; text-align: center; white-space: nowrap; }
+.ov-grid th[scope="row"] { text-align: left; color: #101828; font-size: 13.5px; padding-right: 8px; }
+.ov-cell { width: 100%; min-width: 52px; height: 32px; border: 0; border-radius: 6px; font: 700 12.5px/1 inherit; cursor: pointer; }
+.ov-cell.ok { background: #CCFBF1; color: #115E59; }
+.ov-cell.few { background: #F0FDFA; color: #0F766E; }
+.ov-cell.none { background: #F2F4F7; color: #667085; }
+.ov-cell.hot { background: #FEE4E2; color: #B42318; }
+.ov-cell:focus-visible { outline: 2px solid #0D9488; outline-offset: 2px; }
+.ov-clinic { display: flex; gap: 12px; align-items: center; padding: 8px 0; border-top: 1px solid #F2F4F7; flex-wrap: wrap; }
+.ov-clinic b { flex: 1 1 220px; }
+.ov-clinic .ud-muted { flex: 1 1 200px; }

@@ -68,8 +68,10 @@ describe('Unclaimed doctors (CMS)', () => {
     expect(await screen.findByRole('button', { name: /Due for a recheck\s*2/ })).toBeInTheDocument();
     for (const l of screen.getAllByRole('link', { name: /Add a doctor/ })) expect(l).toHaveAttribute('href', '/doctors/add');
     const tabs = screen.getByRole('navigation', { name: 'Doctor Dekho' });
-    expect(await within(tabs).findByRole('link', { name: /Today\s*15/ })).toHaveAttribute('href', '/doctors/today');
-    expect(within(tabs).getByRole('button', { name: /Find anything/ })).toBeInTheDocument();
+    expect(await within(tabs).findByRole('link', { name: /Work today\s*15/ })).toHaveAttribute('href', '/doctors/today');
+    expect(within(tabs).getAllByRole('link').map((l) => l.textContent?.replace(/\d+$/, ''))).toEqual(['Overview', 'Work today', 'Doctors', 'Add a doctor', 'Doctors on 1HMS', 'Site insights']);
+    expect(screen.getByRole('button', { name: /Find anything/ })).toBeInTheDocument();
+    expect(screen.queryByRole('navigation', { name: 'Customers' })).not.toBeInTheDocument();
   });
 
   it('confirms a request with what the clinic said', async () => {

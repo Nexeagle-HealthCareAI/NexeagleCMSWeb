@@ -16,6 +16,7 @@ import UnclaimedListPage from './features/unclaimed/UnclaimedListPage';
 import UnclaimedDoctorPage from './features/unclaimed/UnclaimedDoctorPage';
 import DoctorDekhoTodayPage from './features/unclaimed/TodayPage';
 import AddDoctorPage from './features/unclaimed/AddDoctorPage';
+import DoctorDekhoOverviewPage from './features/unclaimed/OverviewPage';
 import RequestsPage from './features/unclaimed/RequestsPage';
 import HelpCallsPage from './features/unclaimed/HelpCallsPage';
 import FollowUpsPage from './features/unclaimed/FollowUpsPage';
@@ -168,6 +169,7 @@ function App() {
             <Route path="doctors/unclaimed/new" element={<RequirePermission perm="unclaimed.edit"><UnclaimedDoctorPage /></RequirePermission>} />
             <Route path="doctors/unclaimed/quick-add" element={<Navigate to="/doctors/add" replace />} />
             <Route path="doctors/unclaimed/import" element={<Navigate to="/doctors/add" replace />} />
+            <Route path="doctor-dekho" element={<RequirePermission perm="unclaimed.view"><DoctorDekhoOverviewPage /></RequirePermission>} />
             <Route path="doctors/today" element={<RequirePermission perm="unclaimed.view"><DoctorDekhoTodayPage /></RequirePermission>} />
             <Route path="doctors/add" element={<RequirePermission perm="unclaimed.edit"><AddDoctorPage /></RequirePermission>} />
             <Route path="doctors/unclaimed/:id" element={<RequirePermission perm="unclaimed.view"><UnclaimedDoctorPage /></RequirePermission>} />

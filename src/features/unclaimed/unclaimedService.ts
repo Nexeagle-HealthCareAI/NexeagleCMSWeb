@@ -272,6 +272,17 @@ export interface TodayItem {
   view?: string | null;
 }
 
+/** The Doctor Dekho section's Overview (1HMSAPI /internal/unclaimed/overview). */
+export interface Overview {
+  days: number;
+  tiles: { key: string; label: string; value: string; note: string; good?: boolean | null }[];
+  funnel: { label: string; count: number }[];
+  biggestDrop?: number | null;
+  specialties: string[];
+  coverage: { town: string; cells: { specialty: string; partners: number; unclaimed: number; pageVisits: number; foundNobody: boolean }[] }[];
+  readyClinics: { clinicId: string; name: string; city?: string | null; visits30: number; requests30: number; claimed: boolean; claimId?: string | null; oneHmsStatus?: string | null; why: string }[];
+}
+
 export interface DuplicateMatch { doctorId: string; name: string; status: string; clinicName?: string | null; city?: string | null; reason: 'registration' | 'name' }
 
 export interface ImportResult { row: number; ok: boolean; problems: string[]; doctorId?: string | null }
@@ -287,6 +298,7 @@ const U = '/unclaimed';
 const data = <T,>(r: { data?: { data?: T } }, fallback: T): T => (r.data?.data ?? fallback);
 
 export const unclaimedService = {
+  overview: async (days: number) => data<Overview | null>(await api.get(`${U}/overview`, { params: { days } }), null),
   today: async (mine: boolean) => data<TodayItem[]>(await api.get(`${U}/today`, { params: { mine: mine || undefined } }), []),
   duplicates: async (q: { name?: string; registrationNumber?: string; city?: string; except?: string }) =>
     data<DuplicateMatch[]>(await api.get(`${U}/doctors/duplicates`, {

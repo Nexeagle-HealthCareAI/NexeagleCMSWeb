@@ -51,3 +51,15 @@ export function draftFrom(read: QuickRead, specialties: Specialty[]): DoctorWrit
     }],
   };
 }
+
+/** An empty form already set to a specialty (the site's id, "urology") and town, from the Overview's empty squares. */
+export function draftFor(specialty: string | null, town: string | null, specialties: Specialty[]): DoctorWrite {
+  const d = emptyDoctor();
+  if (specialty) {
+    const stem = specialty.toLowerCase().replace(/y$/, '');
+    const hit = specialties.find((s) => (s.patientFacingName ?? s.name).toLowerCase().includes(stem) || (s.category ?? '').toLowerCase().includes(stem));
+    if (hit) d.specialityId = hit.id;
+  }
+  if (town && d.chambers[0].newClinic) d.chambers[0].newClinic.city = town;
+  return d;
+}

@@ -1,7 +1,6 @@
 import { useCallback, useEffect, useState } from 'react';
 import { HeartPulse, Phone } from 'lucide-react';
 import { toast } from 'sonner';
-import CustomerTabs from '../../components/CustomerTabs';
 import { useAuthStore } from '../../store/useAuthStore';
 import DoctorDekhoTabs from './DoctorDekhoTabs';
 import { PERM, STATUS_LABEL, day, errorMessage, unclaimedService, type FollowUpCounts, type FollowUpRow, type FollowUpView, type SalesRow } from './unclaimedService';
@@ -56,7 +55,6 @@ export default function FollowUpsPage() {
           <p className="hw-sub">Reminders, “did you go” and feedback questions go out by themselves. This tab is for the cases a person should handle.</p>
         </div>
       </div>
-      <CustomerTabs />
       <DoctorDekhoTabs />
 
       <div className="ud-stats" role="group" aria-label="Show">
