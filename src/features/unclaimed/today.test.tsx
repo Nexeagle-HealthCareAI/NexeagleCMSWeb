@@ -121,6 +121,8 @@ describe('Add a doctor', () => {
     await user.type(screen.getByLabelText('Text to read'), 'Dr. S. Rahman, Seemanchal Nursing Home, Purnea');
     await user.click(screen.getByRole('button', { name: /Read the text/ }));
     const dup = await screen.findByRole('alert');
+    expect(post.mock.calls[0][2].headers['Content-Type']).toBe('multipart/form-data');
+    expect((post.mock.calls[0][1] as FormData).get('text')).toBe('Dr. S. Rahman, Seemanchal Nursing Home, Purnea');
     expect(dup).toHaveTextContent(/already listed at City Care, Purnea/);
     expect(get).toHaveBeenCalledWith('/unclaimed/doctors/duplicates', { params: { name: 'Dr. S. Rahman', registrationNumber: undefined, city: 'Purnea', except: undefined } });
     expect(within(dup).getByRole('button', { name: /Add this clinic to Dr. S. Rahman’s profile/ })).toBeInTheDocument();
@@ -136,6 +138,8 @@ describe('Add a doctor', () => {
     await user.upload(screen.getByLabelText('Photo or sheet'), file);
     expect(await screen.findByText('Days not understood.')).toBeInTheDocument();
     expect(post.mock.calls[0][0]).toBe('/unclaimed/import');
+    // Sent as a multipart upload: the shared client defaults to JSON, which would drop the file.
+    expect(post.mock.calls[0][2].headers['Content-Type']).toBe('multipart/form-data');
     expect(screen.getByRole('button', { name: 'Add the 1 ready rows as drafts' })).toBeEnabled();
   });
 });

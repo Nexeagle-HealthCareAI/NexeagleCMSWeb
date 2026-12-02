@@ -297,6 +297,10 @@ export function errorMessage(err: unknown): string {
 const U = '/unclaimed';
 const data = <T,>(r: { data?: { data?: T } }, fallback: T): T => (r.data?.data ?? fallback);
 
+// The shared api client defaults to JSON, and axios then turns FormData into JSON: uploads must say they are multipart, as the
+// other CMS uploads do, or the server sees no photo, text or file.
+const MULTIPART = { headers: { 'Content-Type': 'multipart/form-data' } };
+
 export const unclaimedService = {
   overview: async (days: number) => data<Overview | null>(await api.get(`${U}/overview`, { params: { days } }), null),
   today: async (mine: boolean) => data<TodayItem[]>(await api.get(`${U}/today`, { params: { mine: mine || undefined } }), []),
@@ -328,14 +332,14 @@ export const unclaimedService = {
     const form = new FormData();
     if (photo) form.append('photo', photo);
     if (text.trim()) form.append('text', text.trim());
-    return data<QuickRead | null>(await api.post(`${U}/quick-read`, form, { timeout: 60_000 }), null);
+    return data<QuickRead | null>(await api.post(`${U}/quick-read`, form, { ...MULTIPART, timeout: 60_000 }), null);
   },
   template: async () => (await api.get(`${U}/import/template`, { responseType: 'blob' })).data as Blob,
   importFile: async (file: File, commit: boolean) => {
     const form = new FormData();
     form.append('file', file);
     return data<{ results: ImportResult[]; ready: number; created?: number; committed: boolean }>(
-      await api.post(`${U}/import`, form, { params: commit ? { commit: true } : undefined, timeout: 120_000 }),
+      await api.post(`${U}/import`, form, { ...MULTIPART, params: commit ? { commit: true } : undefined, timeout: 120_000 }),
       { results: [], ready: 0, committed: false });
   },
 
