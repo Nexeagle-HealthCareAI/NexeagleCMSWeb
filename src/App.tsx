@@ -171,7 +171,8 @@ function App() {
             <Route path="doctors/unclaimed/import" element={<Navigate to="/doctors/add" replace />} />
             <Route path="doctor-dekho" element={<RequirePermission perm="unclaimed.view"><DoctorDekhoOverviewPage /></RequirePermission>} />
             <Route path="doctors/today" element={<RequirePermission perm="unclaimed.view"><DoctorDekhoTodayPage /></RequirePermission>} />
-            <Route path="doctors/add" element={<RequirePermission perm="unclaimed.edit"><AddDoctorPage /></RequirePermission>} />
+            {/* Add a doctor opens as a pop-up over the Doctors list; closing it goes back to the list. */}
+            <Route path="doctors/add" element={<RequirePermission perm="unclaimed.edit"><UnclaimedListPage /><AddDoctorPage /></RequirePermission>} />
             <Route path="doctors/unclaimed/:id" element={<RequirePermission perm="unclaimed.view"><UnclaimedDoctorPage /></RequirePermission>} />
             <Route path="doctors/requests" element={<RequirePermission perm="unclaimed.view"><RequestsPage /></RequirePermission>} />
             <Route path="doctors/help-calls" element={<RequirePermission perm="unclaimed.view"><HelpCallsPage /></RequirePermission>} />
