@@ -211,7 +211,7 @@ export default function DoctorForm({ initial, unsure = [], saving, mode, publish
           {ready ? 'Everything needed to publish is in.' : `${done} of ${items.length} done to publish · missing: `}
           {missing.map((m, k) => <React.Fragment key={m.key}>{k > 0 && ', '}<button type="button" className="df-link" onClick={() => jumpTo(m)}>{m.label}</button></React.Fragment>)}
         </span>
-        {keepAs && <span className="df-kept">Kept on this device</span>}
+        {keepAs && hasContent(d) && <span className="df-kept">Kept on this device</span>}
       </div>}
 
       {/* Rendered as a function, not as <Section>: a component defined in the render would remount (and lose focus) on every key. */}
@@ -382,7 +382,7 @@ export default function DoctorForm({ initial, unsure = [], saving, mode, publish
                 <span>{i.ok ? <Check size={12} /> : k + 1}</span>{i.key === 'days' ? 'Days and hours' : i.label}
               </button>
             ))}
-            {keepAs && <span className="df-kept">Kept on this device</span>}
+            {keepAs && hasContent(d) && <span className="df-kept">Kept on this device</span>}
           </div>
         )}
         {willPublish ? (

@@ -81,10 +81,12 @@ describe('Doctor form', () => {
 
   it('never publishes on a stray Enter, and keeps the draft on the device', async () => {
     const onSubmit = renderForm();
+    expect(screen.queryByText('Kept on this device')).toBeNull();
     await userEvent.type(screen.getByRole('textbox', { name: 'Name' }), 'Dr. Q{Enter}');
     expect(onSubmit).not.toHaveBeenCalled();
     await new Promise((r) => setTimeout(r, 450));
     expect(JSON.parse(localStorage.getItem('ud.test')!).fullName).toBe('Dr. Q');
+    expect(screen.getByText('Kept on this device')).toBeInTheDocument();
   });
 
   it('only saves a draft when something is missing, and points to it', async () => {
