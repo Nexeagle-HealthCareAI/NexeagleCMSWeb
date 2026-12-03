@@ -6,7 +6,7 @@ import { toast } from 'sonner';
 import { useAuthStore } from '../../store/useAuthStore';
 import DoctorForm from './DoctorForm';
 import { usePhone } from './usePhone';
-import { draftFor, draftFrom, readTown, toWrite } from './drafts';
+import { draftFor, hasContent, readTown, readToForm, toWrite } from './drafts';
 import { PERM, errorMessage, unclaimedService, type DoctorWrite, type DuplicateMatch, type ImportResult, type QuickRead, type Specialty } from './unclaimedService';
 import '../healthWiki/healthWiki.css';
 import './unclaimed.css';
@@ -22,7 +22,8 @@ const isPhoto = (f: File) => /^image\/(jpeg|png|webp)$/.test(f.type);
 // The form being filled is kept on the device as it is typed (see DoctorForm), so a dropped connection or a closed tab loses nothing.
 const KEPT = 'ud.add.draft';
 const readKept = (): DoctorWrite | null => {
-  try { const v = localStorage.getItem(KEPT); return v ? (JSON.parse(v) as DoctorWrite) : null; } catch { return null; }
+  // An empty form is not offered back: only one with a name, a clinic or OPD days.
+  try { const v = localStorage.getItem(KEPT); const d = v ? (JSON.parse(v) as DoctorWrite) : null; return hasContent(d) ? d : null; } catch { return null; }
 };
 const forgetKept = () => { try { localStorage.removeItem(KEPT); } catch { /* ignore */ } };
 
@@ -91,8 +92,9 @@ export default function AddDoctorPage() {
       const r = await unclaimedService.quickRead(p, t);
       if (!r) throw new Error();
       // Where the details came from follows how they came in: a photo of the board, or text from a website or message.
-      const d = { ...draftFrom(r, specialties.length ? specialties : await loadSpecialties()), source: p ? 'signboard' : 'clinic_website' };
-      setRead(r);
+      const f = readToForm(r, specialties.length ? specialties : await loadSpecialties());
+      const d = { ...f.draft, source: p ? 'signboard' : 'clinic_website' };
+      setRead({ ...r, unsure: f.unsure });
       setReadFrom(p ? 'photo' : 'text');
       setPasting(false);
       setSheetMode(false);

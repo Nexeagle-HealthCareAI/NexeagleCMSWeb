@@ -18,7 +18,7 @@ import UnclaimedListPage from './UnclaimedListPage';
 import RequestsPage from './RequestsPage';
 import FollowUpsPage from './FollowUpsPage';
 import ClaimsPage from './ClaimsPage';
-import { draftFrom } from './drafts';
+import { draftFrom, hasContent, readToForm, emptyDoctor } from './drafts';
 import { daysText, dueText } from './unclaimedService';
 
 const ok = (data: unknown) => ({ data: { success: true, data } });
@@ -108,6 +108,28 @@ describe('Unclaimed doctors (CMS)', () => {
     expect(d.chambers[0].days).toHaveLength(1);
     const landline = draftFrom({ phone: '06454-222333', phoneKind: 'landline', days: [], unsure: [] }, specialties);
     expect(landline.chambers[0].newClinic?.receptionPhone).toBe('06454-222333');
+  });
+
+  it('recovers a misread specialty and clinic, and outlines what it worked out', () => {
+    const specialties = [
+      { id: 'ort', name: 'Orthopaedics', patientFacingName: 'Orthopaedic Surgeon', category: 'Orthopaedic Surgeon (Bone)' },
+      { id: 'psy', name: 'Psychiatry', patientFacingName: 'Psychiatrist', category: 'Psychiatrist' },
+    ];
+    // As Groq answered on Dev, 3 Dec: the clinic's name in "specialty", no clinic name, the subject only in the degree.
+    const f = readToForm({ doctorName: 'Dr. A', specialty: 'Bone and Joint Care', qualifications: 'MBBS, MS (Ortho)', clinicName: null, city: 'Purnea', days: [], unsure: [] }, specialties);
+    expect(f.draft.specialityId).toBe('ort');
+    expect(f.draft.chambers[0].newClinic?.name).toBe('Bone and Joint Care');
+    expect(f.unsure).toEqual(expect.arrayContaining(['specialty', 'clinicName']));
+    const sure = readToForm({ doctorName: 'Dr. B', specialty: 'Psychiatry', clinicName: 'City Care', days: [], unsure: [] }, specialties);
+    expect(sure.draft.specialityId).toBe('psy');
+    expect(sure.unsure).toEqual([]);
+  });
+
+  it('keeps a draft on the device only once something is in it', () => {
+    expect(hasContent(emptyDoctor())).toBe(false);
+    expect(hasContent({ ...emptyDoctor(), fullName: 'Dr. Q' })).toBe(true);
+    const d = emptyDoctor();
+    expect(hasContent({ ...d, chambers: [{ ...d.chambers[0], days: [{ day: 'Mon', from: '17:00', to: '20:00' }] }] })).toBe(true);
   });
 
   it('writes days and the time left plainly', () => {

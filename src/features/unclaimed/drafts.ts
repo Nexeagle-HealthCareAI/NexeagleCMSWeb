@@ -23,33 +23,80 @@ export function toWrite(a: DoctorAdmin): DoctorWrite {
   };
 }
 
-/** Puts what the AI read into the form. The specialty is matched by name; anything it can't match is left for the person. */
-export function draftFrom(read: QuickRead, specialties: Specialty[]): DoctorWrite {
-  const name = (read.specialty ?? '').trim().toLowerCase();
-  const spec = name
-    ? specialties.find((s) => [s.name, s.patientFacingName, s.category].some((x) => x?.toLowerCase() === name))
-      ?? specialties.find((s) => [s.name, s.patientFacingName, s.category].some((x) => x?.toLowerCase().includes(name) || (x && name.includes(x.toLowerCase()))))
-    : undefined;
+// Words that name a specialty in a degree or a title ("MS (Ortho)", "Orthopaedic Surgeon"), as the site's specialty ids.
+const SUBJECT: [RegExp, string][] = [
+  [/ortho|bone|joint/i, 'orthopedics'], [/psychiat|mental/i, 'psychiatry'], [/paed|pediat|child|\bdch\b/i, 'pediatrics'],
+  [/gyn|obst|\bdgo\b/i, 'gynecology'], [/derm|skin|\bdvl\b/i, 'dermatology'], [/\bent\b|otorhino|\bdlo\b/i, 'ent'], [/ophth|\beye\b|\bdoms\b/i, 'ophthalmology'],
+  [/cardio|heart/i, 'cardiology'], [/neuro/i, 'neurology'], [/urolog/i, 'urology'], [/gastro/i, 'gastroenterology'],
+  [/pulmo|chest|\btb\b|\bdtcd\b/i, 'pulmonology'], [/onco|cancer/i, 'oncology'], [/nephro|kidney/i, 'nephrology'], [/endocrin|diabet/i, 'endocrinology'],
+  [/rheumat/i, 'rheumatology'], [/general medicine|physician|\bmd \(med/i, 'general'],
+];
+// A "specialty" the AI read that is really a clinic's name.
+const CLINIC_WORDS = /\b(care|clinic|hospital|nursing|centre|center|health|polyclinic|diagnostic)\b/i;
+
+const byName = (name: string, specialties: Specialty[]) => {
+  const n = name.trim().toLowerCase();
+  if (!n) return undefined;
+  return specialties.find((s) => [s.name, s.patientFacingName, s.category].some((x) => x?.toLowerCase() === n))
+    ?? specialties.find((s) => [s.name, s.patientFacingName, s.category].some((x) => x?.toLowerCase().includes(n) || (x && n.includes(x.toLowerCase()))));
+};
+const bySubject = (text: string, specialties: Specialty[]) => {
+  const hit = SUBJECT.find(([re]) => re.test(text));
+  return hit ? inCategory(hit[1], specialties) : undefined;
+};
+
+/**
+ * Puts what the AI read into the form, and says which fields to check. The specialty is matched by name, else from the subject of a
+ * degree ("MS (Ortho)"); a "specialty" that is really a clinic's name ("Bone and Joint Care") moves to the clinic. Whatever was
+ * worked out rather than read, or could not be matched, is added to the fields to check, so it is outlined in the form.
+ */
+export function readToForm(read: QuickRead, specialties: Specialty[]): { draft: DoctorWrite; unsure: string[] } {
+  const unsure = new Set(read.unsure);
+  let clinicName = read.clinicName ?? '';
+  let said = read.specialty ?? '';
+  if (said && CLINIC_WORDS.test(said) && !byName(said, specialties)) {
+    if (!clinicName) { clinicName = said; unsure.add('clinicName'); }
+    said = '';
+  }
+  let spec = byName(said, specialties);
+  if (!spec) {
+    spec = bySubject(`${said} ${read.qualifications ?? ''}`, specialties);
+    if (spec || said || read.qualifications) unsure.add('specialty');
+  }
+  if (!clinicName) unsure.add('clinicName');
   const d = emptyDoctor();
   return {
-    ...d,
-    fullName: read.doctorName ?? '',
-    specialityId: spec?.id ?? '',
-    qualifications: read.qualifications ?? '',
-    source: 'signboard',
-    chambers: [{
-      ...d.chambers[0],
-      days: read.days,
-      fee: read.fee ?? null,
-      newClinic: {
-        ...emptyClinic(read.city ?? ''),
-        name: read.clinicName ?? '',
-        address: read.address ?? '',
-        // A number that looks like a personal mobile is not filled in: the person types it only if it is the published reception number.
-        receptionPhone: read.phoneKind === 'mobile' ? '' : read.phone ?? '',
-      },
-    }],
+    unsure: [...unsure],
+    draft: {
+      ...d,
+      fullName: read.doctorName ?? '',
+      specialityId: spec?.id ?? '',
+      qualifications: read.qualifications ?? '',
+      source: 'signboard',
+      chambers: [{
+        ...d.chambers[0],
+        days: read.days,
+        fee: read.fee ?? null,
+        newClinic: {
+          ...emptyClinic(read.city ?? ''),
+          name: clinicName,
+          address: read.address ?? '',
+          // A number that looks like a personal mobile is not filled in: the person types it only if it is the published reception number.
+          receptionPhone: read.phoneKind === 'mobile' ? '' : read.phone ?? '',
+        },
+      }],
+    },
   };
+}
+
+/** Puts what the AI read into the form (see readToForm). */
+export function draftFrom(read: QuickRead, specialties: Specialty[]): DoctorWrite {
+  return readToForm(read, specialties).draft;
+}
+
+/** Whether a kept draft holds anything worth offering back: a name, a clinic or OPD days, not just an empty form. */
+export function hasContent(d: DoctorWrite | null | undefined): boolean {
+  return !!d && (!!d.fullName.trim() || d.chambers.some((c) => c.days.length > 0 || !!c.clinicId || !!c.newClinic?.name.trim()));
 }
 
 // The site's specialty ids and their MedicalSpecialities.PatientFacingCategory, as DoctorDekhoWeb's mappers.ts maps them.

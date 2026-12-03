@@ -1,6 +1,6 @@
 import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { Check, ChevronDown, ChevronUp, Plus, Search, Trash2 } from 'lucide-react';
-import { emptyChamber, emptyClinic, inCategory, quickSpecialties, readTown, TOWN_KEY } from './drafts';
+import { emptyChamber, emptyClinic, hasContent, inCategory, quickSpecialties, readTown, TOWN_KEY } from './drafts';
 import { DAY_SETS, FEES, HOURS, hoursKey, readiness, type ReadyItem } from './doctorReady';
 import { usePhone } from './usePhone';
 import { DAYS, unclaimedService, type ChamberWrite, type Clinic, type ClinicWrite, type DoctorWrite, type Specialty } from './unclaimedService';
@@ -70,7 +70,8 @@ export default function DoctorForm({ initial, unsure = [], saving, mode, publish
   }, []);
   useEffect(() => {
     if (!keepAs) return;
-    const t = setTimeout(() => { try { localStorage.setItem(keepAs, JSON.stringify(d)); } catch { /* storage full or blocked */ } }, 400);
+    // Only a form with something in it is kept; an untouched one is not, so the next visit doesn't offer to "carry on" a blank doctor.
+    const t = setTimeout(() => { try { if (hasContent(d)) localStorage.setItem(keepAs, JSON.stringify(d)); } catch { /* storage full or blocked */ } }, 400);
     return () => clearTimeout(t);
   }, [d, keepAs]);
 
@@ -100,7 +101,7 @@ export default function DoctorForm({ initial, unsure = [], saving, mode, publish
     setD((x) => ({ ...x, chambers: x.chambers.map((ch, j) => (j === i ? { ...ch, newClinic: { ...(ch.newClinic ?? emptyClinic()), ...c } } : ch)) }));
   const cls = (field: string, base = '') => `${base} ${unsure.includes(field) ? 'ud-unsure' : ''}`.trim() || undefined;
   // A small green "Read" beside a label the AI filled and was sure of; an unsure one is outlined instead.
-  const readTag = (field: string, has: boolean) => (readFrom && has && !unsure.includes(field) ? <span className="df-read">Read</span> : null);
+  const readTag = (field: string, has: boolean) => (readFrom && has && !unsure.includes(field) ? <span className="df-read" aria-hidden="true">Read</span> : null);
   const addQual = (q: string) => {
     const now = (d.qualifications ?? '').split(',').map((x) => x.trim()).filter(Boolean);
     if (!now.some((x) => x.toUpperCase().startsWith(q.toUpperCase()))) set('qualifications', [...now, q].join(', '));
