@@ -285,7 +285,7 @@ a.ddx-eyebrow:hover { text-decoration: underline; }
 
 /* The Doctors list on a phone: one card per doctor instead of a five-column table, with room below for the floating button. */
 @media (max-width: 768px) {
-  .ud-list table { min-width: 0; }
+  .hw-tbl.ud-list table { min-width: 0; }
   .ud-list thead { display: none; }
   .ud-list tbody tr { display: grid; grid-template-columns: 1fr auto; gap: 4px 12px; padding: 12px 14px; border-bottom: 1px solid #EAECF0; }
   .ud-list tbody td { padding: 0; border: 0; }
