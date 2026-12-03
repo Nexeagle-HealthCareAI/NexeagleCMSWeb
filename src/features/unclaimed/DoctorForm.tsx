@@ -1,5 +1,5 @@
 import React, { useEffect, useMemo, useRef, useState } from 'react';
-import { Check, ChevronDown, ChevronUp, Plus, Trash2 } from 'lucide-react';
+import { Check, ChevronDown, ChevronUp, Plus, Search, Trash2 } from 'lucide-react';
 import { emptyChamber, emptyClinic, inCategory, quickSpecialties, readTown, TOWN_KEY } from './drafts';
 import { DAY_SETS, FEES, HOURS, hoursKey, readiness, type ReadyItem } from './doctorReady';
 import { usePhone } from './usePhone';
@@ -12,6 +12,15 @@ import { DAYS, unclaimedService, type ChamberWrite, type Clinic, type ClinicWrit
 
 const SOURCES: [string, string][] = [['field_visit', 'Field visit'], ['signboard', 'Signboard'], ['clinic_website', 'Website'], ['visiting_list', 'Visiting list'], ['other', 'Other']];
 const CONSENT: [string, string][] = [['none', 'Not asked'], ['verbal_on_visit', 'Agreed on a visit'], ['written', 'Agreed in writing']];
+// The three answers as large choices, the one that publishes first.
+const CONSENT_CARDS: [string, string, string][] = [
+  ['verbal_on_visit', 'Agreed on a visit', 'The clinic said yes when we visited'],
+  ['written', 'Agreed in writing', 'On WhatsApp, a letter or a form'],
+  ['none', 'Not asked yet', 'Saves as a draft; it can’t be published'],
+];
+const QUALS = ['MBBS', 'MD', 'MS', 'DNB', 'DM', 'MCh'];
+// The five things a person fills in to publish, in the order of the form; "where it came from" and "checked today" are set for them.
+const CORE: ReadyItem['key'][] = ['name', 'specialty', 'clinic', 'days', 'consent'];
 
 const num = (v: string) => (v.replace(/\D/g, '') ? Number(v.replace(/\D/g, '')) : null);
 
@@ -31,10 +40,14 @@ interface Props {
   keepAs?: string;
   /** A site specialty (e.g. "psychiatry", from the Overview) to choose once the list has loaded, if none is chosen yet. */
   suggestSpecialty?: string | null;
+  /** In the Add a doctor pop-up on a computer: the doctor and the clinic side by side, and the checklist in the footer. */
+  wide?: boolean;
+  /** Filled from a photo or text by the AI: fields it read (and was sure of) carry a small "Read" tag. */
+  readFrom?: 'photo' | 'text' | null;
   onSubmit: (body: DoctorWrite, publish: boolean) => void;
 }
 
-export default function DoctorForm({ initial, unsure = [], saving, mode, published = false, canPublish = false, checkedRecently = false, keepAs, suggestSpecialty, onSubmit }: Props) {
+export default function DoctorForm({ initial, unsure = [], saving, mode, published = false, canPublish = false, checkedRecently = false, keepAs, suggestSpecialty, wide = false, readFrom = null, onSubmit }: Props) {
   const [d, setD] = useState<DoctorWrite>(initial);
   const [specialties, setSpecialties] = useState<Specialty[]>([]);
   const [clinics, setClinics] = useState<Clinic[]>([]);
@@ -44,6 +57,7 @@ export default function DoctorForm({ initial, unsure = [], saving, mode, publish
   const [moreChamber, setMoreChamber] = useState<number | null>(null);
   const [otherHours, setOtherHours] = useState<Record<number, boolean>>({});
   const [otherFee, setOtherFee] = useState<Record<number, boolean>>({});
+  const [clinicQuery, setClinicQuery] = useState<Record<number, string>>({});
   const phone = usePhone();
   const compact = phone && mode === 'edit';
   const [open, setOpen] = useState<Record<string, boolean>>({});
@@ -85,6 +99,12 @@ export default function DoctorForm({ initial, unsure = [], saving, mode, publish
   const setNewClinic = (i: number, c: Partial<ClinicWrite>) =>
     setD((x) => ({ ...x, chambers: x.chambers.map((ch, j) => (j === i ? { ...ch, newClinic: { ...(ch.newClinic ?? emptyClinic()), ...c } } : ch)) }));
   const cls = (field: string, base = '') => `${base} ${unsure.includes(field) ? 'ud-unsure' : ''}`.trim() || undefined;
+  // A small green "Read" beside a label the AI filled and was sure of; an unsure one is outlined instead.
+  const readTag = (field: string, has: boolean) => (readFrom && has && !unsure.includes(field) ? <span className="df-read">Read</span> : null);
+  const addQual = (q: string) => {
+    const now = (d.qualifications ?? '').split(',').map((x) => x.trim()).filter(Boolean);
+    if (!now.some((x) => x.toUpperCase().startsWith(q.toUpperCase()))) set('qualifications', [...now, q].join(', '));
+  };
 
   const setDays = (i: number, names: string[]) => {
     const ch = d.chambers[i];
@@ -139,7 +159,7 @@ export default function DoctorForm({ initial, unsure = [], saving, mode, publish
     source: [SOURCES.find(([v]) => v === d.source)?.[1], CONSENT.find(([v]) => v === d.consentStatus)?.[1]].filter(Boolean).join(' · '),
   };
 
-  const Section = ({ id, n, title, children }: { id: 'doctor' | 'clinic' | 'source'; n: number; title: string; children: React.ReactNode }) => {
+  const Section = ({ id, n, title, hint, children }: { id: 'doctor' | 'clinic' | 'source'; n: number; title: string; hint?: string; children: React.ReactNode }) => {
     const isOpen = !compact || open[id];
     return (
       <section ref={refs[id]} className="df-card" aria-label={title}>
@@ -150,30 +170,56 @@ export default function DoctorForm({ initial, unsure = [], saving, mode, publish
             {isOpen ? <ChevronUp size={18} /> : <ChevronDown size={18} />}
           </button>
         ) : (
-          <h2 className="df-h"><span className={`df-n ${sectionOk[id] ? 'ok' : ''}`}>{sectionOk[id] ? <Check size={13} /> : n}</span>{title}</h2>
+          <h2 className="df-h"><span className={`df-n ${sectionOk[id] ? 'ok' : ''}`}>{sectionOk[id] ? <Check size={13} /> : n}</span>{title}{hint && <span className="df-hint">{hint}</span>}</h2>
         )}
         {isOpen && <div className="df-body">{children}</div>}
       </section>
     );
   };
 
+  // Consent sits under the doctor in the wide pop-up (so the two columns end together), and last everywhere else.
+  const consentSection = Section({ id: 'source', n: 3, title: 'Clinic’s consent to list', hint: 'Needed to publish', children: (
+        <>
+          <div className="df-consent" role="group" aria-label="Clinic's consent to list">
+            {CONSENT_CARDS.map(([v, l, why]) => (
+              // "Not asked" is where every new doctor starts, so it is not shown as chosen: the footer says consent is still missing.
+              <button key={v} type="button" className={d.consentStatus === v && v !== 'none' ? 'on' : ''} aria-pressed={d.consentStatus === v && v !== 'none'} aria-label={l} onClick={() => set('consentStatus', v)}>
+                <b>{l}</b><span>{why}</span>
+              </button>
+            ))}
+          </div>
+          <div className="df-inline">
+            <label className="df-from">Details came from
+              <select aria-label="Where the details came from" value={d.source} onChange={(e) => set('source', e.target.value)}>
+                {SOURCES.map(([v, l]) => <option key={v} value={v}>{l}</option>)}
+              </select>
+            </label>
+            <button type="button" className="df-tick" role="checkbox" aria-checked={d.verified} onClick={() => set('verified', !d.verified)}>
+              <span className={d.verified ? 'on' : ''}>{d.verified && <Check size={15} />}</span> I checked these details today
+            </button>
+          </div>
+        </>
+      ) });
+
   // Enter in a text box does nothing: only the buttons save, so a stray Enter can never publish.
   return (
     <form className="df" onSubmit={(e) => e.preventDefault()} aria-label="Doctor's profile">
-      <div className="df-ready" aria-label="Before publishing">
+      {mode === 'edit' && <div className="df-ready" aria-label="Before publishing">
         <div className="df-bars">{items.map((i) => <span key={i.key} className={i.ok ? 'ok' : ''} />)}</div>
         <span className="ud-muted">
           {ready ? 'Everything needed to publish is in.' : `${done} of ${items.length} done to publish · missing: `}
           {missing.map((m, k) => <React.Fragment key={m.key}>{k > 0 && ', '}<button type="button" className="df-link" onClick={() => jumpTo(m)}>{m.label}</button></React.Fragment>)}
         </span>
         {keepAs && <span className="df-kept">Kept on this device</span>}
-      </div>
+      </div>}
 
       {/* Rendered as a function, not as <Section>: a component defined in the render would remount (and lose focus) on every key. */}
-      {Section({ id: 'doctor', n: 1, title: 'Doctor', children: (
+      <div className={wide ? 'df-cols' : 'df-flow'}>
+      <div className="df-flow">
+      {Section({ id: 'doctor', n: 1, title: 'Doctor', hint: 'Name and specialty are needed', children: (
         <>
-          <label className="hw-field">Name<input type="text" className={cls('doctorName')} value={d.fullName} onChange={(e) => set('fullName', e.target.value)} placeholder="Dr. S. Rahman" autoComplete="off" /></label>
-          <div className="hw-field">Specialty
+          <label className="hw-field"><span>Name {readTag('doctorName', !!d.fullName)}</span><input type="text" className={cls('doctorName')} value={d.fullName} onChange={(e) => set('fullName', e.target.value)} placeholder="Dr. S. Rahman" autoComplete="off" /></label>
+          <div className="hw-field"><span>Specialty {readTag('specialty', !!d.specialityId)}</span>
             <div className={cls('specialty', 'df-chips')} role="group" aria-label="Specialty">
               {quick.map((q) => <button key={q.id} type="button" className={`df-chip ${d.specialityId === q.id ? 'on' : ''}`} aria-pressed={d.specialityId === q.id} onClick={() => set('specialityId', q.id)}>{q.label}</button>)}
               {chosen && !chosenIsQuick && <button type="button" className="df-chip on" aria-pressed="true" onClick={() => setAllSpecialties(true)}>{chosen.patientFacingName ?? chosen.name}</button>}
@@ -186,11 +232,17 @@ export default function DoctorForm({ initial, unsure = [], saving, mode, publish
               </select>
             )}
           </div>
-          <label className="hw-field">Qualifications<input type="text" className={cls('qualifications')} value={d.qualifications ?? ''} onChange={(e) => set('qualifications', e.target.value)} placeholder="MBBS, MS" autoComplete="off" /></label>
+          <div className="hw-field">
+            <label className="df-lab" htmlFor="df-quals">Qualifications <span className="df-opt">optional</span> {readTag('qualifications', !!d.qualifications)}</label>
+            <input id="df-quals" type="text" className={cls('qualifications')} value={d.qualifications ?? ''} onChange={(e) => set('qualifications', e.target.value)} placeholder="MBBS, MS" autoComplete="off" />
+            <div className="df-chips">{QUALS.map((q) => <button key={q} type="button" className="df-chip sm" onClick={() => addQual(q)}>+ {q}</button>)}</div>
+          </div>
         </>
       ) })}
+      {wide && consentSection}
+      </div>
 
-      {Section({ id: 'clinic', n: 2, title: 'Clinic and OPD', children: (
+      {Section({ id: 'clinic', n: 2, title: 'Clinic and OPD', hint: 'Where and when they sit', children: (
         <>
           {d.chambers.map((ch, i) => {
             const hk = hoursKey(ch);
@@ -200,18 +252,21 @@ export default function DoctorForm({ initial, unsure = [], saving, mode, publish
             return (
               <div key={i} className={d.chambers.length > 1 ? 'df-chamber' : 'df-stack'}>
                 {d.chambers.length > 1 && <b>Clinic {i + 1}</b>}
-                <div className="hw-field">Clinic
+                <div className="hw-field"><span>Clinic {readTag('clinicName', !!(ch.clinicId || ch.newClinic?.name))}</span>
+                  {clinics.length > nearby.length && (
+                    <span className="df-search"><Search size={17} aria-hidden="true" />
+                      <input type="search" aria-label="Find a listed clinic" value={clinicQuery[i] ?? ''} onChange={(e) => setClinicQuery((q) => ({ ...q, [i]: e.target.value }))}
+                        placeholder={`Search clinics${town ? ` in ${town.replace(/^./, (c) => c.toUpperCase())}` : ''}`} autoComplete="off" />
+                    </span>
+                  )}
                   <div className="df-chips" role="group" aria-label="Clinic">
+                    {(clinicQuery[i] ?? '').trim().length > 0 && clinics.filter((c) => `${c.name} ${c.city}`.toLowerCase().includes((clinicQuery[i] ?? '').trim().toLowerCase()) && !nearby.includes(c)).slice(0, 5).map((c) => (
+                      <button key={c.clinicId} type="button" className={`df-chip ${ch.clinicId === c.clinicId ? 'on' : ''}`} aria-pressed={ch.clinicId === c.clinicId} onClick={() => { setChamber(i, { clinicId: c.clinicId, newClinic: null }); setClinicQuery((q) => ({ ...q, [i]: '' })); }}>{c.name}<span className="df-chip-sub">{c.city}</span></button>
+                    ))}
                     {nearby.map((c) => <button key={c.clinicId} type="button" className={`df-chip ${ch.clinicId === c.clinicId ? 'on' : ''}`} aria-pressed={ch.clinicId === c.clinicId} onClick={() => setChamber(i, { clinicId: c.clinicId, newClinic: null })}>{c.name}</button>)}
                     {listed && !nearby.includes(listed) && <button type="button" className="df-chip on" aria-pressed="true">{listed.name}</button>}
-                    <button type="button" className={`df-chip ${!ch.clinicId ? 'on' : ''}`} aria-pressed={!ch.clinicId} onClick={() => setChamber(i, { clinicId: null, newClinic: ch.newClinic ?? emptyClinic(readTown()) })}><Plus size={14} /> New clinic</button>
+                    <button type="button" className={`df-chip ${!ch.clinicId ? 'on' : ''}`} aria-pressed={!ch.clinicId} onClick={() => setChamber(i, { clinicId: null, newClinic: ch.newClinic ?? emptyClinic(readTown()) })}>{ch.clinicId && <Plus size={14} />} New clinic</button>
                   </div>
-                  {clinics.length > nearby.length && (
-                    <select aria-label="Find a listed clinic" value={ch.clinicId ?? ''} onChange={(e) => setChamber(i, { clinicId: e.target.value || null, newClinic: e.target.value ? null : emptyClinic(readTown()) })}>
-                      <option value="">Or choose any listed clinic…</option>
-                      {clinics.map((c) => <option key={c.clinicId} value={c.clinicId}>{c.name}, {c.city}</option>)}
-                    </select>
-                  )}
                 </div>
 
                 {!ch.clinicId && ch.newClinic && (
@@ -226,7 +281,7 @@ export default function DoctorForm({ initial, unsure = [], saving, mode, publish
                   </div>
                 )}
 
-                <div className="hw-field">OPD days
+                <div className="hw-field"><span>OPD days {readTag('days', ch.days.length > 0)}</span>
                   <div className={cls('days', 'df-days')} role="group" aria-label="OPD days">
                     {DAYS.map((n) => { const on = ch.days.some((x) => x.day === n); return <button key={n} type="button" className={`df-day ${on ? 'on' : ''}`} aria-pressed={on} onClick={() => toggleDay(i, n)}>{n}</button>; })}
                   </div>
@@ -250,7 +305,7 @@ export default function DoctorForm({ initial, unsure = [], saving, mode, publish
                   )}
                 </div>
 
-                <div className="hw-field">Fee (may change)
+                <div className="hw-field"><span>Fee <span className="df-opt">optional, may change</span></span>
                   <div className={cls('fee', 'df-chips')} role="group" aria-label="Fee">
                     {FEES.map((f) => { const on = ch.fee === f && !otherFee[i]; return <button key={f} type="button" className={`df-chip ${on ? 'on' : ''}`} aria-pressed={on} onClick={() => { setOtherFee((o) => ({ ...o, [i]: false })); setChamber(i, { fee: on ? null : f }); }}>₹{f}</button>; })}
                     <button type="button" className={`df-chip ${feeOther ? 'on' : ''}`} aria-pressed={feeOther} onClick={() => setOtherFee((o) => ({ ...o, [i]: true }))}>Other</button>
@@ -291,28 +346,13 @@ export default function DoctorForm({ initial, unsure = [], saving, mode, publish
           </button>
         </>
       ) })}
+      </div>
 
-      {Section({ id: 'source', n: 3, title: 'Source and consent', children: (
-        <>
-          <div className="hw-field">Where the details came from
-            <div className="df-chips" role="group" aria-label="Where the details came from">
-              {SOURCES.map(([v, l]) => <button key={v} type="button" className={`df-chip ${d.source === v ? 'on' : ''}`} aria-pressed={d.source === v} onClick={() => set('source', v)}>{l}</button>)}
-            </div>
-          </div>
-          <div className="hw-field">Clinic's consent to list
-            <div className="df-seg" role="group" aria-label="Clinic's consent to list">
-              {CONSENT.map(([v, l]) => <button key={v} type="button" className={d.consentStatus === v ? 'on' : ''} aria-pressed={d.consentStatus === v} onClick={() => set('consentStatus', v)}>{l}</button>)}
-            </div>
-          </div>
-          <button type="button" className="df-tick" role="checkbox" aria-checked={d.verified} onClick={() => set('verified', !d.verified)}>
-            <span className={d.verified ? 'on' : ''}>{d.verified && <Check size={15} />}</span> I checked these details today
-          </button>
-        </>
-      ) })}
+      {!wide && consentSection}
 
       <section className="df-card">
         <button type="button" className="df-more big" aria-expanded={more} onClick={() => setMore((v) => !v)}>
-          More details <span className="ud-muted">optional</span>{more ? <ChevronUp size={18} /> : <ChevronDown size={18} />}
+          More details <span className="ud-muted">optional · registration, experience, languages, what they treat, a note</span>{more ? <ChevronUp size={18} /> : <ChevronDown size={18} />}
         </button>
         {more && (
           <div className="df-body">
@@ -334,6 +374,16 @@ export default function DoctorForm({ initial, unsure = [], saving, mode, publish
       {problem && <p role="alert" className="hw-err">{problem}</p>}
 
       <div className="df-bar">
+        {mode === 'add' && (
+          <div className="df-checks" aria-label="Before publishing">
+            {items.filter((i) => CORE.includes(i.key) || !i.ok).map((i, k) => (
+              <button key={i.key} type="button" className={`df-check ${i.ok ? 'ok' : ''}`} onClick={() => jumpTo(i)} aria-label={`${i.key === 'days' ? 'Days and hours' : i.label}: ${i.ok ? 'done' : 'missing'}`}>
+                <span>{i.ok ? <Check size={12} /> : k + 1}</span>{i.key === 'days' ? 'Days and hours' : i.label}
+              </button>
+            ))}
+            {keepAs && <span className="df-kept">Kept on this device</span>}
+          </div>
+        )}
         {willPublish ? (
           <>
             <button type="button" className="df-btn" disabled={saving} onClick={() => submit(false)}>{mode === 'add' ? 'Save draft' : 'Save'}</button>

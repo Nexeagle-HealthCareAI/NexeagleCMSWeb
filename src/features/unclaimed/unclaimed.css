@@ -298,3 +298,98 @@ a.ddx-eyebrow:hover { text-decoration: underline; }
   .ud-list tbody td:nth-child(5) { grid-column: 2; font-size: 13px; text-align: right; }
   .ud-list { margin-bottom: 76px; }
 }
+
+/* Add a doctor, redesigned 3 Dec: opens on the form, the doctor and the clinic side by side in a wide pop-up, consent as three large
+   choices, and a footer that counts the five things publishing needs. The same look carries to the doctor's page form. */
+.adm.adm-wide { width: min(1120px, 100%); max-height: min(94vh, 1040px); background: #F9FAFB; }
+.adm-head { gap: 12px; padding: 16px 20px 16px 24px; }
+.adm-badge { width: 40px; height: 40px; border-radius: 12px; background: #EEF2FF; color: #4F46E5; display: grid; place-items: center; flex: none; }
+.adm-title h2 { font-size: 20px; font-weight: 800; letter-spacing: -.01em; }
+.adm-link { display: inline-flex; align-items: center; gap: 6px; border: 0; background: none; color: #4F46E5; font: inherit; font-size: 13.5px; font-weight: 600; cursor: pointer; padding: 8px 6px; border-radius: 8px; white-space: nowrap; }
+.adm-link:hover { background: #EEF2FF; }
+.ad-phone-only { display: none; }
+.adm-body { padding: 20px 24px 0; gap: 16px; }
+.adm-fill { display: grid; grid-template-columns: auto minmax(0, 1fr) auto; align-items: center; gap: 12px 16px; border: 1.5px dashed #A5B4FC; background: linear-gradient(180deg, #F8F9FF, #F2F4FF); border-radius: 16px; padding: 16px 18px; }
+.adm-fill-ico { color: #4F46E5; }
+.adm-fill-text { display: flex; flex-direction: column; gap: 2px; min-width: 0; }
+.adm-fill-text b { font-size: 15px; color: #101828; }
+.adm-fill-btns { display: flex; gap: 8px; flex-wrap: wrap; }
+.adm-fbtn { height: 44px; border-radius: 12px; background: #fff; border: 1px solid #C7D2FE; color: #3730A3; font: inherit; font-weight: 700; font-size: 14px; padding: 0 16px; display: inline-flex; align-items: center; gap: 8px; cursor: pointer; box-shadow: 0 1px 2px rgba(16, 24, 40, .05); }
+.adm-fbtn:hover:not(:disabled), .adm-fbtn.on { background: #EEF2FF; border-color: #818CF8; }
+.adm-fbtn:disabled { opacity: .6; cursor: default; }
+.adm-fill .adm-paste { grid-column: 1 / -1; border: 0; padding: 0; background: none; flex-direction: row; align-items: flex-end; }
+.adm-fill .adm-paste textarea { flex: 1; min-height: 76px; border-radius: 12px; }
+.adm-fill .adm-hint { grid-column: 2 / -1; font-size: 12.5px; text-align: left; margin-top: -4px; }
+.adm-read-from { background: #ECFDF3; border: 1px solid #ABEFC6; border-radius: 16px; padding: 12px 16px; gap: 14px; }
+.adm-read-from img { width: 72px; height: 52px; }
+.adm-read-text { display: flex; flex-direction: column; gap: 2px; flex: 1; min-width: 0; }
+.adm-read-text b { color: #067647; font-size: 15px; }
+
+.df-cols { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 16px; align-items: start; }
+.df-flow { display: flex; flex-direction: column; gap: 14px; }
+.df-card { border-color: #E4E7EC; border-radius: 16px; padding: 20px 22px; gap: 18px; }
+.df-h { font-size: 17px; gap: 10px; letter-spacing: -.01em; }
+.df-n { width: 26px; height: 26px; border-radius: 8px; font-size: 13px; }
+.df-n.ok { background: #4F46E5; color: #fff; }
+.df-hint { margin-left: auto; font-size: 12.5px; font-weight: 500; color: #667085; letter-spacing: 0; }
+.df .hw-field { font-size: 13px; font-weight: 600; color: #344054; gap: 7px; }
+.df-lab { font-size: 13px; font-weight: 600; color: #344054; }
+.df-opt { font-weight: 500; color: #98A2B3; }
+.df-opt::before { content: '· '; }
+.df-read { font-size: 11px; font-weight: 700; border-radius: 999px; padding: 2px 8px; background: #ECFDF3; color: #067647; margin-left: 4px; vertical-align: 1px; }
+.df input[type=text], .df input[type=tel], .df input[type=time], .df input[type=search], .df select { min-height: 46px; border: 1px solid #D0D5DD; border-radius: 12px; padding: 0 14px; font-size: 15px; background: #fff; color: #101828; box-sizing: border-box; width: 100%; }
+.df input:focus, .df select:focus { outline: none; border-color: #4F46E5; box-shadow: 0 0 0 4px #EEF2FF; }
+.df .ud-unsure { border-color: #F79009 !important; box-shadow: 0 0 0 4px #FFFAEB; }
+.df-search { position: relative; display: block; }
+.df-search svg { position: absolute; left: 13px; top: 50%; transform: translateY(-50%); color: #98A2B3; pointer-events: none; }
+.df .df-search input { padding-left: 40px; }
+.df-chip { min-height: 38px; font-size: 14px; }
+.df-chip.on::before { content: '✓'; font-size: 12px; margin-right: 2px; }
+.df-chip-sub { font-weight: 500; opacity: .75; margin-left: 4px; font-size: 12.5px; }
+.df-day { height: 42px; border-radius: 12px; font-size: 13.5px; }
+.df-new { border-left: 3px solid #C7D2FE; padding-left: 14px; }
+.df-consent { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 10px; }
+.df-consent button { display: flex; flex-direction: column; align-items: flex-start; gap: 3px; text-align: left; padding: 14px 16px; border-radius: 14px; border: 1.5px solid #D0D5DD; background: #fff; color: #101828; font: inherit; cursor: pointer; min-height: 72px; }
+.df-consent button b { font-size: 14.5px; }
+.df-consent button span { font-size: 12.5px; color: #667085; line-height: 1.35; font-weight: 500; }
+.df-consent button.on { border-color: #4F46E5; background: #F5F7FF; box-shadow: 0 0 0 3px #EEF2FF; }
+.df-consent button:hover:not(.on) { border-color: #A5B4FC; }
+.df-inline { display: flex; flex-wrap: wrap; align-items: center; gap: 10px 24px; }
+.df-from { display: inline-flex; align-items: center; gap: 10px; font-size: 13.5px; color: #475467; font-weight: 500; }
+.df .df-from select { width: auto; min-height: 38px; border-radius: 10px; font-size: 14px; }
+.df-checks { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 16px; flex: 1; min-width: 0; }
+.df-check { display: inline-flex; align-items: center; gap: 6px; border: 0; background: none; padding: 2px 0; font: inherit; font-size: 13px; font-weight: 600; color: #98A2B3; cursor: pointer; white-space: nowrap; }
+.df-check > span { width: 22px; height: 22px; border-radius: 999px; border: 1.5px solid #D0D5DD; display: grid; place-items: center; font-size: 11px; color: #98A2B3; flex: none; }
+.df-check.ok { color: #344054; }
+.df-check.ok > span { background: #4F46E5; border-color: #4F46E5; color: #fff; }
+.df-checks .df-kept { align-self: center; }
+.adm .df-bar { align-items: center; flex-wrap: wrap; gap: 10px 14px; }
+.adm-wide .df-bar { margin: 0 -24px; padding: 14px 24px; }
+.adm-wide .df-bar .df-btn { flex: none; padding: 0 22px; }
+
+@media (max-width: 768px) {
+  .ad-phone-only { display: inline; }
+  .adm-body { padding: 14px 14px 0; gap: 12px; }
+  .adm-fill { grid-template-columns: auto minmax(0, 1fr); padding: 14px; }
+  .adm-fill-text .ud-muted { display: none; }
+  .adm-fill-btns { grid-column: 1 / -1; display: grid; grid-template-columns: 1fr 1fr; }
+  .adm-fbtn { justify-content: center; }
+  .adm-fill .adm-paste { flex-direction: column; align-items: stretch; }
+  .df-card { padding: 16px; gap: 16px; }
+  .df-hint { display: none; }
+  .df-consent { grid-template-columns: 1fr; }
+  .df-consent button { min-height: 0; padding: 12px 14px; }
+  /* On a phone the checklist is a row of five dots above the buttons. */
+  .df-checks { flex-basis: 100%; gap: 6px; flex-wrap: nowrap; }
+  .df-check { font-size: 0; gap: 0; flex: 1; height: 6px; padding: 0; }
+  .df-check > span { width: 100%; height: 6px; border-radius: 9px; border: 0; background: #E4E7EC; font-size: 0; }
+  .df-check.ok > span { background: #4F46E5; }
+  .df-checks .df-kept { display: none; }
+  .df input[type=search] { font-size: 16px; }
+}
+@media (max-width: 768px) { .df-check > span svg { display: none; } }
+@media (max-width: 768px) {
+  .adm.adm-wide { max-height: none; height: 100dvh; }
+  .adm-wide .df-bar { margin: 0 -14px; padding: 10px 14px calc(10px + env(safe-area-inset-bottom)); }
+  .adm-wide .df-bar .df-btn.primary, .adm-wide .df-bar .df-btn.waiting { flex: 1; }
+}

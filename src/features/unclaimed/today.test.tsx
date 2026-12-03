@@ -118,12 +118,13 @@ describe('Add a doctor', () => {
       ? ok([{ doctorId: 'd1', name: 'Dr. S. Rahman', status: 'published', clinicName: 'City Care', city: 'Purnea', reason: 'name' }])
       : url === '/unclaimed/specialties' ? ok([]) : ok(null)));
     at(<AddDoctorPage />);
+    await user.click(screen.getByRole('button', { name: /Paste text/ }));
     await user.type(screen.getByLabelText('Text to read'), 'Dr. S. Rahman, Seemanchal Nursing Home, Purnea');
     await user.click(screen.getByRole('button', { name: /Read the text/ }));
     const dup = await screen.findByRole('alert');
     expect(post.mock.calls[0][2].headers['Content-Type']).toBe('multipart/form-data');
     expect((post.mock.calls[0][1] as FormData).get('text')).toBe('Dr. S. Rahman, Seemanchal Nursing Home, Purnea');
-    expect(dup).toHaveTextContent(/already listed at City Care, Purnea/);
+    expect(dup).toHaveTextContent(/Already listed\? Dr. S. Rahman is on Doctor Dekho at City Care, Purnea/);
     expect(get).toHaveBeenCalledWith('/unclaimed/doctors/duplicates', { params: { name: 'Dr. S. Rahman', registrationNumber: undefined, city: 'Purnea', except: undefined } });
     expect(within(dup).getByRole('button', { name: /Add this clinic to Dr. S. Rahman’s profile/ })).toBeInTheDocument();
     await user.click(within(dup).getByRole('button', { name: /different doctor/ }));
@@ -141,10 +142,39 @@ describe('Add a doctor', () => {
       ? list.then(() => ok([{ id: 'psy', name: 'Psychiatry', patientFacingName: 'Psychiatrist', category: 'Psychiatrist' }]))
       : Promise.resolve(ok(url === '/unclaimed/doctors/duplicates' ? [] : null))));
     at(<AddDoctorPage />);
+    await user.click(screen.getByRole('button', { name: /Paste text/ }));
     await user.type(screen.getByLabelText('Text to read'), 'Dr. S. Rahman, MD (Psychiatry)');
     await user.click(screen.getByRole('button', { name: /Read the text/ }));
     giveList(null);
     expect(await screen.findByRole('button', { name: 'Psych', pressed: true })).toBeInTheDocument();
+  });
+
+  it('opens straight on the form, with the AI bar on top and Excel behind a link', async () => {
+    const user = userEvent.setup();
+    at(<AddDoctorPage />);
+    expect(screen.getByRole('textbox', { name: 'Name' })).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: /Photo of the board/ })).toBeInTheDocument();
+    expect(screen.queryByLabelText('Text to read')).toBeNull();
+    expect(screen.getByRole('button', { name: 'Agreed on a visit' })).toBeInTheDocument();
+    await user.click(screen.getByRole('button', { name: /Many doctors\? Upload an Excel sheet/ }));
+    expect(screen.getByRole('button', { name: /Download the template/ })).toBeInTheDocument();
+    expect(screen.queryByRole('textbox', { name: 'Name' })).toBeNull();
+    await user.click(screen.getByRole('button', { name: 'Back to the form' }));
+    expect(screen.getByRole('textbox', { name: 'Name' })).toBeInTheDocument();
+  });
+
+  it('saves text that was read with "website" as where the details came from', async () => {
+    const user = userEvent.setup();
+    post.mockImplementation((url: string) => Promise.resolve(url === '/unclaimed/quick-read'
+      ? ok({ doctorName: 'Dr. S. Rahman', specialty: 'Urology', clinicName: 'Seemanchal Nursing Home', city: 'Purnea', days: [{ day: 'Mon', from: '17:00', to: '20:00' }], unsure: [] })
+      : url === '/unclaimed/doctors' ? ok({ doctorId: 'new1', status: 'draft' }) : ok(null)));
+    get.mockImplementation((url: string) => Promise.resolve(url === '/unclaimed/doctors/duplicates' ? ok([]) : url === '/unclaimed/specialties' ? ok([]) : ok(null)));
+    at(<AddDoctorPage />);
+    await user.click(screen.getByRole('button', { name: /Paste text/ }));
+    await user.type(screen.getByLabelText('Text to read'), 'Dr. S. Rahman, Seemanchal Nursing Home, Purnea');
+    await user.click(screen.getByRole('button', { name: /Read the text/ }));
+    expect(await screen.findByText('Read from the text')).toBeInTheDocument();
+    expect(screen.getByRole('combobox', { name: 'Where the details came from' })).toHaveValue('clinic_website');
   });
 
   it('checks an Excel sheet row by row before adding', async () => {

@@ -1,17 +1,19 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
 import { useNavigate, useSearchParams } from 'react-router-dom';
-import { ArrowLeft, Camera, Download, FileSpreadsheet, PencilLine, Sparkles, UserPlus, X } from 'lucide-react';
+import { ArrowLeft, Camera, Download, FileSpreadsheet, FileText, Sparkles, UserPlus, X } from 'lucide-react';
 import { toast } from 'sonner';
 import { useAuthStore } from '../../store/useAuthStore';
 import DoctorForm from './DoctorForm';
+import { usePhone } from './usePhone';
 import { draftFor, draftFrom, readTown, toWrite } from './drafts';
 import { PERM, errorMessage, unclaimedService, type DoctorWrite, type DuplicateMatch, type ImportResult, type QuickRead, type Specialty } from './unclaimedService';
 import '../healthWiki/healthWiki.css';
 import './unclaimed.css';
 
-// Add a doctor, a pop-up over the Doctors list (full screen on a phone): one place for everything. Drop or paste a signboard photo, paste text from a website, or drop the field team's Excel
-// sheet. A photo or text is read by AI into the form (only the unsure fields are outlined); a sheet is checked row by row. Before a
+// Add a doctor, a pop-up over the Doctors list (full screen on a phone). It opens on the form: fill it by hand, or let the AI fill it
+// from a photo of the clinic's board or pasted text (fields it read carry a "Read" tag, unsure ones are outlined). Many doctors at
+// once go in as an Excel sheet, checked row by row, from the link in the header. Before a
 // new doctor is saved, we look for the same doctor already listed: the same registration number anywhere, or a similar name in the
 // same town. Then the new clinic can be added to the existing profile instead, so a doctor never has two pages.
 
@@ -37,7 +39,11 @@ export default function AddDoctorPage() {
   const [photo, setPhoto] = useState<File | null>(null);
   const [busy, setBusy] = useState<string | null>(null);
   const [read, setRead] = useState<QuickRead | null>(null);
-  const [draft, setDraft] = useState<DoctorWrite | null>(null);
+  const [draft, setDraft] = useState<DoctorWrite>(() => draftFor(forSpecialty, forTown || readTown() || null, []));
+  const [pasting, setPasting] = useState(false);
+  const [readFrom, setReadFrom] = useState<'photo' | 'text' | null>(null);
+  const [sheetMode, setSheetMode] = useState(false);
+  const phone = usePhone();
   const [dups, setDups] = useState<DuplicateMatch[]>([]);
   const [different, setDifferent] = useState(false);
   const [sheet, setSheet] = useState<{ file: File; results: ImportResult[]; ready: number; created?: number } | null>(null);
@@ -58,7 +64,7 @@ export default function AddDoctorPage() {
     return () => { window.removeEventListener('keydown', onKey); behind.forEach((el, i) => { el.style.overflow = was[i]; }); };
   }, [close]);
   // Each step starts at its top.
-  const stage = draft ? 'draft' : sheet ? 'sheet' : 'start';
+  const stage = sheetMode ? 'sheet' : 'form';
   useEffect(() => { body.current?.scrollTo?.({ top: 0 }); }, [stage]);
   const canPublish = (useAuthStore((s) => s.permissions) || []).includes(PERM.publish);
   const [kept, setKept] = useState<DoctorWrite | null>(() => readKept());
@@ -84,8 +90,12 @@ export default function AddDoctorPage() {
     try {
       const r = await unclaimedService.quickRead(p, t);
       if (!r) throw new Error();
-      const d = draftFrom(r, specialties.length ? specialties : await loadSpecialties());
+      // Where the details came from follows how they came in: a photo of the board, or text from a website or message.
+      const d = { ...draftFrom(r, specialties.length ? specialties : await loadSpecialties()), source: p ? 'signboard' : 'clinic_website' };
       setRead(r);
+      setReadFrom(p ? 'photo' : 'text');
+      setPasting(false);
+      setSheetMode(false);
       startDraft(d);
       setDifferent(false);
       await lookForDuplicates(d);
@@ -95,7 +105,7 @@ export default function AddDoctorPage() {
 
   const checkSheet = async (file: File, commit: boolean) => {
     setBusy(commit ? 'Adding…' : 'Checking the rows…');
-    setDraft(null);
+    setSheetMode(true);
     try {
       const r = await unclaimedService.importFile(file, commit);
       setSheet({ file, results: r.results, ready: r.ready, created: commit ? r.created ?? 0 : undefined });
@@ -146,7 +156,6 @@ export default function AddDoctorPage() {
 
   // The same doctor at a new clinic: add the clinic to the existing profile, so the page, its address and its history stay one.
   const addToExisting = async (m: DuplicateMatch) => {
-    if (!draft) return;
     setBusy('Adding the clinic…');
     try {
       const existing = await unclaimedService.doctor(m.doctorId);
@@ -172,75 +181,84 @@ export default function AddDoctorPage() {
     } catch (e) { toast.error(errorMessage(e)); }
   };
 
-  const startAgain = () => { setDraft(null); setRead(null); setSheet(null); setDups([]); setDifferent(false); setPhoto(null); setKept(readKept()); };
-  const byHand = () => { setRead(null); setSheet(null); setDups([]); setPhoto(null); startDraft(draftFor(forSpecialty, forTown || readTown() || null, specialties)); };
-  const step = draft ? (read ? 'Check what was read, then save' : 'Fill in what you know; taps do most of it') : sheet ? 'Rows in the sheet' : 'A photo, some text or an Excel sheet. You only fill in what couldn’t be read.';
+  const backToForm = () => { setSheetMode(false); setSheet(null); };
+  const readAnother = () => { setRead(null); setReadFrom(null); setPhoto(null); setPasting(true); };
+  const step = sheetMode ? 'Many doctors at once, checked row by row' : read ? 'Check what was read, choose the clinic’s consent, then save' : 'About a minute. Five things are needed to publish; the rest can wait.';
 
   return createPortal(
     <div className="adm-back" onMouseDown={(e) => { if (e.target === e.currentTarget) close(); }}>
-      <div className="adm" role="dialog" aria-modal="true" aria-labelledby="adm-title"
+      <div className={`adm ${sheetMode ? '' : 'adm-wide'}`} role="dialog" aria-modal="true" aria-labelledby="adm-title"
         onDragOver={(e) => { e.preventDefault(); setOver(true); }} onDragLeave={(e) => { if (e.currentTarget === e.target) setOver(false); }}
         onDrop={(e) => { e.preventDefault(); setOver(false); take(e.dataTransfer.files); }}>
         <header className="adm-head">
-          {(draft || sheet) && <button type="button" className="adm-icon" aria-label="Back to the start" onClick={startAgain}><ArrowLeft size={20} /></button>}
+          {sheetMode && <button type="button" className="adm-icon" aria-label="Back to the form" onClick={backToForm}><ArrowLeft size={20} /></button>}
+          <span className="adm-badge" aria-hidden="true"><UserPlus size={20} /></span>
           <div className="adm-title">
-            <h2 id="adm-title"><UserPlus size={20} /> Add a doctor</h2>
+            <h2 id="adm-title">Add a doctor</h2>
             <span className="ud-muted">{step}</span>
           </div>
-          {!draft && <button type="button" className="hw-btn hw-sm ad-hide-phone" onClick={template}><Download size={15} /> Excel template</button>}
+          {!sheetMode && (
+            <button type="button" className="adm-link" onClick={() => setSheetMode(true)}>
+              <FileSpreadsheet size={16} /><span className="ad-hide-phone">Many doctors? Upload an Excel sheet</span><span className="ad-phone-only">Excel</span>
+            </button>
+          )}
           <button type="button" className="adm-icon" aria-label="Close" onClick={close}><X size={20} /></button>
         </header>
+        <input ref={camera} type="file" accept="image/*" capture="environment" hidden aria-label="Take a photo" onChange={(e) => take(e.target.files)} />
+        <input ref={picker} type="file" accept=".xlsx,.csv,image/jpeg,image/png,image/webp" hidden aria-label="Photo or sheet" onChange={(e) => take(e.target.files)} />
 
         <div className={`adm-body ${over ? 'over' : ''}`} ref={body}>
-          {(forSpecialty || forTown) && !sheet && (
+          {(forSpecialty || forTown) && !sheetMode && (
             <div className="hw-banner" role="note">Adding a {forSpecialty ?? ''} doctor{forTown ? ` in ${forTown}` : ''}{foundNobody ? ': people looked for one and found nobody.' : '.'}</div>
           )}
-          {kept && !draft && !sheet && (
+          {kept && !sheetMode && (
             <div className="hw-banner adm-kept" role="note">
               <span>You were adding <b>{kept.fullName.trim() || 'a doctor'}</b> and didn’t save. Carry on from where you stopped?</span>
               <span className="hw-actions">
-                <button type="button" className="hw-btn hw-btn-primary hw-sm" onClick={() => { setRead(null); setSheet(null); setDups([]); setDraft(kept); setKept(null); }}>Carry on</button>
+                <button type="button" className="hw-btn hw-btn-primary hw-sm" onClick={() => { setRead(null); setReadFrom(null); setDups([]); setDraft(kept); setKept(null); }}>Carry on</button>
                 <button type="button" className="hw-btn hw-sm" onClick={() => { forgetKept(); setKept(null); }}>Discard</button>
               </span>
             </div>
           )}
 
-          {!draft && !sheet && (
-            <>
-              <div className="adm-choices">
-                <button type="button" className="adm-choice primary" disabled={!!busy} onClick={() => camera.current?.click()}>
-                  <Camera size={26} /><b>Photo of the board</b><span>Opens the camera on a phone. The AI reads it into the form.</span>
-                </button>
-                <button type="button" className="adm-choice" disabled={!!busy} onClick={byHand}>
-                  <PencilLine size={26} /><b>Fill in by hand</b><span>Mostly taps: specialty, clinic, days, hours, fee.</span>
-                </button>
-                <button type="button" className="adm-choice" disabled={!!busy} onClick={() => picker.current?.click()}>
-                  <FileSpreadsheet size={26} /><b>Excel sheet</b><span>Many doctors at once, checked row by row.</span>
-                </button>
+          {!sheetMode && !read && (
+            <div className="adm-fill">
+              <Sparkles size={22} className="adm-fill-ico" aria-hidden="true" />
+              <div className="adm-fill-text"><b>Let the AI fill it</b><span className="ud-muted">From a photo of the clinic’s board, or text from a message or website. You check what it read.</span></div>
+              <div className="adm-fill-btns">
+                <button type="button" className="adm-fbtn" disabled={!!busy} onClick={() => camera.current?.click()}><Camera size={18} /> {phone ? 'Photo' : 'Photo of the board'}</button>
+                <button type="button" className={`adm-fbtn ${pasting ? 'on' : ''}`} aria-expanded={pasting} disabled={!!busy} onClick={() => setPasting((v) => !v)}><FileText size={18} /> Paste text</button>
               </div>
-              <input ref={camera} type="file" accept="image/*" capture="environment" hidden aria-label="Take a photo" onChange={(e) => take(e.target.files)} />
-              <input ref={picker} type="file" accept=".xlsx,.csv,image/jpeg,image/png,image/webp" hidden aria-label="Photo or sheet" onChange={(e) => take(e.target.files)} />
-
-              <div className="adm-paste">
-                <label className="hw-field">Or paste text from a website or a message
-                  <textarea rows={3} value={text} onChange={(e) => setText(e.target.value)} aria-label="Text to read"
+              {pasting && (
+                <div className="adm-paste">
+                  <textarea rows={3} value={text} onChange={(e) => setText(e.target.value)} aria-label="Text to read" autoFocus
                     onKeyDown={(e) => { if (e.key === 'Enter' && (e.ctrlKey || e.metaKey) && text.trim()) void readIt(photo, text); }}
                     placeholder="Dr. S. Rahman, MS, MCh (Urology). Seemanchal Nursing Home, Line Bazar, Purnea. Mon, Wed 5–8 pm." />
-                </label>
-                <button type="button" className="df-btn primary adm-read" disabled={!!busy || !text.trim()} onClick={() => readIt(photo, text)}><Sparkles size={16} /> Read the text</button>
-              </div>
-              <span className="ud-muted ad-hide-phone adm-hint">You can also drop a photo or a sheet anywhere here, or paste a photo with Ctrl V.</span>
-            </>
+                  <button type="button" className="df-btn primary adm-read" disabled={!!busy || !text.trim()} onClick={() => readIt(photo, text)}><Sparkles size={16} /> Read the text</button>
+                </div>
+              )}
+              {!phone && !pasting && <span className="ud-muted adm-hint">Or drop a photo here, or paste one with Ctrl V.</span>}
+            </div>
           )}
           {busy && <div role="status" className="adm-busy"><span className="adm-spin" aria-hidden="true" />{busy}</div>}
 
-          {draft && (
+          {!sheetMode && (
             <>
+              {read && (
+                <div className="adm-read-from">
+                  {preview && <img src={preview} alt="The photo that was read" />}
+                  <div className="adm-read-text">
+                    <b>Read from the {readFrom === 'photo' ? 'photo' : 'text'}</b>
+                    <span className="ud-muted">{read.unsure.length > 0 ? 'Fields marked Read were read. Check the outlined ones, then choose the clinic’s consent.' : 'Fields marked Read were read. Check them, then choose the clinic’s consent.'}</span>
+                  </div>
+                  <button type="button" className="hw-btn hw-sm" onClick={readAnother}>Read another</button>
+                </div>
+              )}
               {dups.length > 0 && !different && (
                 <div className="ad-dup" role="alert" ref={dupBox} style={{ scrollMarginTop: 12 }}>
                   {dups.map((m) => (
                     <div key={m.doctorId} style={{ display: 'flex', flexDirection: 'column', gap: 8 }}>
-                      <span><b>{m.name}</b> is already listed{m.clinicName ? ` at ${m.clinicName}${m.city ? `, ${m.city}` : ''}` : ''} ({m.status}){m.reason === 'registration' ? ', with the same registration number' : ', with a similar name in the same town'}.</span>
+                      <span><b>Already listed?</b> {m.name} is on Doctor Dekho{m.clinicName ? ` at ${m.clinicName}${m.city ? `, ${m.city}` : ''}` : ''} ({m.status}){m.reason === 'registration' ? ', with the same registration number' : ', with a similar name in the same town'}.</span>
                       <div className="hw-actions">
                         <button type="button" className="hw-btn hw-btn-primary" disabled={!!busy} onClick={() => addToExisting(m)}>Add this clinic to {m.name}’s profile</button>
                         <button type="button" className="hw-btn" onClick={() => navigate(`/doctors/unclaimed/${m.doctorId}`)}>Open it</button>
@@ -251,36 +269,44 @@ export default function AddDoctorPage() {
                 </div>
               )}
               {read?.phoneKind === 'mobile' && <div className="hw-banner warn">The number {read.phone} looks like a mobile. Add it only if it is the clinic’s published reception number, never a doctor’s personal one.</div>}
-              {(preview || (read && read.unsure.length > 0)) && (
-                <div className="adm-read-from">
-                  {preview && <img src={preview} alt="The photo that was read" />}
-                  {read && read.unsure.length > 0 && <span className="ud-muted">Outlined fields: the AI was not sure. Check them.</span>}
-                </div>
-              )}
-              <DoctorForm initial={draft} unsure={read?.unsure ?? []} saving={busy === 'Saving…'} mode="add" canPublish={canPublish} keepAs={KEPT} suggestSpecialty={forSpecialty} onSubmit={save} />
+              <DoctorForm initial={draft} unsure={read?.unsure ?? []} saving={busy === 'Saving…'} mode="add" canPublish={canPublish} keepAs={KEPT}
+                suggestSpecialty={forSpecialty} wide={!phone} readFrom={readFrom} onSubmit={save} />
             </>
           )}
 
-          {sheet && (
+          {sheetMode && (
             <section className="df-card" aria-label="Rows in the sheet">
-              <div className="hw-actions" style={{ alignItems: 'center' }}>
-                <b>{sheet.file.name}</b>
-                <span className="ud-muted">{sheet.ready} of {sheet.results.length} rows ready{bad.length ? ` · ${bad.length} to fix in the file` : ''}{sheet.created !== undefined ? ` · ${sheet.created} added` : ''}</span>
-              </div>
-              {bad.length > 0 && (
-                <div className="hw-tbl">
-                  <table>
-                    <thead><tr><th>Row</th><th>What to fix</th></tr></thead>
-                    <tbody>{bad.map((r) => <tr key={r.row} className="hw-static"><td>{r.row}</td><td>{r.problems.join(' ')}</td></tr>)}</tbody>
-                  </table>
-                </div>
+              {!sheet ? (
+                <>
+                  <h2 className="df-h">Add many doctors from an Excel sheet</h2>
+                  <span className="ud-muted">Fill one row per doctor in the template, then upload it. Each row is checked before anything is added, and ready rows go in as drafts.</span>
+                  <div className="hw-actions">
+                    <button type="button" className="hw-btn" onClick={template}><Download size={15} /> Download the template</button>
+                    <button type="button" className="hw-btn hw-btn-primary" disabled={!!busy} onClick={() => picker.current?.click()}><FileSpreadsheet size={15} /> Upload the sheet</button>
+                  </div>
+                </>
+              ) : (
+                <>
+                  <div className="hw-actions" style={{ alignItems: 'center' }}>
+                    <b>{sheet.file.name}</b>
+                    <span className="ud-muted">{sheet.ready} of {sheet.results.length} rows ready{bad.length ? ` · ${bad.length} to fix in the file` : ''}{sheet.created !== undefined ? ` · ${sheet.created} added` : ''}</span>
+                  </div>
+                  {bad.length > 0 && (
+                    <div className="hw-tbl">
+                      <table>
+                        <thead><tr><th>Row</th><th>What to fix</th></tr></thead>
+                        <tbody>{bad.map((r) => <tr key={r.row} className="hw-static"><td>{r.row}</td><td>{r.problems.join(' ')}</td></tr>)}</tbody>
+                      </table>
+                    </div>
+                  )}
+                  <span className="ud-muted">Specialty and town spellings are matched for you, and a doctor already at the same clinic is never added twice.</span>
+                  <div className="df-bar">
+                    {sheet.created === undefined
+                      ? <button type="button" className="df-btn primary" disabled={!!busy || sheet.ready === 0} onClick={() => checkSheet(sheet.file, true)}>Add the {sheet.ready} ready rows as drafts</button>
+                      : <button type="button" className="df-btn primary" onClick={() => navigate('/doctors/unclaimed')}>See them in Doctors</button>}
+                  </div>
+                </>
               )}
-              <span className="ud-muted">Specialty and town spellings are matched for you, and a doctor already at the same clinic is never added twice.</span>
-              <div className="df-bar">
-                {sheet.created === undefined
-                  ? <button type="button" className="df-btn primary" disabled={!!busy || sheet.ready === 0} onClick={() => checkSheet(sheet.file, true)}>Add the {sheet.ready} ready rows as drafts</button>
-                  : <button type="button" className="df-btn primary" onClick={() => navigate('/doctors/unclaimed')}>See them in Doctors</button>}
-              </div>
             </section>
           )}
         </div>
