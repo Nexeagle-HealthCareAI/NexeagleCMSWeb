@@ -120,7 +120,8 @@ export default function DoctorForm({ initial, unsure = [], saving, mode, publish
   const setTime = (i: number, which: 'from' | 'to', value: string) => setChamber(i, { days: d.chambers[i].days.map((x) => ({ ...x, [which]: value })) });
 
   // Recent clinics: those in the town last used (or this chamber's town), so the usual few are one tap.
-  const town = (d.chambers.map((c) => c.newClinic?.city).find(Boolean) ?? readTown()).trim().toLowerCase();
+  // The town of this doctor's clinic (new or listed), else the town last used on this device.
+  const town = (d.chambers.map((c) => c.newClinic?.city || clinics.find((x) => x.clinicId === c.clinicId)?.city).find(Boolean) ?? readTown()).trim().toLowerCase();
   const nearby = clinics.filter((c) => !town || c.city.toLowerCase() === town).slice(0, 3);
 
   const jumpTo = (item: ReadyItem | undefined) => {

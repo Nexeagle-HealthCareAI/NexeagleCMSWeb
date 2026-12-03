@@ -7,7 +7,7 @@ import { useAuthStore } from '../../store/useAuthStore';
 import DoctorForm from './DoctorForm';
 import { usePhone } from './usePhone';
 import { draftFor, hasContent, readTown, readToForm, toWrite } from './drafts';
-import { PERM, errorMessage, unclaimedService, type DoctorWrite, type DuplicateMatch, type ImportResult, type QuickRead, type Specialty } from './unclaimedService';
+import { PERM, errorMessage, notifyDoctorsChanged, unclaimedService, type DoctorWrite, type DuplicateMatch, type ImportResult, type QuickRead, type Specialty } from './unclaimedService';
 import '../healthWiki/healthWiki.css';
 import './unclaimed.css';
 
@@ -111,7 +111,11 @@ export default function AddDoctorPage() {
     try {
       const r = await unclaimedService.importFile(file, commit);
       setSheet({ file, results: r.results, ready: r.ready, created: commit ? r.created ?? 0 : undefined });
-      if (commit) toast.success(`${r.created ?? 0} doctors added as drafts.`);
+      if (commit) {
+        const n = r.created ?? 0;
+        toast.success(`${n} ${n === 1 ? 'doctor' : 'doctors'} added as drafts.`);
+        if (n > 0) notifyDoctorsChanged();
+      }
     } catch (e) { toast.error(errorMessage(e)); }
     finally { setBusy(null); }
   };
@@ -136,7 +140,10 @@ export default function AddDoctorPage() {
 
   const startDraft = (d: DoctorWrite) => { forgetKept(); setKept(null); setDraft(d); };
 
+  // What was in the form when Save was pressed: "Add this clinic to … profile" adds the clinic as typed, not the form it started from.
+  const [lastBody, setLastBody] = useState<DoctorWrite | null>(null);
   const save = async (body: DoctorWrite, publish: boolean) => {
+    setLastBody(body);
     if (!different) {
       const found = await lookForDuplicates(body);
       // The CMS scrolls its main panel, not the window, so bring the notice itself into view (on a phone it is far above the bar).
@@ -163,7 +170,7 @@ export default function AddDoctorPage() {
       const existing = await unclaimedService.doctor(m.doctorId);
       if (!existing) throw new Error();
       const body = toWrite(existing);
-      body.chambers = [...body.chambers, ...draft.chambers.map((c) => ({ ...c, chamberId: null, isPrimary: false }))];
+      body.chambers = [...body.chambers, ...(lastBody ?? draft).chambers.map((c) => ({ ...c, chamberId: null, isPrimary: false }))];
       await unclaimedService.update(m.doctorId, body);
       toast.success(`Added to ${m.name}’s profile.`);
       navigate(`/doctors/unclaimed/${m.doctorId}`);
@@ -304,7 +311,7 @@ export default function AddDoctorPage() {
                   <span className="ud-muted">Specialty and town spellings are matched for you, and a doctor already at the same clinic is never added twice.</span>
                   <div className="df-bar">
                     {sheet.created === undefined
-                      ? <button type="button" className="df-btn primary" disabled={!!busy || sheet.ready === 0} onClick={() => checkSheet(sheet.file, true)}>Add the {sheet.ready} ready rows as drafts</button>
+                      ? <button type="button" className="df-btn primary" disabled={!!busy || sheet.ready === 0} onClick={() => checkSheet(sheet.file, true)}>{sheet.ready === 1 ? 'Add the ready row as a draft' : `Add the ${sheet.ready} ready rows as drafts`}</button>
                       : <button type="button" className="df-btn primary" onClick={() => navigate('/doctors/unclaimed')}>See them in Doctors</button>}
                   </div>
                 </>

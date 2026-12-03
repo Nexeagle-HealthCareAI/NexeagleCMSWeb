@@ -289,6 +289,10 @@ export interface DuplicateMatch { doctorId: string; name: string; status: string
 export interface ImportResult { row: number; ok: boolean; problems: string[]; doctorId?: string | null }
 
 /** 1HMS's message from a refused request (and a 422's list of problems), else a generic one. */
+/** Tells an open Doctors list that doctors were added or changed, so it loads again (the Add a doctor pop-up sits over the list). */
+export const DOCTORS_CHANGED = 'ud:doctors-changed';
+export function notifyDoctorsChanged() { window.dispatchEvent(new Event(DOCTORS_CHANGED)); }
+
 export function errorMessage(err: unknown): string {
   const data = (err as { response?: { data?: { message?: string; diagnostic?: string } } })?.response?.data;
   if (data?.diagnostic && data.diagnostic.includes('\n')) return data.diagnostic.split('\n').join(' ');

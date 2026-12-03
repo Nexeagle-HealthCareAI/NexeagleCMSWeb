@@ -3,7 +3,7 @@ import { Link, useNavigate } from 'react-router-dom';
 import { Plus, Stethoscope } from 'lucide-react';
 import { useAuthStore } from '../../store/useAuthStore';
 import DoctorDekhoEyebrow from './DoctorDekhoEyebrow';
-import { PERM, STATUS_LABEL, day, errorMessage, unclaimedService, type DoctorRow, type Summary } from './unclaimedService';
+import { DOCTORS_CHANGED, PERM, STATUS_LABEL, day, errorMessage, unclaimedService, type DoctorRow, type Summary } from './unclaimedService';
 import '../healthWiki/healthWiki.css';
 import './unclaimed.css';
 
@@ -23,10 +23,18 @@ export default function UnclaimedListPage() {
   const [total, setTotal] = useState(0);
   const [summary, setSummary] = useState<Summary | null>(null);
   const [error, setError] = useState<string | null>(null);
+  const [changes, setChanges] = useState(0);
+
+  // Load again when the Add a doctor pop-up over this list adds doctors.
+  useEffect(() => {
+    const again = () => setChanges((n) => n + 1);
+    window.addEventListener(DOCTORS_CHANGED, again);
+    return () => window.removeEventListener(DOCTORS_CHANGED, again);
+  }, []);
 
   useEffect(() => {
     unclaimedService.summary().then(setSummary).catch(() => undefined);
-  }, []);
+  }, [changes]);
 
   useEffect(() => {
     let live = true;
@@ -38,7 +46,7 @@ export default function UnclaimedListPage() {
         .catch((e) => { if (live) setError(errorMessage(e)); });
     }, 250);
     return () => { live = false; clearTimeout(handle); };
-  }, [filter, search, city]);
+  }, [filter, search, city, changes]);
 
   const stats: { id: Filter; label: string; n?: number; red?: boolean }[] = [
     { id: 'published', label: 'Live on Doctor Dekho', n: summary?.published },

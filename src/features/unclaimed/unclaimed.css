@@ -393,3 +393,6 @@ a.ddx-eyebrow:hover { text-decoration: underline; }
   .adm-wide .df-bar { margin: 0 -14px; padding: 10px 14px calc(10px + env(safe-area-inset-bottom)); }
   .adm-wide .df-bar .df-btn.primary, .adm-wide .df-bar .df-btn.waiting { flex: 1; }
 }
+/* "Already listed?" in the wide pop-up: buttons keep their own width. */
+.ad-dup .hw-actions { flex-direction: row; flex-wrap: wrap; }
+.ad-dup .hw-btn { width: auto; align-self: flex-start; }

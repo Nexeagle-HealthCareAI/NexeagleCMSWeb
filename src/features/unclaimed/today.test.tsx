@@ -177,6 +177,32 @@ describe('Add a doctor', () => {
     expect(screen.getByRole('combobox', { name: 'Where the details came from' })).toHaveValue('clinic_website');
   });
 
+  it('adds the clinic as typed to a doctor already listed', async () => {
+    const user = userEvent.setup();
+    const existing = {
+      status: 'published', specialityId: 'derm', source: 'field_visit', consentStatus: 'verbal_on_visit',
+      profile: { name: 'Dr. QA Redesign', chambers: [{ chamberId: 'ch1', isPrimary: true, days: [{ day: 'Tue', from: '17:00', to: '20:00' }], walkInMode: 'both', fee: 300,
+        clinic: { clinicId: 'k1', name: 'QA Test Clinic', city: 'Purnea' } }] },
+    };
+    get.mockImplementation((url: string) => Promise.resolve(
+      url === '/unclaimed/doctors/duplicates' ? ok([{ doctorId: 'd1', name: 'Dr. QA Redesign', status: 'published', clinicName: 'QA Test Clinic', city: 'Purnea', reason: 'name' }])
+        : url === '/unclaimed/doctors/d1' ? ok(existing)
+          : url === '/unclaimed/specialties' ? ok([{ id: 'derm', name: 'Dermatology', patientFacingName: 'Dermatologist', category: 'Dermatologist (Skin)' }]) : ok(null)));
+    put.mockResolvedValue(ok({ doctorId: 'd1', status: 'published' }));
+    at(<AddDoctorPage />);
+    await user.type(screen.getByRole('textbox', { name: 'Name' }), 'Dr. QA Redesign');
+    await user.click(await screen.findByRole('button', { name: 'Skin' }));
+    await user.type(screen.getByRole('textbox', { name: 'Clinic name' }), 'QA Second Clinic');
+    await user.clear(screen.getByRole('textbox', { name: 'Town' }));
+    await user.type(screen.getByRole('textbox', { name: 'Town' }), 'Purnea');
+    await user.click(screen.getByRole('button', { name: 'Save draft' }));
+    await user.click(await screen.findByRole('button', { name: /Add this clinic to Dr. QA Redesign/ }));
+    await vi.waitFor(() => expect(put).toHaveBeenCalled());
+    const body = put.mock.calls[0][1] as { chambers: { clinicId?: string | null; newClinic?: { name: string; city: string } | null }[] };
+    expect(body.chambers).toHaveLength(2);
+    expect(body.chambers[1].newClinic).toMatchObject({ name: 'QA Second Clinic', city: 'Purnea' });
+  });
+
   it('checks an Excel sheet row by row before adding', async () => {
     const user = userEvent.setup();
     post.mockResolvedValue(ok({ results: [{ row: 2, ok: true, problems: [] }, { row: 3, ok: false, problems: ['Days not understood.'] }], ready: 1, committed: false }));
@@ -187,6 +213,20 @@ describe('Add a doctor', () => {
     expect(post.mock.calls[0][0]).toBe('/unclaimed/import');
     // Sent as a multipart upload: the shared client defaults to JSON, which would drop the file.
     expect(post.mock.calls[0][2].headers['Content-Type']).toBe('multipart/form-data');
-    expect(screen.getByRole('button', { name: 'Add the 1 ready rows as drafts' })).toBeEnabled();
+    expect(screen.getByRole('button', { name: 'Add the ready row as a draft' })).toBeEnabled();
+  });
+
+  it('tells the Doctors list underneath to load again once sheet rows are added', async () => {
+    const user = userEvent.setup();
+    post.mockResolvedValueOnce(ok({ results: [{ row: 2, ok: true, problems: [] }], ready: 1, committed: false }))
+      .mockResolvedValueOnce(ok({ results: [{ row: 2, ok: true, problems: [] }], ready: 1, committed: true, created: 1 }));
+    const changed = vi.fn();
+    window.addEventListener('ud:doctors-changed', changed);
+    at(<AddDoctorPage />);
+    await user.upload(screen.getByLabelText('Photo or sheet'), new File(['x'], 'purnea.csv', { type: 'text/csv' }));
+    await user.click(await screen.findByRole('button', { name: 'Add the ready row as a draft' }));
+    expect(await screen.findByRole('button', { name: 'See them in Doctors' })).toBeInTheDocument();
+    expect(changed).toHaveBeenCalledTimes(1);
+    window.removeEventListener('ud:doctors-changed', changed);
   });
 });
