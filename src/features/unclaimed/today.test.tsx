@@ -130,6 +130,23 @@ describe('Add a doctor', () => {
     expect(screen.queryByRole('alert')).not.toBeInTheDocument();
   });
 
+  it('keeps the specialty the AI read when the specialty list arrives after the answer', async () => {
+    const user = userEvent.setup();
+    let giveList: (v: unknown) => void = () => undefined;
+    const list = new Promise((r) => { giveList = r; });
+    post.mockImplementation((url: string) => Promise.resolve(url === '/unclaimed/quick-read'
+      ? ok({ doctorName: 'Dr. S. Rahman', specialty: 'Psychiatry', days: [], unsure: [] })
+      : ok(null)));
+    get.mockImplementation((url: string) => (url === '/unclaimed/specialties'
+      ? list.then(() => ok([{ id: 'psy', name: 'Psychiatry', patientFacingName: 'Psychiatrist', category: 'Psychiatrist' }]))
+      : Promise.resolve(ok(url === '/unclaimed/doctors/duplicates' ? [] : null))));
+    at(<AddDoctorPage />);
+    await user.type(screen.getByLabelText('Text to read'), 'Dr. S. Rahman, MD (Psychiatry)');
+    await user.click(screen.getByRole('button', { name: /Read the text/ }));
+    giveList(null);
+    expect(await screen.findByRole('button', { name: 'Psych', pressed: true })).toBeInTheDocument();
+  });
+
   it('checks an Excel sheet row by row before adding', async () => {
     const user = userEvent.setup();
     post.mockResolvedValue(ok({ results: [{ row: 2, ok: true, problems: [] }, { row: 3, ok: false, problems: ['Days not understood.'] }], ready: 1, committed: false }));

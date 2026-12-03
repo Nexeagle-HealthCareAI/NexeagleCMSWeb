@@ -63,7 +63,11 @@ export default function AddDoctorPage() {
   const canPublish = (useAuthStore((s) => s.permissions) || []).includes(PERM.publish);
   const [kept, setKept] = useState<DoctorWrite | null>(() => readKept());
 
-  useEffect(() => { unclaimedService.specialties().then(setSpecialties).catch(() => undefined); }, []);
+  // The AI can answer before the specialty list has loaded (often on a slow phone); a read waits for the list, so the specialty it
+  // found is not dropped.
+  const specialtiesLoad = useRef<Promise<Specialty[]> | null>(null);
+  const loadSpecialties = () => (specialtiesLoad.current ??= unclaimedService.specialties().catch(() => [] as Specialty[]));
+  useEffect(() => { void loadSpecialties().then(setSpecialties); }, []);
   const preview = useMemo(() => (photo ? URL.createObjectURL(photo) : null), [photo]);
   useEffect(() => () => { if (preview) URL.revokeObjectURL(preview); }, [preview]);
 
@@ -80,7 +84,7 @@ export default function AddDoctorPage() {
     try {
       const r = await unclaimedService.quickRead(p, t);
       if (!r) throw new Error();
-      const d = draftFrom(r, specialties);
+      const d = draftFrom(r, specialties.length ? specialties : await loadSpecialties());
       setRead(r);
       startDraft(d);
       setDifferent(false);
