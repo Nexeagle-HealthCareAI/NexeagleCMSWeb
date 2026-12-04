@@ -1,8 +1,9 @@
 import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { Check, ChevronDown, ChevronUp, Plus, Search, Trash2 } from 'lucide-react';
-import { emptyChamber, emptyClinic, hasContent, inCategory, quickSpecialties, readTown, TOWN_KEY } from './drafts';
+import { emptyChamber, emptyClinic, hasContent, inCategory, phoneProblem, quickSpecialties, readTown, TOWN_KEY } from './drafts';
 import { DAY_SETS, FEES, HOURS, hoursKey, readiness, type ReadyItem } from './doctorReady';
 import { usePhone } from './usePhone';
+import PhoneList from './PhoneList';
 import { DAYS, unclaimedService, type ChamberWrite, type Clinic, type ClinicWrite, type DoctorWrite, type Specialty } from './unclaimedService';
 
 // The unclaimed doctor's profile, made to be filled in quickly on a phone at the clinic: taps instead of typing wherever the answer is
@@ -44,10 +45,12 @@ interface Props {
   wide?: boolean;
   /** Filled from a photo or text by the AI: fields it read (and was sure of) carry a small "Read" tag. */
   readFrom?: 'photo' | 'text' | null;
+  /** Team-only numbers of the listed clinics, by clinic id (from the saved profile), shown under a chosen clinic. */
+  clinicPhones?: Record<string, string[]>;
   onSubmit: (body: DoctorWrite, publish: boolean) => void;
 }
 
-export default function DoctorForm({ initial, unsure = [], saving, mode, published = false, canPublish = false, checkedRecently = false, keepAs, suggestSpecialty, wide = false, readFrom = null, onSubmit }: Props) {
+export default function DoctorForm({ initial, unsure = [], saving, mode, published = false, canPublish = false, checkedRecently = false, keepAs, suggestSpecialty, wide = false, readFrom = null, clinicPhones = {}, onSubmit }: Props) {
   const [d, setD] = useState<DoctorWrite>(initial);
   const [specialties, setSpecialties] = useState<Specialty[]>([]);
   const [clinics, setClinics] = useState<Clinic[]>([]);
@@ -137,11 +140,19 @@ export default function DoctorForm({ initial, unsure = [], saving, mode, publish
     for (const ch of d.chambers) {
       if (!ch.clinicId && !(ch.newClinic?.name.trim() && ch.newClinic?.city.trim())) { jumpTo(items.find((i) => i.key === 'clinic')); return setProblem("Each clinic needs a name and town, or choose one already listed."); }
       if (ch.newClinic?.whatsAppOptIn && !ch.newClinic.whatsAppNumber?.trim()) { setMoreChamber(d.chambers.indexOf(ch)); return setProblem("Give the clinic's WhatsApp number to send it request links."); }
+      const clinicPhone = ch.clinicId ? null : phoneProblem(ch.newClinic?.otherPhones, "the clinic's");
+      if (clinicPhone) { jumpTo(items.find((i) => i.key === 'clinic')); return setProblem(clinicPhone); }
     }
+    const doctorPhone = phoneProblem(d.contactPhones, "the doctor's");
+    if (doctorPhone) { jumpTo(items.find((i) => i.key === 'name')); return setProblem(doctorPhone); }
     setProblem(null);
     const newTown = d.chambers.map((c) => c.newClinic?.city?.trim()).find(Boolean);
     if (newTown) { try { localStorage.setItem(TOWN_KEY, newTown); } catch { /* ignore */ } }
-    onSubmit({ ...d, chambers: d.chambers.map((ch) => (ch.clinicId ? { ...ch, newClinic: null } : ch)) }, publish);
+    const tidy = (v: string[] | undefined) => (v ?? []).map((x) => x.trim()).filter(Boolean);
+    onSubmit({
+      ...d, contactPhones: tidy(d.contactPhones),
+      chambers: d.chambers.map((ch) => (ch.clinicId ? { ...ch, newClinic: null } : ch.newClinic ? { ...ch, newClinic: { ...ch.newClinic, otherPhones: tidy(ch.newClinic.otherPhones) } } : ch)),
+    }, publish);
   };
 
   const ready = missing.length === 0;
@@ -239,6 +250,7 @@ export default function DoctorForm({ initial, unsure = [], saving, mode, publish
             <input id="df-quals" type="text" className={cls('qualifications')} value={d.qualifications ?? ''} onChange={(e) => set('qualifications', e.target.value)} placeholder="MBBS, MS" autoComplete="off" />
             <div className="df-chips">{QUALS.map((q) => <button key={q} type="button" className="df-chip sm" onClick={() => addQual(q)}>+ {q}</button>)}</div>
           </div>
+          <PhoneList label="Doctor's phone numbers" name="Doctor's number" values={d.contactPhones ?? []} onChange={(v) => set('contactPhones', v)} />
         </>
       ) })}
       {wide && consentSection}
@@ -269,6 +281,9 @@ export default function DoctorForm({ initial, unsure = [], saving, mode, publish
                     {listed && !nearby.includes(listed) && <button type="button" className="df-chip on" aria-pressed="true">{listed.name}</button>}
                     <button type="button" className={`df-chip ${!ch.clinicId ? 'on' : ''}`} aria-pressed={!ch.clinicId} onClick={() => setChamber(i, { clinicId: null, newClinic: ch.newClinic ?? emptyClinic(readTown()) })}>{ch.clinicId && <Plus size={14} />} New clinic</button>
                   </div>
+                  {ch.clinicId && (clinicPhones[ch.clinicId] ?? []).length > 0 && (
+                    <span className="df-team-phones">Team numbers: {clinicPhones[ch.clinicId].join(', ')}</span>
+                  )}
                 </div>
 
                 {!ch.clinicId && ch.newClinic && (
@@ -278,6 +293,7 @@ export default function DoctorForm({ initial, unsure = [], saving, mode, publish
                       <label className="hw-field">Town<input type="text" className={cls('city')} value={ch.newClinic.city} onChange={(e) => setNewClinic(i, { city: e.target.value })} placeholder="Purnea" autoComplete="off" /></label>
                       <label className="hw-field">Reception phone (published number)<input type="tel" inputMode="tel" className={cls('phone')} value={ch.newClinic.receptionPhone ?? ''} onChange={(e) => setNewClinic(i, { receptionPhone: e.target.value })} autoComplete="off" /></label>
                     </div>
+                    <PhoneList label="More clinic numbers" name="Clinic number" values={ch.newClinic.otherPhones ?? []} onChange={(v) => setNewClinic(i, { otherPhones: v })} />
                     <label className="hw-field">Address<input type="text" className={cls('address')} value={ch.newClinic.address ?? ''} onChange={(e) => setNewClinic(i, { address: e.target.value })} placeholder="Line Bazar, near the post office" autoComplete="off" /></label>
                     <label className="hw-check"><input type="checkbox" checked={ch.newClinic.acceptsRequests} onChange={(e) => setNewClinic(i, { acceptsRequests: e.target.checked })} /> The clinic agreed to receive appointment requests through Doctor Dekho</label>
                   </div>

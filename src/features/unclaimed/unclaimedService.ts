@@ -60,6 +60,9 @@ export interface DoctorAdmin {
   profile: Profile;
   status: 'draft' | 'published' | 'delisted' | 'claimed';
   specialityId: string;
+  /** Team only: the doctor's own numbers, and each clinic's numbers besides reception. */
+  contactPhones?: string[];
+  clinicPhones?: { clinicId: string; otherPhones: string[] }[];
   registrationNumber?: string | null;
   registrationCouncil?: string | null;
   registrationYear?: number | null;
@@ -101,6 +104,8 @@ export interface ClinicWrite {
   address?: string;
   landmark?: string;
   receptionPhone?: string;
+  /** Up to three more numbers for the team; never shown on Doctor Dekho. */
+  otherPhones?: string[];
   requestPhone?: string;
   acceptsRequests: boolean;
   whatsAppOptIn: boolean;
@@ -129,6 +134,8 @@ export interface DoctorWrite {
   qualifications?: string;
   experienceYears?: number | null;
   languages?: string;
+  /** Up to three of the doctor's own numbers for the team; never shown on Doctor Dekho. */
+  contactPhones?: string[];
   registrationNumber?: string;
   registrationCouncil?: string;
   registrationYear?: number | null;

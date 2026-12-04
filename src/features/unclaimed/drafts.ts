@@ -13,7 +13,7 @@ export function toWrite(a: DoctorAdmin): DoctorWrite {
   const p = a.profile;
   return {
     fullName: p.name, gender: p.gender ?? null, specialityId: a.specialityId, focusAreas: p.focusAreas ?? '', qualifications: p.qualifications ?? '',
-    experienceYears: p.experienceYears ?? null, languages: p.languages ?? '', registrationNumber: a.registrationNumber ?? '',
+    experienceYears: p.experienceYears ?? null, languages: p.languages ?? '', contactPhones: a.contactPhones ?? [], registrationNumber: a.registrationNumber ?? '',
     registrationCouncil: a.registrationCouncil ?? '', registrationYear: a.registrationYear ?? null, source: a.source, sourceNote: a.sourceNote ?? '',
     consentStatus: a.consentStatus, verified: false,
     chambers: p.chambers.map((c) => ({
@@ -139,4 +139,18 @@ export function draftFor(specialty: string | null, town: string | null, specialt
   if (hit) d.specialityId = hit.id;
   if (town && d.chambers[0].newClinic) d.chambers[0].newClinic.city = town;
   return d;
+}
+
+/** The most team-only numbers kept for a doctor, and for a clinic besides its reception number. */
+export const MAX_PHONES = 3;
+
+/** The same check the API makes, so a mistake shows before saving: 6 to 15 digits, and only digits, spaces, +, -, / and brackets. */
+export function phoneProblem(values: string[] | undefined, whose: string): string | null {
+  for (const raw of values ?? []) {
+    const v = raw.trim().replace(/\s+/g, ' ');
+    if (!v) continue;
+    const digits = v.replace(/\D/g, '').length;
+    if (!/^\+?[0-9 ()\-/]+$/.test(v) || digits < 6 || digits > 15) return `Check ${whose} number "${v}".`;
+  }
+  return null;
 }

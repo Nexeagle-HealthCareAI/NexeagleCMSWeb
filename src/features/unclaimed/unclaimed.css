@@ -396,3 +396,12 @@ a.ddx-eyebrow:hover { text-decoration: underline; }
 /* "Already listed?" in the wide pop-up: buttons keep their own width. */
 .ad-dup .hw-actions { flex-direction: row; flex-wrap: wrap; }
 .ad-dup .hw-btn { width: auto; align-self: flex-start; }
+
+/* Team-only phone numbers (doctor's own, a clinic's besides reception): up to three boxes. */
+.df-phones { display: flex; flex-direction: column; }
+.df-phone { position: relative; display: block; }
+.df-phone input { width: 100%; padding-right: 40px; }
+.df-phone-x { position: absolute; right: 6px; top: 50%; transform: translateY(-50%); width: 32px; height: 32px; border: 0; border-radius: 8px; background: transparent; color: #98A2B3; display: grid; place-items: center; cursor: pointer; }
+.df-phone-x:hover { background: #F2F4F7; color: #475467; }
+.df-phone-add { align-self: flex-start; }
+.df-team-phones { font-size: 12.5px; color: #667085; }

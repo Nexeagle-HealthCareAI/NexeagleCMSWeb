@@ -1,5 +1,5 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
-import { render, screen } from '@testing-library/react';
+import { render, screen, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { MemoryRouter } from 'react-router-dom';
 
@@ -87,6 +87,41 @@ describe('Doctor form', () => {
     await new Promise((r) => setTimeout(r, 450));
     expect(JSON.parse(localStorage.getItem('ud.test')!).fullName).toBe('Dr. Q');
     expect(screen.getByText('Kept on this device')).toBeInTheDocument();
+  });
+
+  it('takes up to three optional numbers for the doctor and for a new clinic, and checks them', async () => {
+    const onSubmit = renderForm();
+    await userEvent.type(screen.getByRole('textbox', { name: 'Name' }), 'Dr. Q');
+    await userEvent.click(await screen.findByRole('button', { name: 'Psych' }));
+    expect(screen.queryByRole('button', { name: 'Another number' })).toBeNull();
+    const doctorPhones = within(screen.getByRole('group', { name: "Doctor's phone numbers" }));
+    await userEvent.type(doctorPhones.getByRole('textbox', { name: "Doctor's number 1" }), '98765 43210');
+    await userEvent.click(doctorPhones.getByRole('button', { name: 'Another number' }));
+    await userEvent.type(doctorPhones.getByRole('textbox', { name: "Doctor's number 2" }), '06454-222333');
+    await userEvent.click(doctorPhones.getByRole('button', { name: 'Another number' }));
+    await userEvent.type(doctorPhones.getByRole('textbox', { name: "Doctor's number 3" }), 'call me');
+    expect(doctorPhones.queryByRole('button', { name: 'Another number' })).toBeNull();
+
+    await userEvent.type(screen.getByRole('textbox', { name: 'Clinic name' }), 'QA Clinic');
+    await userEvent.type(screen.getByRole('textbox', { name: 'Town' }), 'Purnea');
+    const clinicPhones = within(screen.getByRole('group', { name: 'More clinic numbers' }));
+    await userEvent.type(clinicPhones.getByRole('textbox', { name: 'Clinic number 1' }), '91234 56789');
+
+    await userEvent.click(screen.getByRole('button', { name: 'Save draft' }));
+    expect(screen.getByRole('alert')).toHaveTextContent(`Check the doctor's number "call me".`);
+    expect(onSubmit).not.toHaveBeenCalled();
+
+    await userEvent.click(doctorPhones.getByRole('button', { name: "Remove doctor's number 3" }));
+    await userEvent.click(screen.getByRole('button', { name: 'Save draft' }));
+    const [body] = onSubmit.mock.calls[0];
+    expect(body.contactPhones).toEqual(['98765 43210', '06454-222333']);
+    expect(body.chambers[0].newClinic.otherPhones).toEqual(['91234 56789']);
+  });
+
+  it("shows a listed clinic's team numbers under it", async () => {
+    renderForm(vi.fn(), { clinicPhones: { k1: ['91234 56789', '06454-333444'] } });
+    await userEvent.click(await screen.findByRole('button', { name: 'Seemanchal Nursing Home' }));
+    expect(screen.getByText('Team numbers: 91234 56789, 06454-333444')).toBeInTheDocument();
   });
 
   it('only saves a draft when something is missing, and points to it', async () => {
