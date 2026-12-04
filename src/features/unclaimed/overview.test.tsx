@@ -9,7 +9,7 @@ import { NAV_GROUPS, allItems, isItemActive } from '../../components/nav/navConf
 
 const get = vi.fn();
 vi.mock('../../services/api', () => ({ api: { get: (...a: unknown[]) => get(...a), post: vi.fn(), put: vi.fn() } }));
-vi.mock('sonner', () => ({ toast: { success: vi.fn(), error: vi.fn() } }));
+vi.mock('sonner', () => ({ toast: { success: vi.fn(), error: vi.fn(), dismiss: vi.fn() } }));
 
 import OverviewPage from './OverviewPage';
 import { keptShare } from './overview';

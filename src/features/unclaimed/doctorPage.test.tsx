@@ -10,7 +10,7 @@ import { useAuthStore } from '../../store/useAuthStore';
 const get = vi.fn();
 const post = vi.fn();
 vi.mock('../../services/api', () => ({ api: { get: (...a: unknown[]) => get(...a), post: (...a: unknown[]) => post(...a), put: vi.fn() } }));
-vi.mock('sonner', () => ({ toast: { success: vi.fn(), error: vi.fn() } }));
+vi.mock('sonner', () => ({ toast: { success: vi.fn(), error: vi.fn(), dismiss: vi.fn() } }));
 
 import UnclaimedDoctorPage from './UnclaimedDoctorPage';
 

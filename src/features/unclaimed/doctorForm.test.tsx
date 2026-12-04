@@ -8,7 +8,7 @@ import { MemoryRouter } from 'react-router-dom';
 
 const get = vi.fn();
 vi.mock('../../services/api', () => ({ api: { get: (...a: unknown[]) => get(...a), post: vi.fn(), put: vi.fn() } }));
-vi.mock('sonner', () => ({ toast: { success: vi.fn(), error: vi.fn() } }));
+vi.mock('sonner', () => ({ toast: { success: vi.fn(), error: vi.fn(), dismiss: vi.fn() } }));
 
 import DoctorForm from './DoctorForm';
 import { emptyDoctor, quickSpecialties } from './drafts';

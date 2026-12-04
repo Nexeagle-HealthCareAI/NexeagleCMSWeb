@@ -27,6 +27,9 @@ const readKept = (): DoctorWrite | null => {
 };
 const forgetKept = () => { try { localStorage.removeItem(KEPT); } catch { /* ignore */ } };
 
+/** The "may already be listed" warning, so it can be taken down once the person has chosen what to do. */
+const DUP_TOAST = 'ud-duplicate';
+
 export default function AddDoctorPage() {
   const navigate = useNavigate();
   const [params] = useSearchParams();
@@ -147,7 +150,7 @@ export default function AddDoctorPage() {
     if (!different) {
       const found = await lookForDuplicates(body);
       // The CMS scrolls its main panel, not the window, so bring the notice itself into view (on a phone it is far above the bar).
-      if (found.length > 0) { toast.error('This doctor may already be listed. Choose what to do above.'); requestAnimationFrame(() => dupBox.current?.scrollIntoView?.({ behavior: 'smooth', block: 'start' })); return; }
+      if (found.length > 0) { toast.error('This doctor may already be listed. Choose what to do above.', { id: DUP_TOAST }); requestAnimationFrame(() => dupBox.current?.scrollIntoView?.({ behavior: 'smooth', block: 'start' })); return; }
     }
     setBusy('Saving…');
     try {
@@ -158,6 +161,7 @@ export default function AddDoctorPage() {
         try { await unclaimedService.publish(r.doctorId); toast.success('Saved and published on Doctor Dekho.'); }
         catch (e) { toast.error(`Saved as a draft, not published: ${errorMessage(e)}`); }
       } else toast.success('Saved as a draft.');
+      toast.dismiss(DUP_TOAST);
       navigate(`/doctors/unclaimed/${r.doctorId}`);
     } catch (e) { toast.error(errorMessage(e)); }
     finally { setBusy(null); }
@@ -172,6 +176,7 @@ export default function AddDoctorPage() {
       const body = toWrite(existing);
       body.chambers = [...body.chambers, ...(lastBody ?? draft).chambers.map((c) => ({ ...c, chamberId: null, isPrimary: false }))];
       await unclaimedService.update(m.doctorId, body);
+      toast.dismiss(DUP_TOAST);
       toast.success(`Added to ${m.name}’s profile.`);
       navigate(`/doctors/unclaimed/${m.doctorId}`);
     } catch (e) { toast.error(errorMessage(e)); }
@@ -270,11 +275,11 @@ export default function AddDoctorPage() {
                       <span><b>Already listed?</b> {m.name} is on Doctor Dekho{m.clinicName ? ` at ${m.clinicName}${m.city ? `, ${m.city}` : ''}` : ''} ({m.status}){m.reason === 'registration' ? ', with the same registration number' : ', with a similar name in the same town'}.</span>
                       <div className="hw-actions">
                         <button type="button" className="hw-btn hw-btn-primary" disabled={!!busy} onClick={() => addToExisting(m)}>Add this clinic to {m.name}’s profile</button>
-                        <button type="button" className="hw-btn" onClick={() => navigate(`/doctors/unclaimed/${m.doctorId}`)}>Open it</button>
+                        <button type="button" className="hw-btn" onClick={() => { toast.dismiss(DUP_TOAST); navigate(`/doctors/unclaimed/${m.doctorId}`); }}>Open it</button>
                       </div>
                     </div>
                   ))}
-                  <button type="button" className="hw-btn" style={{ alignSelf: 'flex-start' }} onClick={() => setDifferent(true)}>It’s a different doctor</button>
+                  <button type="button" className="hw-btn" style={{ alignSelf: 'flex-start' }} onClick={() => { setDifferent(true); toast.dismiss(DUP_TOAST); }}>It’s a different doctor</button>
                 </div>
               )}
               {read?.phoneKind === 'mobile' && <div className="hw-banner warn">The number {read.phone} looks like a mobile. Add it only if it is the clinic’s published reception number, never a doctor’s personal one.</div>}

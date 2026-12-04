@@ -10,7 +10,7 @@ const get = vi.fn();
 const post = vi.fn();
 const put = vi.fn();
 vi.mock('../../services/api', () => ({ api: { get: (...a: unknown[]) => get(...a), post: (...a: unknown[]) => post(...a), put: (...a: unknown[]) => put(...a) } }));
-const toast = vi.hoisted(() => ({ success: vi.fn(), error: vi.fn() }));
+const toast = vi.hoisted(() => ({ success: vi.fn(), error: vi.fn(), dismiss: vi.fn() }));
 vi.mock('sonner', () => ({ toast }));
 
 import TodayPage from './TodayPage';
@@ -35,7 +35,7 @@ const claim: TodayItem = {
 };
 
 beforeEach(() => {
-  get.mockReset(); post.mockReset(); put.mockReset(); toast.success.mockReset(); toast.error.mockReset();
+  get.mockReset(); post.mockReset(); put.mockReset(); toast.success.mockReset(); toast.error.mockReset(); toast.dismiss.mockReset();
   post.mockResolvedValue(ok(null));
   get.mockImplementation((url: string) => Promise.resolve(url === '/unclaimed/today' ? ok([request, claim, recheck]) : url === '/unclaimed/specialties' ? ok([]) : ok(null)));
   useAuthStore.setState({ permissions: ['unclaimed.view', 'unclaimed.edit', 'unclaimed.publish', 'requests.handle'], user: { id: 'u1', email: 'asha@example.com', name: 'Asha', role: 'Support agent' } });
@@ -201,6 +201,9 @@ describe('Add a doctor', () => {
     const body = put.mock.calls[0][1] as { chambers: { clinicId?: string | null; newClinic?: { name: string; city: string } | null }[] };
     expect(body.chambers).toHaveLength(2);
     expect(body.chambers[1].newClinic).toMatchObject({ name: 'QA Second Clinic', city: 'Purnea' });
+    // The "may already be listed" warning is taken down once the clinic is added.
+    expect(toast.error).toHaveBeenCalledWith(expect.stringMatching(/may already be listed/), { id: 'ud-duplicate' });
+    await vi.waitFor(() => expect(toast.dismiss).toHaveBeenCalledWith('ud-duplicate'));
   });
 
   it('checks an Excel sheet row by row before adding', async () => {
