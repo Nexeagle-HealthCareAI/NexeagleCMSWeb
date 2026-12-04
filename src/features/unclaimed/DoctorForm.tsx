@@ -45,7 +45,7 @@ interface Props {
   wide?: boolean;
   /** Filled from a photo or text by the AI: fields it read (and was sure of) carry a small "Read" tag. */
   readFrom?: 'photo' | 'text' | null;
-  /** Team-only numbers of the listed clinics, by clinic id (from the saved profile), shown under a chosen clinic. */
+  /** Team-only numbers of this doctor's listed clinics, by clinic id (from the saved profile): editable under a chosen clinic. */
   clinicPhones?: Record<string, string[]>;
   onSubmit: (body: DoctorWrite, publish: boolean) => void;
 }
@@ -140,7 +140,7 @@ export default function DoctorForm({ initial, unsure = [], saving, mode, publish
     for (const ch of d.chambers) {
       if (!ch.clinicId && !(ch.newClinic?.name.trim() && ch.newClinic?.city.trim())) { jumpTo(items.find((i) => i.key === 'clinic')); return setProblem("Each clinic needs a name and town, or choose one already listed."); }
       if (ch.newClinic?.whatsAppOptIn && !ch.newClinic.whatsAppNumber?.trim()) { setMoreChamber(d.chambers.indexOf(ch)); return setProblem("Give the clinic's WhatsApp number to send it request links."); }
-      const clinicPhone = ch.clinicId ? null : phoneProblem(ch.newClinic?.otherPhones, "the clinic's");
+      const clinicPhone = phoneProblem(ch.clinicId ? ch.clinicOtherPhones : ch.newClinic?.otherPhones, "the clinic's");
       if (clinicPhone) { jumpTo(items.find((i) => i.key === 'clinic')); return setProblem(clinicPhone); }
     }
     const doctorPhone = phoneProblem(d.contactPhones, "the doctor's");
@@ -151,7 +151,9 @@ export default function DoctorForm({ initial, unsure = [], saving, mode, publish
     const tidy = (v: string[] | undefined) => (v ?? []).map((x) => x.trim()).filter(Boolean);
     onSubmit({
       ...d, contactPhones: tidy(d.contactPhones),
-      chambers: d.chambers.map((ch) => (ch.clinicId ? { ...ch, newClinic: null } : ch.newClinic ? { ...ch, newClinic: { ...ch.newClinic, otherPhones: tidy(ch.newClinic.otherPhones) } } : ch)),
+      chambers: d.chambers.map((ch) => (ch.clinicId
+        ? { ...ch, newClinic: null, clinicOtherPhones: ch.clinicOtherPhones === undefined ? undefined : tidy(ch.clinicOtherPhones) }
+        : ch.newClinic ? { ...ch, clinicOtherPhones: undefined, newClinic: { ...ch.newClinic, otherPhones: tidy(ch.newClinic.otherPhones) } } : ch)),
     }, publish);
   };
 
@@ -275,14 +277,14 @@ export default function DoctorForm({ initial, unsure = [], saving, mode, publish
                   )}
                   <div className="df-chips" role="group" aria-label="Clinic">
                     {(clinicQuery[i] ?? '').trim().length > 0 && clinics.filter((c) => `${c.name} ${c.city}`.toLowerCase().includes((clinicQuery[i] ?? '').trim().toLowerCase()) && !nearby.includes(c)).slice(0, 5).map((c) => (
-                      <button key={c.clinicId} type="button" className={`df-chip ${ch.clinicId === c.clinicId ? 'on' : ''}`} aria-pressed={ch.clinicId === c.clinicId} onClick={() => { setChamber(i, { clinicId: c.clinicId, newClinic: null }); setClinicQuery((q) => ({ ...q, [i]: '' })); }}>{c.name}<span className="df-chip-sub">{c.city}</span></button>
+                      <button key={c.clinicId} type="button" className={`df-chip ${ch.clinicId === c.clinicId ? 'on' : ''}`} aria-pressed={ch.clinicId === c.clinicId} onClick={() => { setChamber(i, { clinicId: c.clinicId, newClinic: null, clinicOtherPhones: undefined }); setClinicQuery((q) => ({ ...q, [i]: '' })); }}>{c.name}<span className="df-chip-sub">{c.city}</span></button>
                     ))}
-                    {nearby.map((c) => <button key={c.clinicId} type="button" className={`df-chip ${ch.clinicId === c.clinicId ? 'on' : ''}`} aria-pressed={ch.clinicId === c.clinicId} onClick={() => setChamber(i, { clinicId: c.clinicId, newClinic: null })}>{c.name}</button>)}
+                    {nearby.map((c) => <button key={c.clinicId} type="button" className={`df-chip ${ch.clinicId === c.clinicId ? 'on' : ''}`} aria-pressed={ch.clinicId === c.clinicId} onClick={() => setChamber(i, { clinicId: c.clinicId, newClinic: null, clinicOtherPhones: undefined })}>{c.name}</button>)}
                     {listed && !nearby.includes(listed) && <button type="button" className="df-chip on" aria-pressed="true">{listed.name}</button>}
                     <button type="button" className={`df-chip ${!ch.clinicId ? 'on' : ''}`} aria-pressed={!ch.clinicId} onClick={() => setChamber(i, { clinicId: null, newClinic: ch.newClinic ?? emptyClinic(readTown()) })}>{ch.clinicId && <Plus size={14} />} New clinic</button>
                   </div>
-                  {ch.clinicId && (clinicPhones[ch.clinicId] ?? []).length > 0 && (
-                    <span className="df-team-phones">Team numbers: {clinicPhones[ch.clinicId].join(', ')}</span>
+                  {ch.clinicId && clinicPhones[ch.clinicId] && (
+                    <PhoneList label="More clinic numbers" name="Clinic number" values={ch.clinicOtherPhones ?? clinicPhones[ch.clinicId]} onChange={(v) => setChamber(i, { clinicOtherPhones: v })} />
                   )}
                 </div>
 

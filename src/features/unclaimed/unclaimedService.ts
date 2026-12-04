@@ -118,6 +118,8 @@ export interface ChamberWrite {
   chamberId?: string | null;
   clinicId?: string | null;
   newClinic?: ClinicWrite | null;
+  /** A listed clinic's numbers besides reception (team only), when changed on the doctor's page; left out, they stay as they are. */
+  clinicOtherPhones?: string[];
   isPrimary: boolean;
   days: ScheduleDay[];
   tokenStartTime?: string;

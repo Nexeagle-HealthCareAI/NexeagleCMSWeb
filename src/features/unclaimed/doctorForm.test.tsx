@@ -118,10 +118,21 @@ describe('Doctor form', () => {
     expect(body.chambers[0].newClinic.otherPhones).toEqual(['91234 56789']);
   });
 
-  it("shows a listed clinic's team numbers under it", async () => {
-    renderForm(vi.fn(), { clinicPhones: { k1: ['91234 56789', '06454-333444'] } });
+  it("lets a listed clinic's team numbers be changed, and sends them only when changed", async () => {
+    const onSubmit = renderForm(vi.fn(), { clinicPhones: { k1: ['91234 56789', '06454-333444'] } });
+    await userEvent.type(screen.getByRole('textbox', { name: 'Name' }), 'Dr. Q');
+    await userEvent.click(await screen.findByRole('button', { name: 'Psych' }));
     await userEvent.click(await screen.findByRole('button', { name: 'Seemanchal Nursing Home' }));
-    expect(screen.getByText('Team numbers: 91234 56789, 06454-333444')).toBeInTheDocument();
+    const phones = within(screen.getByRole('group', { name: 'More clinic numbers' }));
+    expect(phones.getByRole('textbox', { name: 'Clinic number 1' })).toHaveValue('91234 56789');
+    expect(phones.getByRole('textbox', { name: 'Clinic number 2' })).toHaveValue('06454-333444');
+
+    await userEvent.click(screen.getByRole('button', { name: 'Save draft' }));
+    expect(onSubmit.mock.calls[0][0].chambers[0].clinicOtherPhones).toBeUndefined();
+
+    await userEvent.click(phones.getByRole('button', { name: 'Remove clinic number 2' }));
+    await userEvent.click(screen.getByRole('button', { name: 'Save draft' }));
+    expect(onSubmit.mock.calls[1][0].chambers[0].clinicOtherPhones).toEqual(['91234 56789']);
   });
 
   it('only saves a draft when something is missing, and points to it', async () => {

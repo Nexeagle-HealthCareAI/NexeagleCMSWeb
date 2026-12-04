@@ -70,7 +70,8 @@ export default function UnclaimedDoctorPage() {
     try { await what(); toast.success(done); load(); } catch (e) { toast.error(errorMessage(e)); }
   };
 
-  const clinicPhones = useMemo(() => Object.fromEntries((doctor?.clinicPhones ?? []).map((c) => [c.clinicId, c.otherPhones])), [doctor]);
+  // Every clinic this doctor sits at, with its team numbers (none yet = empty), so they can be changed here.
+  const clinicPhones = useMemo(() => Object.fromEntries((doctor?.profile.chambers ?? []).map((c) => [c.clinic.clinicId, doctor?.clinicPhones?.find((p) => p.clinicId === c.clinic.clinicId)?.otherPhones ?? []])), [doctor]);
   const hasRegistration = !!(doctor?.registrationNumber?.trim() && doctor?.registrationCouncil?.trim());
   if (!isNew && !doctor) return <div className="hw-page">{error ? <p role="alert" className="hw-err">{error}</p> : <div className="hw-empty">Loading…</div>}</div>;
   const pageUrl = doctor ? `${SITE}/doctors/${doctor.profile.slug}` : null;
