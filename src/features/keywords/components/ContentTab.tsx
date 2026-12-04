@@ -74,7 +74,7 @@ export default function ContentTab({ site, can, onChanged }: { site: Site | ''; 
             ))}
           </div>
           {(creating || item) && (
-            <Editor key={creating ? `new-${params.get('topic') ?? ''}` : item!.contentId} item={creating ? null : item} site={site} topicId={params.get('topic')} topics={topics} can={can}
+            <Editor key={creating ? `new-${params.get('topic') ?? ''}-${topics.some(t => t.topicId === params.get('topic')) ? 'loaded' : 'waiting'}` : item!.contentId} item={creating ? null : item} site={site} topicId={params.get('topic')} topics={topics} can={can}
               onClose={() => go({ item: null, new: null, topic: null })}
               onSaved={c => { changed(); go({ item: c.contentId, new: null, topic: null }); }}
               onDeleted={() => { changed(); go({ item: null }); }} />

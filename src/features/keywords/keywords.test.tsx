@@ -64,7 +64,7 @@ describe('Keywords section', () => {
     await userEvent.click(screen.getByRole('button', { name: 'Both' }));
     await userEvent.click(await screen.findByRole('button', { name: 'Hindi' }));
     const hindi = await screen.findByRole('button', { name: 'डेंगू के लक्षण' });
-    expect(screen.queryByRole('button', { name: 'dengue symptoms' })).not.toBeInTheDocument();
+    await waitFor(() => expect(screen.queryByRole('button', { name: 'dengue symptoms' })).not.toBeInTheDocument());
 
     await userEvent.click(hindi);
     const pane = await screen.findByRole('complementary', { name: 'Keyword details' });
@@ -93,7 +93,8 @@ describe('Keywords section', () => {
     await userEvent.click(await within(pane).findByRole('link', { name: 'Plan content' }));
 
     const editor = await screen.findByRole('complementary', { name: 'New content' });
-    expect(within(editor).getByLabelText('Title')).toHaveValue('Piles treatment');
+    // The title is filled once the topic has loaded, a moment after the editor opens.
+    await waitFor(() => expect(within(editor).getByLabelText('Title')).toHaveValue('Piles treatment'));
     await userEvent.click(within(editor).getByLabelText('Hinglish'));
     expect(within(editor).getByLabelText('Main keyword, Hinglish')).toBeInTheDocument();
     expect(within(editor).getByText('Written or reviewed by a named doctor')).toBeInTheDocument();
