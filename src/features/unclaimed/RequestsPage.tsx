@@ -66,7 +66,7 @@ export default function RequestsPage() {
                   {rows.map((r) => (
                     <tr key={r.id} className={r.overdue ? 'ud-row-late' : undefined} onClick={() => setOpenId(r.id)} aria-selected={openId === r.id}>
                       <td><b style={{ color: r.overdue ? '#B42318' : undefined }}>{dueText(r.dueAt, now)}</b><div className="ud-muted">{r.reference}</div></td>
-                      <td>{r.patient}<div className="ud-muted">{r.mobile}</div></td>
+                      <td>{r.patient}<div className="ud-muted">{r.mobile}</div>{r.mobileVerified === false && <span className="ud-pill suggested">Number not verified</span>}</td>
                       <td>{r.doctorName}<div className="ud-muted">{r.clinicName}</div></td>
                       <td>{day(r.preferredDate)}<div className="ud-muted">{r.preferredSlot}</div></td>
                       <td>
@@ -103,6 +103,8 @@ function RequestSide({ id, canHandle, me, onChanged }: { id: string; canHandle: 
   if (!detail) return <div className="ud-side">Loading…</div>;
   const r = detail.request;
   const open = ['new', 'calling', 'sent', 'suggested'].includes(r.status);
+  const unverified = r.mobileVerified === false;
+  const dialable = /^\+?\d{10,13}$/.test(r.mobile);
 
   const send = async (status: string, extra: Record<string, string | undefined> = {}) => {
     setBusy(true);
@@ -124,9 +126,23 @@ function RequestSide({ id, canHandle, me, onChanged }: { id: string; canHandle: 
       <h2>{r.reference} · {r.patient}</h2>
       <p className="ud-muted">Sent {when(r.createdAt)} · {r.language === 'hi' ? 'Hindi' : r.language === 'hinglish' ? 'Hinglish' : 'English'}{r.reason ? ` · “${r.reason}”` : ''}</p>
 
+      {canHandle && open && unverified && (
+        <div className="ud-script ud-script-first">
+          <b>First, call the patient</b> {dialable ? <a href={`tel:${r.mobile}`} className="hw-btn hw-sm"><Phone size={14} /> {r.mobile}</a> : <span className="ud-muted">{r.mobile}</span>}
+          <p style={{ margin: '8px 0 0' }}>
+            “Namaste, I'm calling from Doctor Dekho. Is this {r.patient.split(' ')[0]}? You asked to see {r.doctorName} on {day(r.preferredDate)}, {r.preferredSlot}.
+            I'll check with the clinic and call you back.”
+          </p>
+          <p className="ud-muted" style={{ margin: '6px 0 0' }}>
+            They booked without the WhatsApp code, so this number hasn't been checked. Nothing goes to it on WhatsApp until you record what the clinic said.
+            If it's a wrong number or nobody asked, cancel the request.
+          </p>
+        </div>
+      )}
+
       {canHandle && open && (
         <div className="ud-script">
-          <b>Call {r.clinicName}</b> {r.clinicPhone && <a href={`tel:${r.clinicPhone}`} className="hw-btn hw-sm"><Phone size={14} /> {r.clinicPhone}</a>}
+          <b>{unverified ? 'Then call' : 'Call'} {r.clinicName}</b> {r.clinicPhone && <a href={`tel:${r.clinicPhone}`} className="hw-btn hw-sm"><Phone size={14} /> {r.clinicPhone}</a>}
           <p style={{ margin: '8px 0 0' }}>
             “Namaste, I'm calling from Doctor Dekho. A patient, {r.patient.split(' ')[0]}, would like to see {r.doctorName} on {day(r.preferredDate)}, {r.preferredSlot}.
             Is the doctor sitting then, and what time should they come?”
@@ -141,6 +157,7 @@ function RequestSide({ id, canHandle, me, onChanged }: { id: string; canHandle: 
           <button type="button" className="hw-btn hw-btn-primary" onClick={() => setMode('confirmed')}>Clinic confirmed</button>
           <button type="button" className="hw-btn" onClick={() => setMode('suggested')}>Another time</button>
           <button type="button" className="hw-btn" onClick={() => setMode('declined')}>Clinic declined</button>
+          {unverified && <button type="button" className="hw-btn" disabled={busy} onClick={() => send('cancelled', { note: 'Wrong number, or the patient did not ask' })}>Wrong number</button>}
           {!r.assignedTo && <button type="button" className="hw-btn hw-sm" onClick={() => unclaimedService.assignRequest(r.id, me).then(() => { load(); onChanged(); })}>Take it</button>}
         </div>
       )}

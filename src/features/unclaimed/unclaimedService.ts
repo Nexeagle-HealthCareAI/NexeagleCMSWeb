@@ -160,6 +160,8 @@ export interface RequestRow {
   preferredSlot: string;
   status: string;
   route?: string | null;
+  /** False when the patient gave a number without the WhatsApp code: call the patient before the clinic. */
+  mobileVerified?: boolean;
   linkState?: string | null;
   dueAt: string;
   overdue: boolean;

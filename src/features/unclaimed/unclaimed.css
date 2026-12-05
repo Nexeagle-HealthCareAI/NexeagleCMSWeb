@@ -20,6 +20,7 @@ button.ud-stat.on { border: 1.5px solid #4F46E5; background: #F5F6FF; }
 .ud-side h2 { margin: 0; font-size: 17px; }
 .ud-script { background: #F9FAFB; border: 1px solid #EAECF0; border-radius: 10px; padding: 10px 12px; font-size: 13.5px; line-height: 1.5; color: #344054; }
 .ud-script b { color: #101828; }
+.ud-script-first { background: #FFFAEB; border-color: #FEDF89; margin-bottom: 10px; }
 .ud-outcomes { display: flex; flex-wrap: wrap; gap: 8px; }
 .ud-chamber { border: 1px solid #EAECF0; border-radius: 12px; padding: 12px; display: flex; flex-direction: column; gap: 10px; background: #FCFCFD; }
 .ud-days { display: flex; flex-wrap: wrap; gap: 6px; }

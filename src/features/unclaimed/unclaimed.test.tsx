@@ -89,6 +89,31 @@ describe('Unclaimed doctors (CMS)', () => {
     expect(post).toHaveBeenCalledWith('/unclaimed/requests/r1/outcome', expect.objectContaining({ status: 'confirmed', date: '2026-12-02', time: '17:30', tokenNote: 'Token 12' }));
   });
 
+  it('asks the team to call the patient first when the number was not verified, and can cancel a wrong number', async () => {
+    const unverified = { ...request, mobileVerified: false };
+    get.mockImplementation((url: string) => Promise.resolve(
+      url === '/unclaimed/requests' ? ok([unverified]) : url === '/unclaimed/requests/r1' ? ok({ request: unverified, history: [], alternatives: [] }) : routes(url)));
+    const user = userEvent.setup();
+    at(<RequestsPage />);
+    expect(await screen.findByText('Number not verified')).toBeInTheDocument();
+    await user.click(screen.getByText('Rukhsana Kumari'));
+    const side = await screen.findByRole('complementary', { name: 'Request DD-7K3Q' });
+    expect(within(side).getByText('First, call the patient')).toBeInTheDocument();
+    expect(within(side).getByRole('link', { name: /9876500011/ })).toHaveAttribute('href', 'tel:9876500011');
+    expect(within(side).getByText(/Then call Seemanchal Nursing Home/)).toBeInTheDocument();
+    await user.click(within(side).getByRole('button', { name: 'Wrong number' }));
+    expect(post).toHaveBeenCalledWith('/unclaimed/requests/r1/outcome', expect.objectContaining({ status: 'cancelled' }));
+  });
+
+  it('shows no extra step for a verified number', async () => {
+    const user = userEvent.setup();
+    at(<RequestsPage />);
+    await user.click(await screen.findByText('Rukhsana Kumari'));
+    const side = await screen.findByRole('complementary', { name: 'Request DD-7K3Q' });
+    expect(within(side).queryByText('First, call the patient')).not.toBeInTheDocument();
+    expect(within(side).queryByRole('button', { name: 'Wrong number' })).not.toBeInTheDocument();
+  });
+
   it('shows the follow-ups a person should handle and closes one', async () => {
     const user = userEvent.setup();
     at(<FollowUpsPage />);
