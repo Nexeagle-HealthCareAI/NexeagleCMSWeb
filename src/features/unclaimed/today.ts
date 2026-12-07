@@ -8,7 +8,7 @@ export type Ask = 'none' | 'when' | 'note';
 export interface TodayInput { date?: string; time?: string; tokenNote?: string; note?: string }
 
 export interface TodayAction {
-  key: '1' | '2' | '3';
+  key: '1' | '2' | '3' | '4';
   label: string;
   ask: Ask;
   /** Required note (rejecting a claim). */
@@ -28,10 +28,18 @@ export const TYPE_LABEL: Record<TodayItem['type'], string> = {
 };
 
 /** The script to read out, with the names filled in. */
+/** A request whose patient gave a number without the WhatsApp code: the team calls the patient before the clinic. */
+export const unverified = (i: TodayItem) => i.type === 'request' && i.callWho === 'the patient';
+
 export function scriptFor(i: TodayItem): string {
   const doctor = i.title.split(' → ')[1] ?? i.title.split(':')[0];
   switch (i.type) {
-    case 'request': return `“Namaste, I’m calling from Doctor Dekho. A patient would like to see ${doctor} on ${i.facts.find((f) => f.k === 'Wants')?.v ?? 'the day they asked for'}. Can you give them a token?”`;
+    case 'request':
+      if (unverified(i)) {
+        const first = i.facts.find((f) => f.k === 'Patient')?.v.split(' ')[0];
+        return `“Namaste, I’m calling from Doctor Dekho. Is this ${first ?? 'the patient'}? You asked to see ${doctor} on ${i.facts.find((f) => f.k === 'Wants')?.v ?? 'the day you chose'}. I’ll check with the clinic and call you back.” Then call the clinic.`;
+      }
+      return `“Namaste, I’m calling from Doctor Dekho. A patient would like to see ${doctor} on ${i.facts.find((f) => f.k === 'Wants')?.v ?? 'the day they asked for'}. Can you give them a token?”`;
     case 'help': return '“I can help you find the right doctor, but I can’t give medical advice. If it is severe or sudden, please call 108 now.”';
     case 'follow': return '“This is Doctor Dekho, following up on your visit. Would you like another day, another doctor nearby, or is everything fine?”';
     case 'claim': return `“Doctor Dekho here. ${i.title.split(':')[0]}’s profile was claimed today. I’m only checking it was done by the clinic before we mark it as claimed.”`;
@@ -54,6 +62,8 @@ export function actionsFor(i: TodayItem): TodayAction[] {
           run: (x) => unclaimedService.outcome(id, { status: 'suggested', date: x.date, time: x.time || undefined }) },
         { key: '3', label: 'Can’t see them', ask: 'none', perm: PERM.handle, done: 'Declined. Partner doctors offered to the patient.',
           run: () => unclaimedService.outcome(id, { status: 'declined' }) },
+        ...(unverified(i) ? [{ key: '4' as const, label: 'Wrong number', ask: 'none' as const, perm: PERM.handle, done: 'Cancelled. Nothing was sent to that number.',
+          run: () => unclaimedService.outcome(id, { status: 'cancelled', note: 'Wrong number, or the patient did not ask' }) }] : []),
       ];
     case 'help':
       return [

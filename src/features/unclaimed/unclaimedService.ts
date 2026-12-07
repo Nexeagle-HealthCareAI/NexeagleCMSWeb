@@ -410,12 +410,20 @@ export function daysText(days: ScheduleDay[]): string {
   return [...groups.entries()].map(([hours, list]) => `${list.join(', ')} ${hours}`).join(' · ');
 }
 
-export const when = (iso?: string | null) => (iso ? new Date(iso).toLocaleString('en-IN', { dateStyle: 'medium', timeStyle: 'short' }) : '');
-export const day = (iso?: string | null) => (iso ? new Date(iso).toLocaleDateString('en-IN', { weekday: 'short', day: 'numeric', month: 'short' }) : '');
+/**
+ * The 1HMS API stores times in UTC and sends them without a zone ("2026-12-07T05:47:00"), which the browser would read as
+ * local time, 5½ hours out in India. A time with no zone is read as UTC; a bare date ("2026-12-09") is left as a date.
+ */
+export function utcDate(iso: string): Date {
+  return new Date(/T\d{2}:\d{2}(:\d{2}(\.\d+)?)?$/.test(iso) ? `${iso}Z` : iso);
+}
+
+export const when = (iso?: string | null) => (iso ? utcDate(iso).toLocaleString('en-IN', { dateStyle: 'medium', timeStyle: 'short' }) : '');
+export const day = (iso?: string | null) => (iso ? utcDate(iso).toLocaleDateString('en-IN', { weekday: 'short', day: 'numeric', month: 'short' }) : '');
 
 /** "in 42 min" / "12 min late" against a due time. */
 export function dueText(dueAt: string, now = Date.now()): string {
-  const mins = Math.round((new Date(dueAt).getTime() - now) / 60000);
+  const mins = Math.round((utcDate(dueAt).getTime() - now) / 60000);
   if (mins >= 0) return mins < 60 ? `in ${mins} min` : `in ${Math.floor(mins / 60)} h ${mins % 60} min`;
   const late = -mins;
   return late < 60 ? `${late} min late` : `${Math.floor(late / 60)} h ${late % 60} min late`;

@@ -7,7 +7,7 @@ import DoctorForm from './DoctorForm';
 import LinkTo1hms from './LinkTo1hms';
 import { usePhone } from './usePhone';
 import { emptyDoctor, toWrite } from './drafts';
-import { PERM, STATUS_LABEL, day, errorMessage, unclaimedService, type DoctorAdmin, type DoctorWrite } from './unclaimedService';
+import { PERM, STATUS_LABEL, day, errorMessage, utcDate, unclaimedService, type DoctorAdmin, type DoctorWrite } from './unclaimedService';
 import '../healthWiki/healthWiki.css';
 import './unclaimed.css';
 
@@ -15,7 +15,7 @@ import './unclaimed.css';
 const SITE = (import.meta.env.VITE_DOCTOR_DEKHO_URL || 'https://doctordekho.nexeagle.com').replace(/\/$/, '');
 
 const DELIST: [string, string][] = [['doctor_asked', 'The doctor asked'], ['wrong_data', 'Details are wrong'], ['repeated_failures', 'Patients keep finding it closed'], ['not_rechecked', 'Can’t be rechecked'], ['other', 'Something else']];
-const recent = (iso?: string | null) => !!iso && Date.now() - new Date(iso).getTime() < 90 * 24 * 3600 * 1000;
+const recent = (iso?: string | null) => !!iso && Date.now() - utcDate(iso).getTime() < 90 * 24 * 3600 * 1000;
 
 // Add or edit one unclaimed doctor. On the right: what still stops publishing (the API checks the same list), the actions, and how
 // the profile is doing (requests, visits, Call and Directions taps in 30 days).

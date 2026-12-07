@@ -5,7 +5,7 @@ import { toast } from 'sonner';
 import { useAuthStore } from '../../store/useAuthStore';
 import DoctorDekhoEyebrow from './DoctorDekhoEyebrow';
 import { TYPE_LABEL, actionsFor, scriptFor, slotTime, visible, type TodayAction, type TodayInput } from './today';
-import { dueText, errorMessage, unclaimedService, type TodayItem } from './unclaimedService';
+import { dueText, utcDate, errorMessage, unclaimedService, type TodayItem } from './unclaimedService';
 import '../healthWiki/healthWiki.css';
 import './unclaimed.css';
 
@@ -114,7 +114,7 @@ export default function TodayPage() {
       else if (e.key === 'k' && at > 0) { setSelKey(list[at - 1].key); setAsking(null); }
       else if (e.key === 'u') undo();
       else if (e.key === 'Escape') setAsking(null);
-      else if (current && ['1', '2', '3'].includes(e.key)) {
+      else if (current && ['1', '2', '3', '4'].includes(e.key)) {
         const a = actionsFor(current).find((x) => x.key === e.key);
         if (a) { e.preventDefault(); pick(current, a); }
       } else return;
@@ -164,7 +164,7 @@ export default function TodayPage() {
         <section className="td-list" aria-label="To do">
           {list.map((i) => (
             <button key={i.key} type="button" className={`td-row ${current?.key === i.key ? 'on' : ''}`} onClick={() => { setSelKey(i.key); setAsking(null); }}>
-              <span className={`td-bar-mark ${i.late ? 'late' : i.dueAt && new Date(i.dueAt).getTime() - now < 3600_000 ? 'soon' : ''}`} />
+              <span className={`td-bar-mark ${i.late ? 'late' : i.dueAt && utcDate(i.dueAt).getTime() - now < 3600_000 ? 'soon' : ''}`} />
               <span className="td-row-main">
                 <span className="td-row-top"><span className={`td-kind ${i.type}`}>{TYPE_LABEL[i.type]}</span><b>{i.title}</b></span>
                 <span className="ud-muted td-ellipsis">{i.subtitle}</span>

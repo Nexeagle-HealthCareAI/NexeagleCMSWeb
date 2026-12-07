@@ -66,6 +66,28 @@ describe('Today', () => {
     expect(post).toHaveBeenCalledWith('/unclaimed/requests/r1/outcome', { status: 'confirmed', date: '2026-12-02', time: '17:30', tokenNote: 'Token 12' });
   });
 
+  it('has the team call the patient first when the number was not verified, and can cancel a wrong number', async () => {
+    const unverified = { ...request, callWho: 'the patient', callNumber: '9999900012', why: 'new request; number not verified, so call the patient first',
+      facts: [{ k: 'Patient', v: 'Rukhsana Kumari · DD-7K3Q' }, { k: 'Wants', v: 'Wed 2 Dec, evening' }, { k: 'Mobile', v: '9999900012 (not verified)' }] };
+    get.mockImplementation((url: string) => Promise.resolve(url === '/unclaimed/today' ? ok([unverified]) : ok(null)));
+    const user = userEvent.setup();
+    const view = at(<TodayPage />);
+    const now = await screen.findByRole('region', { name: /Request: Rukhsana/ });
+    expect(within(now).getByRole('link', { name: /Call the patient · 9999900012/ })).toHaveAttribute('href', 'tel:9999900012');
+    expect(within(now).getByText(/Is this Rukhsana\? You asked to see Dr\. S\. Rahman/)).toBeInTheDocument();
+    await user.keyboard('4');
+    expect(await screen.findByRole('status')).toHaveTextContent(/Nothing was sent to that number/);
+    view.unmount();
+    expect(post).toHaveBeenCalledWith('/unclaimed/requests/r1/outcome', { status: 'cancelled', note: 'Wrong number, or the patient did not ask' });
+  });
+
+  it('shows no Wrong number for a request whose number was verified', async () => {
+    at(<TodayPage />);
+    const now = await screen.findByRole('region', { name: /Request: Rukhsana/ });
+    expect(within(now).queryByRole('button', { name: /Wrong number/ })).not.toBeInTheDocument();
+    expect(within(now).getByText(/A patient would like to see/)).toBeInTheDocument();
+  });
+
   it('Undo really undoes, and rejecting a claim needs a reason', async () => {
     const user = userEvent.setup();
     const view = at(<TodayPage />);

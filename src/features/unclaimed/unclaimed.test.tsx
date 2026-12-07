@@ -19,7 +19,7 @@ import RequestsPage from './RequestsPage';
 import FollowUpsPage from './FollowUpsPage';
 import ClaimsPage from './ClaimsPage';
 import { draftFrom, hasContent, readToForm, emptyDoctor } from './drafts';
-import { daysText, dueText } from './unclaimedService';
+import { daysText, dueText, utcDate } from './unclaimedService';
 
 const ok = (data: unknown) => ({ data: { success: true, data } });
 const summary = {
@@ -87,6 +87,14 @@ describe('Unclaimed doctors (CMS)', () => {
     await user.type(within(side).getByLabelText('Token or note for the patient'), 'Token 12');
     await user.click(within(side).getByRole('button', { name: 'Confirm and tell the patient' }));
     expect(post).toHaveBeenCalledWith('/unclaimed/requests/r1/outcome', expect.objectContaining({ status: 'confirmed', date: '2026-12-02', time: '17:30', tokenNote: 'Token 12' }));
+  });
+
+  it('reads API times without a zone as UTC, and leaves zoned times and bare dates alone', () => {
+    expect(utcDate('2026-12-07T05:47:00.595').toISOString()).toBe('2026-12-07T05:47:00.595Z');
+    expect(utcDate('2026-12-07T05:47:00').toISOString()).toBe('2026-12-07T05:47:00.000Z');
+    expect(utcDate('2026-12-07T05:47:00Z').toISOString()).toBe('2026-12-07T05:47:00.000Z');
+    expect(utcDate('2026-12-07T11:17:00+05:30').toISOString()).toBe('2026-12-07T05:47:00.000Z');
+    expect(dueText('2026-12-07T07:47:00', Date.parse('2026-12-07T05:47:00Z'))).toBe('in 2 h 0 min');
   });
 
   it('asks the team to call the patient first when the number was not verified, and can cancel a wrong number', async () => {
