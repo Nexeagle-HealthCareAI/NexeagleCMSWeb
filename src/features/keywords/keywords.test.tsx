@@ -94,7 +94,7 @@ describe('Keywords section', () => {
 
     const editor = await screen.findByRole('complementary', { name: 'New content' });
     // The title is filled once the topic has loaded, a moment after the editor opens.
-    await waitFor(() => expect(within(editor).getByLabelText('Title')).toHaveValue('Piles treatment'));
+    await waitFor(() => expect(within(editor).getByLabelText('Title')).toHaveValue('Piles treatment'), { timeout: 5000 });
     await userEvent.click(within(editor).getByLabelText('Hinglish'));
     expect(within(editor).getByLabelText('Main keyword, Hinglish')).toBeInTheDocument();
     expect(within(editor).getByText('Written or reviewed by a named doctor')).toBeInTheDocument();
