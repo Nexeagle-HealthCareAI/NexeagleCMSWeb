@@ -30,6 +30,16 @@ function SaveBar({ note, dirty, saving, onSave }: { note: string; dirty: boolean
   );
 }
 
+/** False once the editor has closed, so a save finishing late changes nothing on screen. */
+function useMounted() {
+  const mounted = useRef(true);
+  useEffect(() => {
+    mounted.current = true;
+    return () => { mounted.current = false; };
+  }, []);
+  return mounted;
+}
+
 async function saveVersion(doc: DocDetail, blob: Blob, onSaved: (fresh: DocDetail) => void): Promise<boolean> {
   try {
     const fresh = await docsService.saveFile(doc.documentId, blob, doc.versionNumber);
@@ -49,6 +59,7 @@ export function WordEditor({ doc, onSaved, onDirty }: EditorProps) {
   const [dirty, setDirty] = useState(false);
   const [saving, setSaving] = useState(false);
   const latest = useRef<string | null>(null);
+  const mounted = useMounted();
 
   useEffect(() => {
     let alive = true;
@@ -82,11 +93,11 @@ export function WordEditor({ doc, onSaved, onDirty }: EditorProps) {
     try {
       const { docxBlob } = await import('./docxWriter');
       const blob = await docxBlob(JSON.parse(latest.current));
-      if (await saveVersion(doc, blob, onSaved)) { setDirty(false); onDirty(false); }
+      if (await saveVersion(doc, blob, onSaved) && mounted.current) { setDirty(false); onDirty(false); }
     } catch (e) {
       toast.error(errorMessage(e, 'Could not make the Word file.'));
     } finally {
-      setSaving(false);
+      if (mounted.current) setSaving(false);
     }
   };
 
@@ -111,6 +122,7 @@ export function SheetEditor({ doc, onSaved, onDirty }: EditorProps) {
   const [draft, setDraft] = useState('');
   const [saving, setSaving] = useState(false);
   const original = useRef<ArrayBuffer | null>(null);
+  const mounted = useMounted();
   const dirty = Object.values(edits).some(e => Object.keys(e).length > 0);
 
   useEffect(() => {
@@ -177,12 +189,12 @@ export function SheetEditor({ doc, onSaved, onDirty }: EditorProps) {
     setSaving(true);
     try {
       const { saveXlsx } = await import('./xlsxWriter');
+      const { readXlsx } = await import('./xlsxReader');
       const blob = await saveXlsx(original.current.slice(0), edits);
-      if (await saveVersion(doc, blob, onSaved)) {
-        // The saved file becomes the one edits are made on, and the grid shows it at once.
-        const saved = await blob.arrayBuffer();
-        const { readXlsx } = await import('./xlsxReader');
-        const read = await readXlsx(saved.slice(0));
+      // Read the new file before sending it, so the grid can switch to it the moment the save succeeds.
+      const saved = await blob.arrayBuffer();
+      const read = await readXlsx(saved.slice(0));
+      if (await saveVersion(doc, blob, onSaved) && mounted.current) {
         original.current = saved;
         setSheets(read);
         setEdits({});
@@ -190,7 +202,7 @@ export function SheetEditor({ doc, onSaved, onDirty }: EditorProps) {
     } catch (e) {
       toast.error(errorMessage(e, 'Could not make the Excel file.'));
     } finally {
-      setSaving(false);
+      if (mounted.current) setSaving(false);
     }
   };
 
