@@ -22,6 +22,7 @@ import HelpCallsPage from './features/unclaimed/HelpCallsPage';
 import FollowUpsPage from './features/unclaimed/FollowUpsPage';
 import ClaimsPage from './features/unclaimed/ClaimsPage';
 import MyProfile from './features/profile/pages/MyProfile';
+import ConnectClaudePage from './features/connect/ConnectClaudePage';
 import LiveSupport from './features/support/pages/LiveSupport';
 import PlanCalculatorPage from './features/subscriptions/PlanCalculatorPage';
 import DataMigrationPage from './features/dataMigration/pages/DataMigrationPage';
@@ -144,6 +145,8 @@ function App() {
         <Routes>
           <Route path="/partner-dashboard/:token" element={<PartnerDashboard />} />
           <Route path="/login" element={<Login />} />
+          {/* Claude sends a team member here to connect it to their Daily Work Board (OAuth sign-in). */}
+          <Route path="/connect/claude" element={<ProtectedRoute><ConnectClaudePage /></ProtectedRoute>} />
           <Route path="/change-password" element={
             <ProtectedRoute allowWhilePasswordChange>
               <ChangePassword />

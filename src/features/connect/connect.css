@@ -1,0 +1,40 @@
+/* Connect Claude (a page of its own, outside the app shell) and My profile → Connected apps. */
+.cc-page { min-height: 100vh; display: flex; flex-wrap: wrap; background: var(--background); font-family: var(--font-family); }
+.cc-side { flex: 1 1 340px; background: var(--side-bg); color: var(--side-ink); padding: 48px 40px; box-sizing: border-box; display: flex; flex-direction: column; gap: 16px; }
+.cc-brand { font-weight: 700; font-size: 18px; color: #fff; }
+.cc-side h2 { margin: 24px 0 0; font-size: 28px; line-height: 1.25; color: #fff; }
+.cc-side p { margin: 0; font-size: 15px; line-height: 1.6; max-width: 380px; }
+.cc-side .cc-side-foot { margin-top: auto; font-size: 13px; color: var(--side-muted); }
+.cc-main { flex: 999 1 520px; min-width: 0; padding: 48px 16px; box-sizing: border-box; display: flex; justify-content: center; align-items: flex-start; }
+.cc-card { width: 100%; max-width: 560px; background: var(--surface); border: 1px solid var(--line); border-radius: 16px; box-shadow: var(--shadow-card); padding: 28px; box-sizing: border-box; display: flex; flex-direction: column; gap: 20px; }
+.cc-head { display: flex; align-items: center; gap: 14px; }
+.cc-icon { flex: 0 0 48px; height: 48px; border-radius: 12px; background: #EEF2FF; color: var(--primary); display: flex; align-items: center; justify-content: center; }
+.cc-head h1 { margin: 0; font-size: 21px; color: var(--ink); }
+.cc-sub { margin: 4px 0 0; font-size: 14px; color: var(--text-secondary); }
+.cc-sub b { color: var(--ink); }
+.cc-list h3 { margin: 0 0 10px; font-size: 12px; font-weight: 600; color: var(--text-secondary); text-transform: uppercase; letter-spacing: .04em; }
+.cc-list ul { margin: 0; padding: 0; list-style: none; display: flex; flex-direction: column; gap: 10px; font-size: 15px; color: var(--ink); }
+.cc-list li { display: flex; gap: 10px; align-items: flex-start; }
+.cc-list li svg { flex: 0 0 18px; margin-top: 2px; }
+.cc-never { background: #F9FAFB; border-radius: 12px; padding: 16px; }
+.cc-never ul { font-size: 14px; color: #344054; gap: 8px; }
+.cc-yes { color: var(--success); }
+.cc-no { color: #B42318; }
+.cc-hint { margin: 0; font-size: 13px; line-height: 1.55; color: var(--text-secondary); }
+.cc-error { margin: 0; font-size: 14px; color: var(--danger); }
+.cc-actions { display: flex; gap: 12px; justify-content: flex-end; flex-wrap: wrap; }
+.cc-btn { min-height: 44px; padding: 0 18px; border-radius: 10px; border: 1px solid var(--line-strong); background: var(--surface); color: #344054; font: 600 14px var(--font-family); cursor: pointer; }
+.cc-btn:disabled { opacity: .55; cursor: not-allowed; }
+.cc-btn:focus-visible { outline: 2px solid var(--primary); outline-offset: 2px; }
+.cc-btn-primary { border: none; background: var(--primary); color: #fff; padding: 0 22px; }
+.cc-btn-primary:hover:not(:disabled) { background: var(--primary-hover); }
+
+.cc-empty { margin: 12px 0 0; padding: 14px 16px; border: 1px dashed var(--line-strong); border-radius: 10px; font-size: 14px; line-height: 1.55; color: var(--text-secondary); }
+.cc-empty b, .cc-summary b { color: var(--ink); }
+.cc-summary { margin: 12px 0 8px; font-size: 14px; color: var(--text-secondary); }
+.cc-table-wrap { overflow-x: auto; }
+.cc-table { width: 100%; min-width: 480px; border-collapse: collapse; font-size: 14px; color: var(--ink); }
+.cc-table th { text-align: left; font-size: 12px; font-weight: 600; color: var(--text-secondary); text-transform: uppercase; letter-spacing: .04em; padding: 8px 8px 8px 0; }
+.cc-table td { padding: 10px 8px 10px 0; border-top: 1px solid var(--line); }
+.cc-right { text-align: right; }
+.cc-sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }

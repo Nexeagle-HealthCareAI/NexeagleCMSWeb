@@ -6,6 +6,8 @@ import { useAuthStore } from '../../../store/useAuthStore';
 import { adminService, type PermissionDto } from '../../admin/services/adminService';
 import { openAreas } from '../../admin/accessAreas';
 import PhotoControl from '../PhotoControl';
+import ConnectedApps from '../../connect/ConnectedApps';
+import { CLAUDE_PERMISSION } from '../../connect/connectService';
 import { problem, profileService, type Profile } from '../services/profileService';
 import '../profile.css';
 
@@ -126,6 +128,8 @@ export default function MyProfile() {
                 )}
                 <p className="pf-hint">Need something else? Ask an administrator in Users &amp; access.</p>
             </section>
+
+            {permissions.includes(CLAUDE_PERMISSION) && <ConnectedApps />}
 
             <section className="pf-card" aria-labelledby="pf-security">
                 <h2 id="pf-security"><KeyRound size={18} aria-hidden="true" /> Password</h2>

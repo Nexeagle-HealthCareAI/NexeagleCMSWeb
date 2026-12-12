@@ -461,7 +461,7 @@ export default function ItemDrawer({ itemId, items, users, statuses, currentUser
             <li key={c.commentId} className={currentUserId && c.mentionUserIds?.includes(currentUserId) ? 'is-for-me' : undefined}>
               <Avatar name={c.authorName} />
               <div>
-                <p className="wk-comment-meta"><strong>{c.authorName}</strong> <span>{formatWhen(c.createdAt)}</span>
+                <p className="wk-comment-meta"><strong>{c.authorName}</strong>{c.via === 'claude' && <span className="wk-via">via Claude</span>} <span>{formatWhen(c.createdAt)}</span>
                   {(canDelete || (canEdit && c.authorUserId === currentUserId)) && <button type="button" className="wk-link" onClick={() => void removeComment(c.commentId)}>Remove</button>}
                 </p>
                 <p className="wk-comment-body">{tags(c.body)}</p>
@@ -485,7 +485,7 @@ export default function ItemDrawer({ itemId, items, users, statuses, currentUser
         </div>
         {showHistory && (
           <ul className="wk-history">
-            {item.history.map(h => <li key={h.historyId}><strong>{h.actorName}</strong> {describeChange(h.field, h.oldValue, h.newValue)} <span>{formatWhen(h.createdAt)}</span></li>)}
+            {item.history.map(h => <li key={h.historyId}><strong>{h.actorName}</strong> {describeChange(h.field, h.oldValue, h.newValue)}{h.via === 'claude' && <span className="wk-via">via Claude</span>} <span>{formatWhen(h.createdAt)}</span></li>)}
           </ul>
         )}
       </section>

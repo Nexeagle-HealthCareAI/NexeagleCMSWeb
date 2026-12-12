@@ -167,6 +167,8 @@ export interface WorkComment {
   createdAt: string;
   /** People tagged (@Name) in it. */
   mentionUserIds: string[];
+  /** 'claude' when it was written through Claude. */
+  via?: string | null;
 }
 
 /** Someone tagged you in a work item. */
@@ -193,6 +195,8 @@ export interface WorkHistoryEntry {
   oldValue: string | null;
   newValue: string | null;
   createdAt: string;
+  /** 'claude' when the change came through Claude. */
+  via?: string | null;
 }
 
 export interface WorkItemDetail extends WorkItem {
