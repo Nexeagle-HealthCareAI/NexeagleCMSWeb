@@ -1,6 +1,6 @@
 import { api } from '../../../services/api';
 import { WORK_MOCK } from '../access';
-import type { Doc, DocBin, DocComment, DocDetail, DocFolder, DocLogEntry, DocNotification, OfficeOpen, SaveCommentPayload, SaveFolderPayload } from './types';
+import type { Doc, DocBin, DocComment, DocDetail, DocFolder, DocLogEntry, DocNotification, SaveCommentPayload, SaveFolderPayload } from './types';
 import { mockDocs } from './mockDocs';
 
 // Docs tab calls (CMS API: DocsController). Every answer is { success, data, message }.
@@ -63,11 +63,15 @@ const real = {
     }
   },
   /**
-   * Signed settings for the document editor (Word, Excel and PowerPoint files). Fails with 503 when
-   * the editor is not set up on this server; the caller then shows its own preview.
+   * A Word or Excel file edited in the CMS, saved as the document's next version. baseVersion is the
+   * version that was opened: if someone saved a newer one meanwhile, the API refuses (409).
    */
-  office: async (id: string, p: { edit?: boolean; embedded?: boolean } = {}) =>
-    (await api.get(`/docs/${enc(id)}/office`, { params: { edit: !!p.edit, embedded: !!p.embedded } })).data.data as OfficeOpen,
+  saveFile: async (id: string, file: Blob, baseVersion: number) => {
+    const body = new FormData();
+    body.append('file', file, 'edited');
+    body.append('baseVersion', String(baseVersion));
+    return (await api.put(`/docs/${enc(id)}/file`, body, { headers: { 'Content-Type': 'multipart/form-data' }, timeout: 180_000 })).data.data as DocDetail;
+  },
   remove: async (id: string) => { await api.delete(`/docs/${enc(id)}`); },
   restore: async (id: string) => { await api.post(`/docs/${enc(id)}/restore`); },
   bin: async () => (await api.get('/docs/bin')).data.data as DocBin,

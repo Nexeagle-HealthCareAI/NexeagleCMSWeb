@@ -6,6 +6,7 @@ import { TaskItem, TaskList } from '@tiptap/extension-list';
 import Highlight from '@tiptap/extension-highlight';
 import { Color, TextStyle } from '@tiptap/extension-text-style';
 import TextAlign from '@tiptap/extension-text-align';
+import Image from '@tiptap/extension-image';
 import { Placeholder } from '@tiptap/extensions';
 import type { SuggestionKeyDownProps, SuggestionProps } from '@tiptap/suggestion';
 import {
@@ -22,6 +23,11 @@ interface Props {
   editable: boolean;
   /** Called on every change with the JSON (as text) and the same page as plain text, for search. */
   onChange: (content: string, text: string) => void;
+  /**
+   * Keep pictures that are in the content (a Word file being edited, whose pictures come in as data).
+   * Pages themselves have no pictures.
+   */
+  allowImages?: boolean;
 }
 
 function parse(content: string | null): object | string {
@@ -57,7 +63,7 @@ function MenuBtn({ open, onToggle, label, wide, children }: { open: boolean; onT
  * code and links, plus a "/" menu to insert blocks. Pages are kept as the editor's own JSON, never as HTML, so
  * nothing a person types can run as code; colours come from fixed palettes (pageExtensions.ts).
  */
-export default function PageEditor({ initialContent, editable, onChange }: Props) {
+export default function PageEditor({ initialContent, editable, onChange, allowImages = false }: Props) {
   // The "/" menu: the extension reports what was typed; this component draws the list.
   const [slash, setSlash] = useState<{ items: SlashItem[]; index: number; pos: React.CSSProperties; pick: (i: SlashItem) => void } | null>(null);
   const slashRef = useRef(slash);
@@ -103,6 +109,7 @@ export default function PageEditor({ initialContent, editable, onChange }: Props
       Callout,
       SlashCommands.configure({ view: () => view }),
       Placeholder.configure({ placeholder: 'Start writing, or type / to add a heading, list, coloured box or table.' }),
+      ...(allowImages ? [Image.configure({ allowBase64: true })] : []),
     ],
     content: parse(initialContent),
     editable,

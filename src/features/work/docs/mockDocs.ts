@@ -1,4 +1,4 @@
-import type { Doc, DocBin, DocComment, DocDetail, DocFolder, DocLogEntry, DocNotification, DocVersion, OfficeOpen, SaveCommentPayload, SaveFolderPayload } from './types';
+import type { Doc, DocBin, DocComment, DocDetail, DocFolder, DocLogEntry, DocNotification, DocVersion, SaveCommentPayload, SaveFolderPayload } from './types';
 
 // In-memory stand-in used when VITE_WORK_MOCK=true. Example data only; resets on reload.
 // The reader is treated as an administrator, so restricted folders are all visible here.
@@ -212,8 +212,15 @@ export const mockDocs = {
     note(documentId, 'download', versionId ? 'An earlier version' : null);
     return wait(blob);
   },
-  // The document editor is a server of its own, so the local stand-in has none: Docs shows its own previews.
-  office: async (documentId: string): Promise<OfficeOpen> => { find(documentId); throw fail(503, 'The document editor is not set up on this server yet.'); },
+  saveFile: async (documentId: string, file: Blob, baseVersion: number) => {
+    const d = find(documentId);
+    if (!/\.(docx|xlsx)$/i.test(d.name)) throw fail(400, 'Only Word (.docx) and Excel (.xlsx) files can be edited in the CMS.');
+    if (d.versionNumber !== baseVersion) throw fail(409, `Someone saved version ${d.versionNumber} while you were editing, so your changes were not saved over it.`);
+    versions.push({ versionId: id('v'), documentId, versionNumber: d.versionNumber, name: d.name, sizeBytes: d.sizeBytes, createdByName: d.updatedByName, createdAt: d.updatedAt, blob: d.blob });
+    Object.assign(d, { blob: file, sizeBytes: file.size, versionNumber: d.versionNumber + 1, updatedAt: now(), updatedByName: ME });
+    note(documentId, 'edit', 'Edited in the CMS');
+    return wait(detail(d));
+  },
   remove: async (documentId: string) => { const d = find(documentId); Object.assign(d, { isDeleted: true, deletedAt: now(), deletedByName: ME }); note(documentId, 'bin', d.name); await wait(undefined); },
   restore: async (documentId: string) => {
     const d = docs.find(x => x.documentId === documentId);

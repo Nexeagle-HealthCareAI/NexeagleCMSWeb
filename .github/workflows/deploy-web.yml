@@ -89,7 +89,6 @@ jobs:
             VITE_API_URL=${{ vars.DEV_API_URL || 'http://151.185.45.77:5002/api/v1' }}
             VITE_VITA_API_URL=${{ vars.DEV_VITA_API_URL || 'https://vita-dev.nexeagle.com' }}
             VITE_DOCTOR_DEKHO_URL=${{ vars.DEV_DOCTOR_DEKHO_URL || 'https://doctordekho-dev.nexeagle.com' }}
-            VITE_OFFICE_URL=${{ vars.DEV_OFFICE_URL || 'http://151.185.45.77:8085' }}
             VITE_MAPBOX_TOKEN=${{ secrets.VITE_MAPBOX_TOKEN }}
           tags: |
             ${{ steps.vars.outputs.image }}:${{ steps.vars.outputs.tag }}
@@ -170,7 +169,6 @@ jobs:
             VITE_API_URL=${{ vars.PROD_API_URL || 'https://cms-api.nexeagle.com/api/v1' }}
             VITE_VITA_API_URL=${{ vars.PROD_VITA_API_URL || 'https://vita.nexeagle.com' }}
             VITE_DOCTOR_DEKHO_URL=${{ vars.PROD_DOCTOR_DEKHO_URL || 'https://doctordekho.nexeagle.com' }}
-            VITE_OFFICE_URL=${{ vars.PROD_OFFICE_URL }}
             VITE_MAPBOX_TOKEN=${{ secrets.VITE_MAPBOX_TOKEN }}
           tags: |
             ${{ steps.vars.outputs.image }}:${{ steps.vars.outputs.tag }}
