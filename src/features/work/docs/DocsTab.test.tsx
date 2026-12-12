@@ -177,6 +177,8 @@ describe('Docs tab', () => {
 
     await user.click(within(full).getByRole('button', { name: 'Save as new version' }));
     expect(await within(full).findByText('Version 2')).toBeInTheDocument();
-    expect(await within(full).findByRole('cell', { name: 'Cell B2: 15000' }, { timeout: 4000 })).toBeInTheDocument();
+    // "No changes" appears only when the save has finished completely.
+    expect(await within(full).findByText('No changes', {}, { timeout: 4000 })).toBeInTheDocument();
+    expect(within(full).getByRole('cell', { name: 'Cell B2: 15000' })).toBeInTheDocument();
   }, 20_000);
 });
