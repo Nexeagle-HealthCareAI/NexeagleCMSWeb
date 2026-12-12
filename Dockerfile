@@ -14,6 +14,10 @@ ARG VITE_VITA_API_URL
 ENV VITE_VITA_API_URL=$VITE_VITA_API_URL
 ARG VITE_DOCTOR_DEKHO_URL
 ENV VITE_DOCTOR_DEKHO_URL=$VITE_DOCTOR_DEKHO_URL
+# The document editor (ONLYOFFICE) for Word, Excel and PowerPoint files in Docs. Its address is allowed
+# in the page's security policy (vite.config.ts). Unset: Docs keeps its own previews.
+ARG VITE_OFFICE_URL
+ENV VITE_OFFICE_URL=$VITE_OFFICE_URL
 RUN npm run build
 
 FROM nginx:alpine

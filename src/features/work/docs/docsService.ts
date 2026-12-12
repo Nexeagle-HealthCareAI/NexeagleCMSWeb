@@ -1,6 +1,6 @@
 import { api } from '../../../services/api';
 import { WORK_MOCK } from '../access';
-import type { Doc, DocBin, DocComment, DocDetail, DocFolder, DocLogEntry, DocNotification, SaveCommentPayload, SaveFolderPayload } from './types';
+import type { Doc, DocBin, DocComment, DocDetail, DocFolder, DocLogEntry, DocNotification, OfficeOpen, SaveCommentPayload, SaveFolderPayload } from './types';
 import { mockDocs } from './mockDocs';
 
 // Docs tab calls (CMS API: DocsController). Every answer is { success, data, message }.
@@ -62,6 +62,12 @@ const real = {
       throw await readBlobError(e);
     }
   },
+  /**
+   * Signed settings for the document editor (Word, Excel and PowerPoint files). Fails with 503 when
+   * the editor is not set up on this server; the caller then shows its own preview.
+   */
+  office: async (id: string, p: { edit?: boolean; embedded?: boolean } = {}) =>
+    (await api.get(`/docs/${enc(id)}/office`, { params: { edit: !!p.edit, embedded: !!p.embedded } })).data.data as OfficeOpen,
   remove: async (id: string) => { await api.delete(`/docs/${enc(id)}`); },
   restore: async (id: string) => { await api.post(`/docs/${enc(id)}/restore`); },
   bin: async () => (await api.get('/docs/bin')).data.data as DocBin,
