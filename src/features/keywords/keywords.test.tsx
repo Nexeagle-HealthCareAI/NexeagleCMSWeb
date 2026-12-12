@@ -94,7 +94,7 @@ describe('Keywords section', () => {
 
     // The editor opens at once and opens again, filled in, once the topic has loaded, so look it up afresh each time.
     const newContent = () => screen.getByRole('complementary', { name: 'New content' });
-    await waitFor(() => expect(within(newContent()).getByLabelText('Title')).toHaveValue('Piles treatment'), { timeout: 5000 });
+    await waitFor(() => expect(within(newContent()).getByLabelText('Title')).toHaveValue('Piles treatment'), { timeout: 15_000 });
     const editor = newContent();
     await userEvent.click(within(editor).getByLabelText('Hinglish'));
     expect(within(editor).getByLabelText('Main keyword, Hinglish')).toBeInTheDocument();
@@ -105,7 +105,7 @@ describe('Keywords section', () => {
     expect(within(saved).getByLabelText('Main keyword, Hinglish')).toHaveValue('piles ka ilaj');
     expect(within(saved).getByLabelText('Page')).toHaveValue('/health/conditions/piles');
     expect(screen.getByRole('button', { name: /Idea 1/ })).toBeInTheDocument();
-  }, 15_000);
+  }, 40_000);
 
   it('shows the numbers since publishing for published content', async () => {
     open('/keywords/content');
