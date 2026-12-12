@@ -12,6 +12,15 @@ import OnboardedHospitals from './features/dashboard/pages/OnboardedHospitals';
 import RadCentersPage from './features/radCenters/pages/RadCentersPage';
 import RadCentreDetails from './features/radCenters/pages/RadCentreDetails';
 import DoctorsPage from './features/doctors/pages/DoctorsPage';
+import UnclaimedListPage from './features/unclaimed/UnclaimedListPage';
+import UnclaimedDoctorPage from './features/unclaimed/UnclaimedDoctorPage';
+import DoctorDekhoTodayPage from './features/unclaimed/TodayPage';
+import AddDoctorPage from './features/unclaimed/AddDoctorPage';
+import DoctorDekhoOverviewPage from './features/unclaimed/OverviewPage';
+import RequestsPage from './features/unclaimed/RequestsPage';
+import HelpCallsPage from './features/unclaimed/HelpCallsPage';
+import FollowUpsPage from './features/unclaimed/FollowUpsPage';
+import ClaimsPage from './features/unclaimed/ClaimsPage';
 import MyProfile from './features/profile/pages/MyProfile';
 import ConnectClaudePage from './features/connect/ConnectClaudePage';
 import LiveSupport from './features/support/pages/LiveSupport';
@@ -158,6 +167,20 @@ function App() {
             <Route path="rad-centers" element={<RequirePermission perm="dashboard.view"><RadCentersPage /></RequirePermission>} />
             <Route path="rad-centers/:id" element={<RequirePermission perm="dashboard.view"><RadCentreDetails /></RequirePermission>} />
             <Route path="doctors" element={<DoctorsPage />} />
+            {/* Unclaimed doctors on Doctor Dekho: listed by the team, appointment by request. */}
+            <Route path="doctors/unclaimed" element={<RequirePermission perm="unclaimed.view"><UnclaimedListPage /></RequirePermission>} />
+            <Route path="doctors/unclaimed/new" element={<RequirePermission perm="unclaimed.edit"><UnclaimedDoctorPage /></RequirePermission>} />
+            <Route path="doctors/unclaimed/quick-add" element={<Navigate to="/doctors/add" replace />} />
+            <Route path="doctors/unclaimed/import" element={<Navigate to="/doctors/add" replace />} />
+            <Route path="doctor-dekho" element={<RequirePermission perm="unclaimed.view"><DoctorDekhoOverviewPage /></RequirePermission>} />
+            <Route path="doctors/today" element={<RequirePermission perm="unclaimed.view"><DoctorDekhoTodayPage /></RequirePermission>} />
+            {/* Add a doctor opens as a pop-up over the Doctors list; closing it goes back to the list. */}
+            <Route path="doctors/add" element={<RequirePermission perm="unclaimed.edit"><><UnclaimedListPage /><AddDoctorPage /></></RequirePermission>} />
+            <Route path="doctors/unclaimed/:id" element={<RequirePermission perm="unclaimed.view"><UnclaimedDoctorPage /></RequirePermission>} />
+            <Route path="doctors/requests" element={<RequirePermission perm="unclaimed.view"><RequestsPage /></RequirePermission>} />
+            <Route path="doctors/help-calls" element={<RequirePermission perm="unclaimed.view"><HelpCallsPage /></RequirePermission>} />
+            <Route path="doctors/follow-ups" element={<RequirePermission perm="unclaimed.view"><FollowUpsPage /></RequirePermission>} />
+            <Route path="doctors/claims" element={<RequirePermission perm="unclaimed.view"><ClaimsPage /></RequirePermission>} />
             {/* Partners, Leads & CRM and Referral codes were taken out of the CMS (November 2026).
                 Old links and bookmarks land on Today instead of an empty page.
                 /social is now the Facebook and Instagram section (below). */}

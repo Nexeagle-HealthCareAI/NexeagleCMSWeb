@@ -90,3 +90,5 @@
 .ne-side-out:hover { background: #172033; color: #FCA5A5; }
 
 .ne-side a:focus-visible, .ne-side button:focus-visible { outline: 2px solid #818CF8; outline-offset: 2px; }
+/* Something late (an overdue request, a help call waiting): the count turns red. */
+.ne-side-count.is-urgent { background: #D92D20; color: #fff; }

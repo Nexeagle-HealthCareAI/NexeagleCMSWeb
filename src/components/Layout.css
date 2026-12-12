@@ -195,3 +195,4 @@
 .pwa-close-btn { width: 36px; height: 36px; background: transparent; border: none; color: rgba(255, 255, 255, .8); cursor: pointer; display: flex; align-items: center; justify-content: center; }
 
 .app-layout a:focus-visible, .app-layout button:focus-visible { outline: 2px solid #6366F1; outline-offset: 2px; }
+.ne-sheet-count.is-urgent { background: #D92D20; color: #fff; }

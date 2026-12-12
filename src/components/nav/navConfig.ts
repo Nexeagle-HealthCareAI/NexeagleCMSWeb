@@ -1,6 +1,6 @@
 import type { LucideIcon } from 'lucide-react';
 import {
-    Home, Building2, ScanLine, Stethoscope, CreditCard, Tag, KeyRound, Calculator,
+    Home, Building2, ScanLine, Stethoscope, LayoutDashboard, Sun, UserPlus, CreditCard, Tag, KeyRound, Calculator,
     BarChart3, TrendingUp, MessageSquare, History, BookOpen, Siren, Bot, Route, FlaskConical, UploadCloud, Moon, Users, UserCircle, ListChecks, MessageCircle, Share2, LineChart, Search,
 } from 'lucide-react';
 import { canUseHealthWiki } from '../../features/healthWiki/access';
@@ -21,7 +21,7 @@ import { canViewKeywords } from '../../features/keywords/access';
  * `allowed` mirrors the route gates in App.tsx (RequirePermission) — the menu
  * only hides what the route would refuse anyway.
  */
-export type BadgeKey = 'today' | 'approvals' | 'chat';
+export type BadgeKey = 'today' | 'approvals' | 'chat' | 'ddwork';
 
 export interface NavItem {
     key: string;
@@ -36,6 +36,8 @@ export interface NavItem {
     badge?: BadgeKey;
     /** Paths that also count as "this page" (old URLs, detail pages). */
     alsoActive?: string[];
+    /** Active only on its own path, not on paths below it (Partner doctors at /doctors, with the Doctor Dekho pages under it). */
+    exact?: boolean;
     /** Found by the Ctrl K search but not listed in the menu (My profile opens from the name at the foot of the menu). */
     searchOnly?: boolean;
 }
@@ -60,11 +62,22 @@ export const NAV_GROUPS: NavGroup[] = [
         ],
     },
     {
-        // Every item here is also a tab on top of the customer pages (CustomerTabs).
+        // Doctor Dekho, the patient site, has its own section: it is not a 1HMS or 1Rad customer list. Its pages carry the
+        // Doctor Dekho's own group: the only way around it (its pages carry no tab bar of their own).
+        key: 'doctordekho', label: 'Doctor Dekho', items: [
+            { key: 'dd-overview', label: 'Overview', to: '/doctor-dekho', icon: LayoutDashboard, allowed: has('unclaimed.view'), keywords: 'doctor dekho overview numbers requests visits funnel coverage specialty town clinics ready 1hms' },
+            { key: 'dd-work', label: 'Work today', short: 'Work today', to: '/doctors/today', icon: Sun, allowed: has('unclaimed.view'), badge: 'ddwork', keywords: 'doctor dekho requests help calls follow-ups claims rechecks queue', alsoActive: ['/doctors/requests', '/doctors/help-calls', '/doctors/follow-ups', '/doctors/claims'] },
+            { key: 'dd-doctors', label: 'Doctors', to: '/doctors/unclaimed', icon: Stethoscope, allowed: has('unclaimed.view'), keywords: 'doctor dekho unclaimed doctors listing profiles recheck', alsoActive: ['/doctors/unclaimed/'] },
+            { key: 'dd-add', label: 'Add a doctor', short: 'Add', to: '/doctors/add', icon: UserPlus, allowed: has('unclaimed.edit'), keywords: 'doctor dekho quick add photo signboard excel import' },
+            { key: 'dd-partners', label: 'Doctors on 1HMS', short: '1HMS doctors', to: '/doctors', icon: Stethoscope, allowed: anyone, exact: true, keywords: 'doctor dekho listing featured discount delist 1hms doctors' },
+            { key: 'insights', label: 'Site insights', short: 'Insights', to: '/insights', icon: BarChart3, allowed: anyone, keywords: 'doctor dekho patient app site visits logins funnel searches appointments analytics' },
+        ],
+    },
+    {
+        // 1HMS hospitals and 1Rad centres. Every item here is also a tab on top of the customer pages (CustomerTabs).
         key: 'customers', label: 'Customers', items: [
             { key: 'hospitals', label: 'Hospitals · 1HMS', short: 'Hospitals', to: '/onboarded-hospitals', icon: Building2, allowed: has('onboarded-hospitals.view'), keywords: 'onboarded hospitals easyhms customers', alsoActive: ['/hospital/'] },
             { key: 'centres', label: 'Diagnostic centres · 1Rad', short: 'Centres', to: '/rad-centers', icon: ScanLine, allowed: has('dashboard.view'), keywords: '1rad radiology centers centres' },
-            { key: 'doctors', label: 'Doctors · Doctor Dekho', short: 'Doctors', to: '/doctors', icon: Stethoscope, allowed: anyone, keywords: 'doctor dekho listing featured' },
         ],
     },
     {
@@ -92,7 +105,6 @@ export const NAV_GROUPS: NavGroup[] = [
     {
         key: 'reports', label: 'Reports', items: [
             { key: 'growth', label: 'Platform growth', short: 'Growth', to: '/growth', icon: TrendingUp, allowed: has('dashboard.view'), keywords: 'dashboard charts hospitals doctors patients users onboarded totals analytics' },
-            { key: 'insights', label: 'Patient app insights', short: 'Insights', to: '/insights', icon: BarChart3, allowed: anyone, keywords: 'doctor dekho site visits logins funnel searches appointments analytics' },
             { key: 'demo', label: 'Demo logins', short: 'Demo logins', to: '/demo-logins', icon: KeyRound, allowed: has('marketing.view'), keywords: 'marketing qr demo', alsoActive: ['/marketing'] },
         ],
     },
@@ -145,7 +157,7 @@ export const allItems = (perms: string[]): NavItem[] => allowedGroups(perms).fla
 export const isItemActive = (item: NavItem, pathname: string): boolean => {
     if (item.to === '/') return pathname === '/';
     if (pathname === item.to) return true;
-    if (item.to !== '/support' && pathname.startsWith(item.to + '/')) return true;
+    if (!item.exact && item.to !== '/support' && pathname.startsWith(item.to + '/')) return true;
     return (item.alsoActive || []).some(p => pathname === p || pathname.startsWith(p));
 };
 

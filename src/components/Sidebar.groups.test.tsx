@@ -40,7 +40,7 @@ describe('side menu', () => {
   });
 
   it('groups pages by the job they do', () => {
-    expect(NAV_GROUPS.map(g => g.label)).toEqual(['', 'Customers', 'Billing', 'Marketing', 'Support', 'Reports', 'Content', 'AI agents', 'Admin']);
+    expect(NAV_GROUPS.map(g => g.label)).toEqual(['', 'Doctor Dekho', 'Customers', 'Billing', 'Marketing', 'Support', 'Reports', 'Content', 'AI agents', 'Admin']);
     open();
     for (const name of ['Customers', 'Billing', 'Marketing', 'Support', 'Reports', 'Content', 'AI agents', 'Admin']) {
       expect(screen.getByRole('button', { name })).toBeInTheDocument();

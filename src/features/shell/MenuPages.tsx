@@ -31,7 +31,7 @@ export const PlansPage: React.FC = () => (
 
 export const InsightsPage: React.FC = () => (
     <div className="ne-page">
-        <PageHead title="Patient app insights" sub="Doctor Dekho, the WhatsApp bot and nexeagle.com: visits, searches, bookings and sign-ins." />
+        <PageHead title="Site insights" sub="Doctor Dekho, the WhatsApp bot and nexeagle.com: visits, searches, bookings and sign-ins." />
         <InsightsTab />
     </div>
 );

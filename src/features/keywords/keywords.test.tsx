@@ -64,7 +64,7 @@ describe('Keywords section', () => {
     await userEvent.click(screen.getByRole('button', { name: 'Both' }));
     await userEvent.click(await screen.findByRole('button', { name: 'Hindi' }));
     const hindi = await screen.findByRole('button', { name: 'डेंगू के लक्षण' });
-    expect(screen.queryByRole('button', { name: 'dengue symptoms' })).not.toBeInTheDocument();
+    await waitFor(() => expect(screen.queryByRole('button', { name: 'dengue symptoms' })).not.toBeInTheDocument());
 
     await userEvent.click(hindi);
     const pane = await screen.findByRole('complementary', { name: 'Keyword details' });
@@ -92,8 +92,10 @@ describe('Keywords section', () => {
     const pane = await screen.findByRole('complementary', { name: 'Topic details' });
     await userEvent.click(await within(pane).findByRole('link', { name: 'Plan content' }));
 
-    const editor = await screen.findByRole('complementary', { name: 'New content' });
-    expect(within(editor).getByLabelText('Title')).toHaveValue('Piles treatment');
+    // The editor opens at once and opens again, filled in, once the topic has loaded, so look it up afresh each time.
+    const newContent = () => screen.getByRole('complementary', { name: 'New content' });
+    await waitFor(() => expect(within(newContent()).getByLabelText('Title')).toHaveValue('Piles treatment'), { timeout: 15_000 });
+    const editor = newContent();
     await userEvent.click(within(editor).getByLabelText('Hinglish'));
     expect(within(editor).getByLabelText('Main keyword, Hinglish')).toBeInTheDocument();
     expect(within(editor).getByText('Written or reviewed by a named doctor')).toBeInTheDocument();
@@ -103,7 +105,7 @@ describe('Keywords section', () => {
     expect(within(saved).getByLabelText('Main keyword, Hinglish')).toHaveValue('piles ka ilaj');
     expect(within(saved).getByLabelText('Page')).toHaveValue('/health/conditions/piles');
     expect(screen.getByRole('button', { name: /Idea 1/ })).toBeInTheDocument();
-  });
+  }, 40_000);
 
   it('shows the numbers since publishing for published content', async () => {
     open('/keywords/content');

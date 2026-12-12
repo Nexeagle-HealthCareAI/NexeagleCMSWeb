@@ -5,6 +5,7 @@ import { useAuthStore } from '../store/useAuthStore';
 import { useSupportStore } from '../store/useSupportStore';
 import { visibleGroups, isItemActive, FOLDED_BY_DEFAULT, FOLDING_STARTS_AT } from './nav/navConfig';
 import { useBadgeCounts } from './nav/navHelpers';
+import { useCountsStore } from '../store/useCountsStore';
 import UserAvatar from './UserAvatar';
 import './Sidebar.css';
 
@@ -36,6 +37,8 @@ const Sidebar: React.FC<SidebarProps> = ({ collapsed, onToggle }) => {
     const permissions = useAuthStore((s) => s.permissions) || [];
     const resetUnread = useSupportStore((s) => s.resetUnread);
     const badges = useBadgeCounts();
+    // Work today's count turns red when a request is overdue or a help call is waiting.
+    const ddLate = useCountsStore((s) => s.ddLate);
     const groups = visibleGroups(permissions);
 
     // Groups fold to keep the menu to one screen. Not in the narrow icon-only menu, and not for
@@ -125,7 +128,7 @@ const Sidebar: React.FC<SidebarProps> = ({ collapsed, onToggle }) => {
                                         {collapsed && count > 0 && <span className="ne-side-dot" aria-hidden="true" />}
                                     </span>
                                     {!collapsed && <span className="ne-side-text">{item.label}</span>}
-                                    {!collapsed && count > 0 && <span className="ne-side-count">{count > 99 ? '99+' : count}</span>}
+                                    {!collapsed && count > 0 && <span className={`ne-side-count ${item.badge === 'ddwork' && ddLate ? 'is-urgent' : ''}`}>{count > 99 ? '99+' : count}</span>}
                                 </NavLink>
                             );
                         })}
