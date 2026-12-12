@@ -13,6 +13,7 @@ import RadCentersPage from './features/radCenters/pages/RadCentersPage';
 import RadCentreDetails from './features/radCenters/pages/RadCentreDetails';
 import DoctorsPage from './features/doctors/pages/DoctorsPage';
 import MyProfile from './features/profile/pages/MyProfile';
+import ConnectClaudePage from './features/connect/ConnectClaudePage';
 import LiveSupport from './features/support/pages/LiveSupport';
 import PlanCalculatorPage from './features/subscriptions/PlanCalculatorPage';
 import DataMigrationPage from './features/dataMigration/pages/DataMigrationPage';
@@ -135,6 +136,8 @@ function App() {
         <Routes>
           <Route path="/partner-dashboard/:token" element={<PartnerDashboard />} />
           <Route path="/login" element={<Login />} />
+          {/* Claude sends a team member here to connect it to their Daily Work Board (OAuth sign-in). */}
+          <Route path="/connect/claude" element={<ProtectedRoute><ConnectClaudePage /></ProtectedRoute>} />
           <Route path="/change-password" element={
             <ProtectedRoute allowWhilePasswordChange>
               <ChangePassword />

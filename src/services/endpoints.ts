@@ -16,6 +16,7 @@ export const API_ENDPOINTS = {
         ROLES: '/roles',                 // GET list, POST create; /roles/:id PUT/DELETE
         PERMISSIONS: '/permissions',     // GET catalog
     },
+    CONNECT: '/connect',                 // Claude: claude/preview GET, claude/allow POST; apps GET, apps/:id DELETE, apps/all GET
     PROFILE: '/profile',                 // GET/PUT my profile; /profile/photo PUT (multipart "file") / DELETE. Photos: GET /users/:id/photo?v=
     HOSPITALS: {
         GET_ALL: '/hospitals',
