@@ -118,3 +118,13 @@ export interface DocNotification {
   isRead: boolean;
   createdAt: string;
 }
+
+/** What the API gives the browser to open a file in the document editor (ONLYOFFICE). */
+export interface OfficeOpen {
+  documentServerUrl: string;
+  /** The editor's settings, signed by the API ("token" inside). Passed to the editor unchanged. */
+  config: Record<string, unknown>;
+  /** The reader may edit this file (docs.edit, and a .docx, .xlsx or .pptx). */
+  canEdit: boolean;
+  versionNumber: number;
+}
