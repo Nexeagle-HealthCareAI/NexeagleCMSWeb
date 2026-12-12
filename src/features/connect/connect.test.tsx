@@ -34,7 +34,7 @@ describe('Connect Claude', () => {
     apiMock.post.mockResolvedValue(ok({ redirectTo: 'https://claude.ai/api/mcp/auth_callback?code=nxc_x&state=st-9' }));
     const user = userEvent.setup();
     page();
-    expect(await screen.findByRole('heading', { name: 'Connect Claude to your Daily Work Board?' })).toBeInTheDocument();
+    expect(await screen.findByRole('heading', { name: 'Connect Claude to the NexEagle CMS?' })).toBeInTheDocument();
     expect(screen.getByText(/Signed in as/)).toHaveTextContent('Aquib Hussain · goes back to claude.ai');
     const never = screen.getByRole('region', { name: 'Claude will never' });
     expect(within(never).getByText(/Delete items/)).toBeInTheDocument();
@@ -63,7 +63,7 @@ describe('Connect Claude', () => {
   it('offers no Allow when the role does not include Claude', async () => {
     apiMock.get.mockResolvedValue(ok({ ...preview, allowed: false }));
     page();
-    expect(await screen.findByRole('alert')).toHaveTextContent('Your role does not include using the board from Claude');
+    expect(await screen.findByRole('alert')).toHaveTextContent('Your role does not include using the CMS from Claude');
     expect(screen.queryByRole('button', { name: 'Allow' })).not.toBeInTheDocument();
   });
 

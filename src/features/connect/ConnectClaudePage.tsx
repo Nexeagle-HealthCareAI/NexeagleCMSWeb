@@ -44,8 +44,8 @@ export default function ConnectClaudePage() {
     <div className="cc-page">
       <aside className="cc-side">
         <div className="cc-brand">NexEagle CMS</div>
-        <h2>Work on your board from Claude</h2>
-        <p>Ask Claude what is on your plate, move an item along, add a comment or a new task. It works as you, so it sees only your boards and does only what your role allows.</p>
+        <h2>Work on the CMS from Claude</h2>
+        <p>Ask Claude what is on your plate, draft a Health Wiki article and check it for SEO, look up keywords and Google figures, or move an item along on the board. It works as you, so it sees only what you can see and does only what your role allows.</p>
         <p className="cc-side-foot">You can disconnect any time in My profile → Connected apps.</p>
       </aside>
 
@@ -54,7 +54,7 @@ export default function ConnectClaudePage() {
           <div className="cc-head">
             <span className="cc-icon" aria-hidden="true"><Link2 size={24} /></span>
             <div>
-              <h1>Connect {preview?.appName ?? 'Claude'} to your Daily Work Board?</h1>
+              <h1>Connect {preview?.appName ?? 'Claude'} to the NexEagle CMS?</h1>
               {preview && <p className="cc-sub">Signed in as <b>{preview.userName}</b> · goes back to {preview.redirectHost}</p>}
             </div>
           </div>
@@ -63,7 +63,7 @@ export default function ConnectClaudePage() {
           {error && <p className="cc-error" role="alert">{error}</p>}
 
           {preview && !preview.allowed && (
-            <p className="cc-error" role="alert">Your role does not include using the board from Claude. Ask an admin to give you “Use the Daily Work Board from Claude”.</p>
+            <p className="cc-error" role="alert">Your role does not include using the CMS from Claude. Ask an admin to give you “Use the CMS from Claude”.</p>
           )}
 
           {preview && preview.allowed && (
@@ -76,7 +76,7 @@ export default function ConnectClaudePage() {
                 <h3 id="cc-never">Claude will never</h3>
                 <ul>{preview.neverDo.map(c => <li key={c}><X size={18} className="cc-no" aria-hidden="true" /><span>{c}</span></li>)}</ul>
               </section>
-              <p className="cc-hint">Everything Claude does is saved under your name in the board's history, marked “via Claude”. The connection ends after 30 days without use, when you disconnect, or when your account is switched off.</p>
+              <p className="cc-hint">Everything Claude does is saved under your name, marked “via Claude”. The connection ends after 30 days without use, when you disconnect, or when your account is switched off.</p>
             </>
           )}
 

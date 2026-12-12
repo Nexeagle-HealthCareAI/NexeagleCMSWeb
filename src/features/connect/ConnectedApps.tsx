@@ -19,7 +19,7 @@ export default function ConnectedApps() {
     setBusy(id);
     try {
       await connectService.disconnect(id);
-      toast.success('Disconnected. Claude can no longer reach your board from there.');
+      toast.success('Disconnected. Claude can no longer reach the CMS from there.');
       load();
     } catch (err) {
       toast.error(connectProblem(err, 'Could not disconnect. Try again.'));
@@ -32,7 +32,7 @@ export default function ConnectedApps() {
   return (
     <section className="pf-card" aria-labelledby="pf-apps">
       <h2 id="pf-apps"><Link2 size={18} aria-hidden="true" /> Connected apps</h2>
-      <p className="pf-hint">Apps that work on the Daily Work Board as you. Each can do only what your role allows, and nothing can be deleted from them.</p>
+      <p className="pf-hint">Apps that work in the CMS as you. Each can do only what your role allows, and nothing can be deleted from them.</p>
       {failed && <p className="pf-error" role="alert">Your connected apps could not be loaded.</p>}
       {apps && count === 0 && (
         <p className="cc-empty">Claude is not connected. In Claude, open Settings → Connectors and add <b>NexEagle CMS</b>; Claude brings you back here to sign in and allow it.</p>
