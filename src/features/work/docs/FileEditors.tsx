@@ -66,7 +66,9 @@ export function WordEditor({ doc, onSaved, onDirty }: EditorProps) {
       }
     })();
     return () => { alive = false; };
-  }, [doc.documentId, doc.versionNumber]);
+    // Opened once per document: after a save here the editor already shows what was saved, so the new
+    // version is not loaded again (which would briefly show the old text or values).
+  }, [doc.documentId]);
 
   const onChange = useCallback((content: string) => {
     latest.current = content;
@@ -128,7 +130,9 @@ export function SheetEditor({ doc, onSaved, onDirty }: EditorProps) {
       }
     })();
     return () => { alive = false; };
-  }, [doc.documentId, doc.versionNumber]);
+    // Opened once per document: after a save here the editor already shows what was saved, so the new
+    // version is not loaded again (which would briefly show the old text or values).
+  }, [doc.documentId]);
 
   useEffect(() => { onDirty(dirty); }, [dirty, onDirty]);
 
@@ -174,7 +178,15 @@ export function SheetEditor({ doc, onSaved, onDirty }: EditorProps) {
     try {
       const { saveXlsx } = await import('./xlsxWriter');
       const blob = await saveXlsx(original.current.slice(0), edits);
-      if (await saveVersion(doc, blob, onSaved)) setEdits({});
+      if (await saveVersion(doc, blob, onSaved)) {
+        // The saved file becomes the one edits are made on, and the grid shows it at once.
+        const saved = await blob.arrayBuffer();
+        const { readXlsx } = await import('./xlsxReader');
+        const read = await readXlsx(saved.slice(0));
+        original.current = saved;
+        setSheets(read);
+        setEdits({});
+      }
     } catch (e) {
       toast.error(errorMessage(e, 'Could not make the Excel file.'));
     } finally {
