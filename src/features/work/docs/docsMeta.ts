@@ -101,3 +101,6 @@ export function saveBlob(blob: Blob, name: string): void {
   a.remove();
   setTimeout(() => URL.revokeObjectURL(url), 10_000);
 }
+
+/** Files the CMS can edit itself: Word in the text editor, Excel in the grid (FileEditors.tsx). */
+export const editsInCms = (name: string) => /\.(docx|xlsx)$/i.test(name);

@@ -3,7 +3,15 @@
 // Only the values are read, never formulas or macros, and they are shown as plain text in a table.
 // The old binary .xls format is not readable here.
 
-export interface Sheet { name: string; rows: string[][]; columns: number; truncated: boolean; hidden: boolean }
+export interface Sheet {
+  name: string; rows: string[][]; columns: number; truncated: boolean; hidden: boolean;
+  /** Excel only: the sheet's part inside the workbook, for saving edits back (xlsxWriter.ts). */
+  path?: string;
+  /** Excel only: formulas by "row:column" (from 0), shown when the cell is edited. */
+  formulas?: Record<string, string>;
+  /** Excel only: cells whose formula is shared with others or spans a range; changed only in Excel. */
+  locked?: Record<string, true>;
+}
 
 /** Enough to read any normal sheet without freezing the page on a huge one. */
 export const MAX_ROWS = 2000;

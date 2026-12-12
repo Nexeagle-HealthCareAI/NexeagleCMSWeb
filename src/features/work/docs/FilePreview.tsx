@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { Download } from 'lucide-react';
 import { useAuthStore } from '../../../store/useAuthStore';
 import { canExportWork } from '../access';
@@ -14,6 +14,7 @@ type View =
   | { state: 'image' | 'pdf'; url: string; blob: Blob }
   | { state: 'text'; text: string; blob: Blob }
   | { state: 'word'; html: string; blob: Blob }
+  | { state: 'pages'; page: string; label: string; blob: Blob }
   | { state: 'sheet'; sheets: Sheet[]; blob: Blob }
   | { state: 'oldExcel'; blob: Blob }
   | { state: 'unreadable'; blob: Blob }
@@ -23,14 +24,16 @@ const TEXT_PREVIEW_LIMIT = 300_000;
 
 /**
  * Shows a file inside the CMS where the browser can do it safely: images and PDFs as they are, text
- * as text, Word (.docx) files as a readable copy, and spreadsheets (.xlsx, .csv) as a table of their
- * values. Everything else offers a download.
+ * as text, Word (.docx) files as pages close to Word's own layout, PowerPoint (.pptx) files as their
+ * slides, and spreadsheets (.xlsx, .csv) as a table of their values. Everything else offers a download.
  *
  * The file is fetched with the reader's login and shown from memory, so no address to the file ever
  * exists outside this page. A Word file's copy is put in a frame that may not run scripts.
  */
 export default function FilePreview({ doc }: { doc: DocDetail }) {
   const [view, setView] = useState<View>({ state: 'loading' });
+  /** Slides are drawn to the width they will be shown at. */
+  const box = useRef<HTMLDivElement>(null);
   /** Without work.export there is no download, and the PDF viewer's own save and print bar is hidden. */
   const mayExport = canExportWork(useAuthStore(s => s.permissions) || []);
   const kind = kindOf(doc);
@@ -66,8 +69,26 @@ export default function FilePreview({ doc }: { doc: DocDetail }) {
         } else if (kind === 'text') {
           const text = await blob.slice(0, TEXT_PREVIEW_LIMIT).text();
           if (alive) setView({ state: 'text', text, blob });
+        } else if (doc.name.toLowerCase().endsWith('.pptx')) {
+          try {
+            const { pptxPage } = await import('./officeRender');
+            const width = Math.max(320, Math.min(1280, (box.current?.clientWidth ?? 960) - 40));
+            const page = await pptxPage(await blob.arrayBuffer(), width);
+            if (alive) setView({ state: 'pages', page, label: 'slides', blob });
+          } catch (e) {
+            console.warn('Slides preview failed', e);
+            if (alive) setView({ state: 'unreadable', blob });
+          }
         } else if (doc.name.toLowerCase().endsWith('.docx')) {
-          // The file arrived; only the readable copy can fail here (an unusual or damaged .docx).
+          // Pages as Word lays them out; if that fails, the simpler readable copy; only then nothing.
+          try {
+            const { docxPage } = await import('./officeRender');
+            const page = await docxPage(await blob.arrayBuffer());
+            if (alive) setView({ state: 'pages', page, label: 'pages', blob });
+            return;
+          } catch (e) {
+            console.warn('Word page view failed, showing the readable copy', e);
+          }
           try {
             const mammoth = await import('mammoth/mammoth.browser');
             const result = await mammoth.convertToHtml({ arrayBuffer: await blob.arrayBuffer() });
@@ -86,6 +107,9 @@ export default function FilePreview({ doc }: { doc: DocDetail }) {
     return () => { alive = false; if (url) URL.revokeObjectURL(url); };
   }, [doc.documentId, doc.versionNumber, doc.name, kind]);
 
+  return <div ref={box} className="dc-preview-box">{content()}</div>;
+
+  function content() {
   if (view.state === 'loading') return <p className="wk-muted dc-preview-note">Opening {doc.name}…</p>;
   if (view.state === 'error') return <p className="wk-error" role="alert">{view.message}</p>;
 
@@ -104,6 +128,14 @@ export default function FilePreview({ doc }: { doc: DocDetail }) {
       </div>
     );
   }
+  if (view.state === 'pages') {
+    return (
+      <div className="dc-preview is-frame is-pages">
+        {/* sandbox with no allowances: what was drawn cannot run scripts, open windows or reach the CMS. */}
+        <iframe srcDoc={view.page} sandbox="" title={`${doc.name} (${view.label})`} />
+      </div>
+    );
+  }
   if (view.state === 'sheet') return <SheetPreview sheets={view.sheets} note={download} />;
   if (view.state === 'oldExcel') {
     return (
@@ -114,20 +146,24 @@ export default function FilePreview({ doc }: { doc: DocDetail }) {
     );
   }
   if (view.state === 'unreadable') {
-    const what = kind === 'sheet' ? 'spreadsheet' : 'Word file';
+    const what = kind === 'sheet' ? 'spreadsheet' : kind === 'slides' ? 'presentation' : 'Word file';
     return (
       <div className="dc-preview is-none">
-        <p>The file is stored safely, but this {what} cannot be shown here.{mayExport ? ` Download it to open it in ${kind === 'sheet' ? 'Excel' : 'Word'}.` : ' Downloading is turned off for you on this screen.'}</p>
+        <p>The file is stored safely, but this {what} cannot be shown here.{mayExport ? ` Download it to open it in ${kind === 'sheet' ? 'Excel' : kind === 'slides' ? 'PowerPoint' : 'Word'}.` : ' Downloading is turned off for you on this screen.'}</p>
         {download}
       </div>
     );
   }
+  const older = /\.(ppt|doc)$/i.test(doc.name);
   return (
     <div className="dc-preview is-none">
-      <p>This type of file cannot be shown here.{!mayExport && ' Downloading is turned off for you on this screen.'}</p>
+      <p>{older
+        ? `This is the older ${doc.name.toLowerCase().endsWith('.ppt') ? 'PowerPoint (.ppt)' : 'Word (.doc)'} format, which cannot be shown here. Open it and save it as ${doc.name.toLowerCase().endsWith('.ppt') ? '.pptx' : '.docx'}, then upload that version.`
+        : 'This type of file cannot be shown here.'}{!mayExport && ' Downloading is turned off for you on this screen.'}</p>
       {download}
     </div>
   );
+  }
 }
 
 /** A spreadsheet's values as a table, one tab per sheet, with Excel's column letters and row numbers. */

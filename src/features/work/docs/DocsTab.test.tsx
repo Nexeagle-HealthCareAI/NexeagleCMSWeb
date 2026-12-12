@@ -16,6 +16,10 @@ vi.mock('../access', () => ({
 import WorkBoardPage from '../pages/WorkBoardPage';
 import { buildFolderTree, formatSize, isInside, kindOf, uploadProblem } from './docsMeta';
 import type { DocFolder } from './types';
+import { bytesOf, sampleXlsx } from './testFiles';
+
+// The test browser's Blob has no arrayBuffer(); real browsers do.
+if (!Blob.prototype.arrayBuffer) Blob.prototype.arrayBuffer = function (this: Blob) { return bytesOf(this); };
 
 const open = (path = '/work?tab=docs') => render(<MemoryRouter initialEntries={[path]}><WorkBoardPage /></MemoryRouter>);
 const folder = (folderId: string, name: string, parentId: string | null = null): DocFolder =>
@@ -128,18 +132,18 @@ describe('Docs tab', () => {
     can.remove = true;
   });
 
-  it('shows a deck full screen, and keeps the CMS preview when no document editor is set up', async () => {
+  it('shows a document full screen and closes with Esc', async () => {
     const user = userEvent.setup();
     open();
     const tree = await screen.findByRole('navigation', { name: 'Folders' });
     await user.click(await within(tree).findByText('Product'));
     await screen.findByRole('table', { name: 'Documents' });
     const input = document.querySelector<HTMLInputElement>('input[type="file"]')!;
-    await user.upload(input, new File(['slides'], 'pitch.pptx', { type: 'application/vnd.openxmlformats-officedocument.presentationml.presentation' }));
+    await user.upload(input, new File(['not really slides'], 'pitch.pptx', { type: 'application/vnd.openxmlformats-officedocument.presentationml.presentation' }));
     await user.click(await within(screen.getByRole('table', { name: 'Documents' })).findByRole('button', { name: 'pitch.pptx' }));
 
-    // The example data has no editor, so the page falls back to its own preview, and offers no Edit.
-    expect(await screen.findByText(/This type of file cannot be shown here/)).toBeInTheDocument();
+    // A damaged deck says so; PowerPoint files are not edited in the CMS.
+    expect(await screen.findByText(/this presentation cannot be shown here/)).toBeInTheDocument();
     expect(screen.queryByRole('button', { name: 'Edit' })).toBeNull();
 
     await user.click(screen.getByRole('button', { name: 'Full screen' }));
@@ -148,4 +152,31 @@ describe('Docs tab', () => {
     await user.keyboard('{Escape}');
     await waitFor(() => expect(screen.queryByRole('dialog', { name: 'pitch.pptx, full screen' })).toBeNull());
   });
+
+  it('edits an Excel file full screen and saves it as the next version', async () => {
+    const user = userEvent.setup();
+    open();
+    const tree = await screen.findByRole('navigation', { name: 'Folders' });
+    await user.click(await within(tree).findByText('Product'));
+    await screen.findByRole('table', { name: 'Documents' });
+    const input = document.querySelector<HTMLInputElement>('input[type="file"]')!;
+    await user.upload(input, new File([await sampleXlsx()], 'budget.xlsx', { type: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet' }));
+    await user.click(await within(screen.getByRole('table', { name: 'Documents' })).findByRole('button', { name: 'budget.xlsx' }));
+
+    await user.click(await screen.findByRole('button', { name: 'Edit' }));
+    const full = await screen.findByRole('dialog', { name: 'budget.xlsx, full screen' });
+    await user.click(await within(full).findByRole('cell', { name: 'Cell B2: 12000' }));
+    const cell = within(full).getByRole('textbox', { name: 'Cell B2' });
+    await user.clear(cell);
+    await user.type(cell, '15000{Enter}');
+    expect(within(full).getByText('Not saved yet')).toBeInTheDocument();
+
+    // Leaving with changes not saved asks first.
+    await user.click(within(full).getByRole('button', { name: 'Done' }));
+    await user.click(await screen.findByRole('button', { name: 'Keep editing' }));
+
+    await user.click(within(full).getByRole('button', { name: 'Save as new version' }));
+    expect(await within(full).findByText('Version 2')).toBeInTheDocument();
+    expect(await within(full).findByRole('cell', { name: 'Cell B2: 15000' }, { timeout: 4000 })).toBeInTheDocument();
+  }, 20_000);
 });

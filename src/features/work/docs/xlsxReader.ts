@@ -114,9 +114,11 @@ export async function readXlsx(data: ArrayBuffer): Promise<Sheet[]> {
     const file = path ? zip.file(path) : null;
     if (!file) continue;
     const text = await file.async('string');
-    if (text.length > MAX_SHEET_XML) { sheets.push({ name, rows: [], columns: 0, truncated: true, hidden: state === 'hidden' }); continue; }
+    if (text.length > MAX_SHEET_XML) { sheets.push({ name, rows: [], columns: 0, truncated: true, hidden: state === 'hidden', path }); continue; }
 
     const rows: string[][] = [];
+    const formulas: Record<string, string> = {};
+    const locked: Record<string, true> = {};
     let columns = 0;
     let truncated = false;
     let nextRow = 0;
@@ -132,6 +134,13 @@ export async function readXlsx(data: ArrayBuffer): Promise<Sheet[]> {
         if (col >= MAX_COLUMNS) { truncated = true; continue; }
         const t = c.getAttribute('t');
         const v = first(c, 'v')?.textContent ?? '';
+        const f = first(c, 'f');
+        if (f) {
+          // A shared or array formula belongs to several cells at once: editing one here would break the rest.
+          const kind = f.getAttribute('t');
+          if (kind === 'shared' || kind === 'array' || kind === 'dataTable') locked[`${r}:${col}`] = true;
+          else if (f.textContent) formulas[`${r}:${col}`] = `=${f.textContent}`;
+        }
         let value: string;
         if (t === 's') value = shared[Number(v)] ?? '';
         else if (t === 'inlineStr') value = (first(c, 'is') && textOf(first(c, 'is')!)) || '';
@@ -139,6 +148,8 @@ export async function readXlsx(data: ArrayBuffer): Promise<Sheet[]> {
         else if (t === 'b') value = v === '1' ? 'TRUE' : 'FALSE';
         else if (t === 'd') value = v ? new Date(v).toLocaleDateString('en-GB', { day: 'numeric', month: 'short', year: 'numeric' }) : '';
         else value = v === '' ? '' : formatNumber(Number(v), formats[Number(c.getAttribute('s') ?? 0)], date1904);
+        // A formula saved from the CMS has no worked-out value until Excel opens the file: show the formula.
+        if (value === '' && f?.textContent && !locked[`${r}:${col}`]) value = `=${f.textContent}`;
         if (value === '') continue;
         while (rows.length <= r) rows.push([]);
         rows[r][col] = value;
@@ -147,7 +158,7 @@ export async function readXlsx(data: ArrayBuffer): Promise<Sheet[]> {
     }
     // Fill the gaps so every row has the same cells; drop empty rows at the end.
     while (rows.length && rows[rows.length - 1].every(x => !x)) rows.pop();
-    sheets.push({ name, rows: rows.map(row => Array.from({ length: columns }, (_, i) => row[i] ?? '')), columns, truncated, hidden: state === 'hidden' });
+    sheets.push({ name, rows: rows.map(row => Array.from({ length: columns }, (_, i) => row[i] ?? '')), columns, truncated, hidden: state === 'hidden', path, formulas, locked });
   }
   if (!sheets.length) throw new Error('The workbook has no sheets to show.');
   return sheets;

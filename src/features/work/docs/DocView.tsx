@@ -7,13 +7,11 @@ import { Dialog, TypeIcon } from '../components/parts';
 import { errorMessage } from '../services/workService';
 import { formatWhen } from '../workMeta';
 import { docsService } from './docsService';
-import { ACCEPT, formatSize, kindOf, KIND_LABEL, saveBlob, trailOf, uploadProblem } from './docsMeta';
+import { ACCEPT, editsInCms, formatSize, kindOf, KIND_LABEL, saveBlob, trailOf, uploadProblem } from './docsMeta';
 import DocComments from './DocComments';
 import DocFullScreen from './DocFullScreen';
 import { DocIcon } from './DocIcon';
 import FilePreview from './FilePreview';
-import OfficeFrame from './OfficeFrame';
-import { editsInEditor, opensInEditor } from './officeEditor';
 import PageEditor from './PageEditor';
 import type { DocDetail, DocFolder, DocLogEntry } from './types';
 
@@ -30,11 +28,7 @@ interface Props {
 }
 
 const SAVE_PAUSE_MS = 1200;
-/** After editing in the document editor, how often and how long to look for the new version. */
-const SAVE_CHECK_MS = 3000;
-const SAVE_CHECK_LIMIT_MS = 60_000;
-/** Once the editor is known to be missing on this server, files use the CMS's own preview until reload. */
-let officeMissing = false;
+
 const LOG_WORDS: Record<string, string> = {
   comment: 'commented',
   open: 'opened it', download: 'downloaded it', create: 'created it', upload: 'uploaded', edit: 'edited it', rename: 'renamed it',
@@ -54,12 +48,8 @@ export default function DocView({ documentId, folders, canEdit, canDelete, canSe
   const [confirmBin, setConfirmBin] = useState(false);
   const [uploading, setUploading] = useState(false);
   const fileInput = useRef<HTMLInputElement>(null);
-  /** Full screen: looking, or editing in the document editor. */
+  /** Full screen: looking, or editing a Word or Excel file. */
   const [full, setFull] = useState<null | 'view' | 'edit'>(null);
-  const [officeOff, setOfficeOff] = useState(officeMissing);
-  /** Waiting for the editor to hand back the edited file as a new version. */
-  const [awaitingSave, setAwaitingSave] = useState(false);
-  const editedInEditor = useRef(false);
   /** The page text as last typed, so the page opens with it after full screen. */
   const latestPage = useRef<string | null>(null);
   const [pageMount, setPageMount] = useState(0);
@@ -79,7 +69,6 @@ export default function DocView({ documentId, folders, canEdit, canDelete, canSe
     setError('');
     setLog(null);
     setFull(null);
-    setAwaitingSave(false);
     latestPage.current = null;
     docsService.get(documentId)
       .then(d => { if (alive) show(d); })
@@ -121,61 +110,14 @@ export default function DocView({ documentId, folders, canEdit, canDelete, canSe
     return () => { window.removeEventListener('beforeunload', beforeUnload); void flush(); };
   }, [flush]);
 
-  const officeUnavailable = useCallback((message: string) => {
-    officeMissing = true;
-    setOfficeOff(true);
-    console.info('Document editor unavailable:', message);
-  }, []);
-
-  /**
-   * The editor saves the file when the last person editing closes it, a few seconds after. Look for the
-   * new version quietly (the list does not count as opening the document) and show it when it arrives.
-   */
-  useEffect(() => {
-    if (!awaitingSave || !doc) return;
-    let alive = true;
-    const before = doc.versionNumber;
-    const started = Date.now();
-    const check = async () => {
-      if (!alive) return;
-      try {
-        const listed = (await docsService.list(doc.folderId)).find(d => d.documentId === doc.documentId);
-        if (!alive) return;
-        if (listed && listed.versionNumber > before) {
-          const fresh = await docsService.get(doc.documentId);
-          if (!alive) return;
-          show(fresh);
-          onChanged();
-          setAwaitingSave(false);
-          toast.success(`Saved as version ${fresh.versionNumber}`);
-          return;
-        }
-      } catch { /* try again on the next round */ }
-      if (Date.now() - started > SAVE_CHECK_LIMIT_MS) {
-        if (alive) {
-          setAwaitingSave(false);
-          toast.message('Your changes are still being saved. The new version will show here when it is ready.');
-        }
-        return;
-      }
-      timerId = setTimeout(() => void check(), SAVE_CHECK_MS);
-    };
-    let timerId = setTimeout(() => void check(), SAVE_CHECK_MS);
-    return () => { alive = false; clearTimeout(timerId); };
-    // Only a new wait starts a new round of checks.
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [awaitingSave]);
-
   const closeFull = useCallback(() => {
-    if (full === 'edit' && editedInEditor.current) setAwaitingSave(true);
-    editedInEditor.current = false;
     if (latestPage.current !== null) {
       const content = latestPage.current;
       setDoc(prev => (prev ? { ...prev, content } : prev));
     }
     setPageMount(n => n + 1);
     setFull(null);
-  }, [full]);
+  }, []);
 
   if (error) {
     return (
@@ -188,8 +130,7 @@ export default function DocView({ documentId, folders, canEdit, canDelete, canSe
   if (!doc) return <div className="dc-view" aria-busy="true"><p className="wk-muted">Opening…</p></div>;
 
   const kind = kindOf(doc);
-  const inEditor = doc.kind === 'File' && opensInEditor(doc.name) && !officeOff;
-  const mayEditFile = canEdit && doc.kind === 'File' && editsInEditor(doc.name) && !officeOff;
+  const mayEditFile = canEdit && doc.kind === 'File' && editsInCms(doc.name);
   const trail = trailOf(folders, doc.folderId);
   const locked = trail.some(f => f.isRestricted);
 
@@ -267,9 +208,8 @@ export default function DocView({ documentId, folders, canEdit, canDelete, canSe
               {saveState === 'failed' && <>Not saved. <button type="button" className="wk-link" onClick={() => void flush()}>Try again</button></>}
             </span>
           )}
-          {awaitingSave && <span className="dc-save is-saving" role="status">Saving your changes as a new version…</span>}
           <button type="button" className="wk-btn" onClick={() => setFull('view')}><Maximize2 size={16} aria-hidden="true" /> Full screen</button>
-          {mayEditFile && <button type="button" className="wk-btn" disabled={awaitingSave} onClick={() => { editedInEditor.current = false; setFull('edit'); }}><Pencil size={16} aria-hidden="true" /> Edit</button>}
+          {mayEditFile && <button type="button" className="wk-btn" onClick={() => setFull('edit')}><Pencil size={16} aria-hidden="true" /> Edit</button>}
           {doc.kind === 'File' && mayExport && <button type="button" className="wk-btn" onClick={() => void download()}><Download size={16} aria-hidden="true" /> Download</button>}
           {doc.kind === 'File' && canEdit && (
             <>
@@ -291,9 +231,7 @@ export default function DocView({ documentId, folders, canEdit, canDelete, canSe
           {/* While full screen is open it holds the only page editor, so nothing is typed in two places. */}
           {doc.kind === 'Page'
             ? (full ? <p className="wk-muted">Open in full screen.</p> : <PageEditor key={`${doc.documentId}-${pageMount}`} initialContent={doc.content} editable={canEdit} onChange={onType} />)
-            : inEditor
-              ? (full ? <p className="wk-muted">Open in full screen.</p> : <OfficeFrame documentId={doc.documentId} versionNumber={doc.versionNumber} embedded onUnavailable={officeUnavailable} />)
-              : <FilePreview doc={doc} />}
+            : full ? <p className="wk-muted">Open in full screen.</p> : <FilePreview doc={doc} />}
         </div>
 
         <aside className="dc-side" aria-label="Details">
@@ -363,10 +301,9 @@ export default function DocView({ documentId, folders, canEdit, canDelete, canSe
       </div>
 
       {full && (
-        <DocFullScreen doc={doc} canEdit={canEdit} editing={full === 'edit'} officeOff={officeOff}
-          onOfficeUnavailable={officeUnavailable}
-          onEdit={() => { editedInEditor.current = false; setFull('edit'); }}
-          onEdited={() => { editedInEditor.current = true; }}
+        <DocFullScreen doc={doc} canEdit={canEdit} editing={full === 'edit'}
+          onEdit={() => setFull('edit')}
+          onSaved={fresh => { show(fresh); onChanged(); }}
           onClose={closeFull}
           page={doc.kind === 'Page' ? <PageEditor key={`${doc.documentId}-full`} initialContent={latestPage.current ?? doc.content} editable={canEdit} onChange={onType} /> : undefined} />
       )}
