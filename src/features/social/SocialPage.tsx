@@ -12,6 +12,8 @@ import PostsTab from './components/PostsTab';
 import ComposeTab from './components/ComposeTab';
 import CalendarTab from './components/CalendarTab';
 import InboxTab from './components/InboxTab';
+import { useCountsStore } from '../../store/useCountsStore';
+import EnquiriesTab from './components/EnquiriesTab';
 import LeadsTab from './components/LeadsTab';
 import AdsTab from './components/AdsTab';
 import SetupTab from './components/SetupTab';
@@ -26,6 +28,7 @@ export const SOCIAL_TABS = [
   { id: 'compose', label: 'Compose' },
   { id: 'calendar', label: 'Calendar' },
   { id: 'inbox', label: 'Inbox' },
+  { id: 'enquiries', label: 'Enquiries' },
   { id: 'leads', label: 'Leads' },
   { id: 'ads', label: 'Ads' },
   { id: 'setup', label: 'Setup' },
@@ -45,6 +48,8 @@ export default function SocialPage() {
   const [error, setError] = useState<string | null>(null);
   const [version, setVersion] = useState(0);
   const [unread, setUnread] = useState<number | null>(null);
+  const waiting = useCountsStore(st => st.socialPerson);
+  const urgent = useCountsStore(st => st.socialUrgent);
 
   useEffect(() => {
     let live = true;
@@ -110,6 +115,7 @@ export default function SocialPage() {
             <NavLink key={t.id} to={t.id === 'posts' ? '/social' : `/social/${t.id}`} end className={() => `hw-tab${current === t.id ? ' on' : ''}`}>
               {t.label}
               {t.id === 'inbox' && !!unread && <span className="sc-badge" aria-label={`${unread} unanswered`}>{unread}</span>}
+              {t.id === 'enquiries' && waiting > 0 && <span className={`wa-tab-n${urgent ? ' urgent' : ''}`} aria-label={`${waiting} waiting for a person`}>{waiting}</span>}
             </NavLink>
           ))}
         </nav>
@@ -127,6 +133,7 @@ export default function SocialPage() {
               {current === 'compose' && account && <ComposeTab key={account.accountId + (routeId ?? '')} account={account} can={can} draftId={routeId} />}
               {current === 'calendar' && account && <CalendarTab key={account.accountId} account={account} can={can} />}
               {current === 'inbox' && account && <InboxTab key={account.accountId} account={account} can={can} onRead={() => setUnread(u => (u ? u - 1 : u))} />}
+              {current === 'enquiries' && account && <EnquiriesTab key={account.accountId} account={account} can={can} />}
               {current === 'leads' && account && <LeadsTab key={account.accountId} account={account} can={can} />}
               {current === 'ads' && account && (can.ads ? <AdsTab key={account.accountId} account={account} /> : <Navigate to="/social" replace />)}
               {current === 'setup' && <SetupTab key={account?.accountId ?? 'none'} account={account} can={can} onChanged={refresh} onCreated={id => { pick(id); refresh(); }} />}

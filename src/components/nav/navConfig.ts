@@ -24,7 +24,7 @@ import { canOpenMarketing } from '../../features/marketingHub/access';
  * `allowed` mirrors the route gates in App.tsx (RequirePermission) — the menu
  * only hides what the route would refuse anyway.
  */
-export type BadgeKey = 'today' | 'approvals' | 'chat' | 'ddwork' | 'whatsapp';
+export type BadgeKey = 'today' | 'approvals' | 'chat' | 'ddwork' | 'whatsapp' | 'social';
 
 export interface NavItem {
     key: string;
@@ -100,7 +100,7 @@ export const NAV_GROUPS: NavGroup[] = [
             { key: 'keywords', label: 'Keywords', to: '/keywords', icon: Search, allowed: canViewKeywords, keywords: 'keywords seo search terms search console keyword planner topics content plan blog articles hindi hinglish bengali ranking position' },
             { key: 'wiki', label: 'Health Wiki', to: '/health-wiki', icon: BookOpen, allowed: canUseHealthWiki, keywords: 'articles topics contributors blog' },
             { key: 'whatsapp', label: 'WhatsApp', to: '/whatsapp', icon: MessageCircle, allowed: canViewWhatsApp, badge: 'whatsapp', keywords: 'whatsapp marketing broadcast templates inbox chats messages contacts opt-in campaign billing spend profile enquiries leads auto-replies' },
-            { key: 'social', label: 'Facebook & Instagram', short: 'Social', to: '/social', icon: Share2, allowed: canViewSocial, keywords: 'facebook instagram meta page posts reels stories schedule calendar comments messenger dm inbox lead ads cost per lead social' },
+            { key: 'social', label: 'Facebook & Instagram', short: 'Social', to: '/social', icon: Share2, allowed: canViewSocial, badge: 'social', keywords: 'facebook instagram meta page posts reels stories schedule calendar comments messenger dm inbox lead ads cost per lead social enquiries auto-replies' },
             { key: 'google', label: 'Google', to: '/google', icon: LineChart, allowed: canViewGoogle, keywords: 'google analytics ga4 ads adwords search console seo visitors visits traffic pages campaigns keywords lead forms cost per lead conversions tag' },
         ],
     },

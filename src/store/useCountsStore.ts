@@ -17,12 +17,17 @@ interface CountsState {
     /** WhatsApp chats waiting for a person, and whether any is urgent (an emergency). */
     waPerson: number;
     waUrgent: boolean;
+    /** Facebook & Instagram: messages and comments waiting for a person, and form leads to call. */
+    socialPerson: number;
+    socialUrgent: boolean;
     loadedAt: number | null;
     refreshApprovals: () => Promise<void>;
     refreshDoctorDekho: () => Promise<void>;
     refreshWhatsApp: () => Promise<void>;
     /** The WhatsApp page reports the counts it just loaded, so the menu matches at once. */
     setWhatsApp: (waiting: number, urgent: boolean) => void;
+    refreshSocial: () => Promise<void>;
+    setSocialPerson: (waiting: number, urgent: boolean) => void;
     setToday: (n: number) => void;
 }
 
@@ -34,6 +39,8 @@ export const useCountsStore = create<CountsState>((set) => ({
     ddLate: false,
     waPerson: 0,
     waUrgent: false,
+    socialPerson: 0,
+    socialUrgent: false,
     loadedAt: null,
     refreshApprovals: async () => {
         const [hms, rad] = await Promise.allSettled([
@@ -72,5 +79,14 @@ export const useCountsStore = create<CountsState>((set) => ({
         } catch { /* keep the last count */ }
     },
     setWhatsApp: (waiting, urgent) => set({ waPerson: waiting, waUrgent: urgent }),
+    refreshSocial: async () => {
+        try {
+            const r = await api.get('/social/enquiries/counts');
+            const c = r.data?.data ?? r.data;
+            if (!c || typeof c.needsPerson !== 'number') return;
+            set({ socialPerson: c.needsPerson + (c.toCall ?? 0), socialUrgent: (c.urgent ?? 0) > 0 });
+        } catch { /* keep the last count */ }
+    },
+    setSocialPerson: (waiting, urgent) => set({ socialPerson: waiting, socialUrgent: urgent }),
     setToday: (n) => set({ today: n }),
 }));

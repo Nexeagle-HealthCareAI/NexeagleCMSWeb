@@ -1,9 +1,10 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
+import { useSearchParams } from 'react-router-dom';
 import { toast } from 'sonner';
-import { ArrowLeft, Check, CheckCheck, Clock, ExternalLink, Paperclip, Search, StickyNote } from 'lucide-react';
+import { AlertTriangle, ArrowLeft, Bot, Check, CheckCheck, Clock, ExternalLink, Paperclip, Search, StickyNote, UserCheck, Zap } from 'lucide-react';
 import type { SocialCan } from '../access';
 import { isConflict, socialService, socialError } from '../services/socialService';
-import type { InboxChannel, InboxView, SocialAccount, SocialComment, SocialConversation, SocialMessage, SocialNote, SocialPerson, SocialThread } from '../types';
+import type { InboxChannel, InboxView, SetKind, SocialAccount, SocialComment, SocialConversation, SocialMessage, SocialNote, SocialPerson, SocialThread } from '../types';
 import { channelName, shortWhen, timeLeft, when } from '../socialUtils';
 import { ChannelTag, MakeLead } from './shared';
 import CommentCard from './CommentCard';
@@ -15,13 +16,20 @@ import CommentCard from './CommentCard';
 const CHANNELS: { id: InboxChannel; label: string }[] = [
   { id: '', label: 'All' }, { id: 'messenger', label: 'Messenger' }, { id: 'instagram', label: 'Instagram' }, { id: 'comments', label: 'Comments' },
 ];
+const SET_LABEL: Record<SetKind, string> = { hours: 'Timings', address: 'Address', booking: 'Booking', welcome: 'Welcome', followup: 'Follow-up' };
+const STAGES = [['New', 'New'], ['Talking', 'Talking'], ['Converted', 'Converted'], ['Closed', 'Not now']] as const;
+
 const VIEWS: { id: InboxView; label: string }[] = [
-  { id: 'open', label: 'Open' }, { id: 'mine', label: 'Mine' }, { id: 'unassigned', label: 'Unassigned' }, { id: 'unread', label: 'Unread' }, { id: 'closed', label: 'Closed' },
+  { id: 'open', label: 'Open' }, { id: 'person', label: 'Needs a person' }, { id: 'mine', label: 'Mine' }, { id: 'unassigned', label: 'Unassigned' }, { id: 'unread', label: 'Unread' }, { id: 'closed', label: 'Closed' },
 ];
 
 export default function InboxTab({ account, can, onRead }: { account: SocialAccount; can: SocialCan; onRead?: () => void }) {
+  // Opened from Enquiries as ?open=dm:<id> or ?open=comment:<id>.
+  const [params, setParams] = useSearchParams();
+  const wanted = useRef<string | null>(params.get('open'));
   const [channel, setChannel] = useState<InboxChannel>('');
-  const [view, setView] = useState<InboxView>('open');
+  const [view, setView] = useState<InboxView>(() => (params.get('open') ? 'all' : 'open'));
+  const [ready, setReady] = useState<SetKind[]>([]);
   const [search, setSearch] = useState('');
   const [list, setList] = useState<SocialConversation[] | null>(null);
   const [error, setError] = useState<string | null>(null);
@@ -29,17 +37,27 @@ export default function InboxTab({ account, can, onRead }: { account: SocialAcco
   const [agents, setAgents] = useState<SocialPerson[]>([]);
   const [tick, setTick] = useState(0);
 
+  // The first list after opening from Enquiries: open the thread or comment that was asked for.
+  const openWanted = useCallback((l: SocialConversation[]) => {
+    if (!wanted.current) return;
+    const [kind, wantedId] = wanted.current.split(':');
+    wanted.current = null;
+    if (params.get('open')) { params.delete('open'); setParams(params, { replace: true }); }
+    const hit = l.find(c => c.kind === kind && c.id === wantedId);
+    if (hit) setOpen({ ...hit, unread: 0 });
+  }, [params, setParams]);
   useEffect(() => { socialService.agents().then(setAgents).catch(() => { /* assign list is optional */ }); }, []);
+  useEffect(() => { socialService.enquiries('converted', account.accountId).then(d => setReady(d.ready)).catch(() => setReady([])); }, [account.accountId]);
   useEffect(() => { const t = setInterval(() => setTick(x => x + 1), 20_000); return () => clearInterval(t); }, []);
   useEffect(() => {
     let live = true;
     const t = setTimeout(() => {
       socialService.inbox({ accountId: account.accountId, channel: channel || undefined, view, search: search.trim() || undefined })
-        .then(l => { if (live) { setList(l); setError(null); } })
+        .then(l => { if (live) { setList(l); setError(null); openWanted(l); } })
         .catch(e => { if (live) setError(socialError(e)); });
     }, search ? 300 : 0);
     return () => { live = false; clearTimeout(t); };
-  }, [account.accountId, channel, view, search, tick]);
+  }, [account.accountId, channel, view, search, tick, openWanted]);
 
   const changed = useCallback((c: Partial<SocialConversation> & { id: string }) => {
     setList(l => l?.map(x => (x.id === c.id ? { ...x, ...c } : x)) ?? l);
@@ -49,6 +67,7 @@ export default function InboxTab({ account, can, onRead }: { account: SocialAcco
     if (c.unread > 0) { onRead?.(); changed({ id: c.id, unread: 0 }); }
     setOpen({ ...c, unread: 0 });
   };
+
 
   return (
     <div className={`wa-inbox sc-inbox${open ? ' has-open' : ''}`}>
@@ -73,6 +92,11 @@ export default function InboxTab({ account, can, onRead }: { account: SocialAcco
                 <span className="wa-chat-main">
                   <span className="wa-chat-line"><b className="wa-chat-name">{c.name}</b><span className="wa-chat-time">{shortWhen(c.lastAt)}</span></span>
                   <span className="wa-chat-prev">{c.kind === 'comment' ? 'Comment: ' : ''}{c.preview}</span>
+                  {c.needsPerson && (
+                    <span className={`wa-chat-flag${c.needsPersonUrgent ? ' urgent' : ''}`} title={c.needsPersonReason ?? undefined}>
+                      {c.needsPersonUrgent ? <AlertTriangle size={11} /> : <UserCheck size={11} />} {c.needsPersonUrgent ? 'Urgent' : 'Needs a person'}
+                    </span>
+                  )}
                   <span className="wa-chat-line">
                     <span className="wa-chat-meta"><ChannelTag channel={c.kind === 'comment' ? c.channel : c.channel === 'messenger' ? 'messenger' : 'instagram'} />{c.assignedName && <span>{c.assignedName}</span>}{c.leadId && <span className="sc-chip-lead wa-chip">Lead</span>}</span>
                     {c.unread > 0 && <span className="wa-unread">{c.unread}</span>}
@@ -85,7 +109,7 @@ export default function InboxTab({ account, can, onRead }: { account: SocialAcco
       </div>
       <div className="wa-thread-wrap">
         {!open && <div className="wa-thread-empty hw-muted wa-pad">Pick a conversation or a comment.</div>}
-        {open?.kind === 'dm' && <DmPane key={open.id} conv={open} can={can} agents={agents} onBack={() => setOpen(null)} onChange={changed} />}
+        {open?.kind === 'dm' && <DmPane key={open.id} conv={open} can={can} agents={agents} ready={ready} onBack={() => setOpen(null)} onChange={changed} />}
         {open?.kind === 'comment' && <CommentPane key={open.id} conv={open} can={can} onBack={() => setOpen(null)} onChange={changed} />}
       </div>
     </div>
@@ -94,8 +118,8 @@ export default function InboxTab({ account, can, onRead }: { account: SocialAcco
 
 type Item = { at: string; m?: SocialMessage; n?: SocialNote };
 
-function DmPane({ conv, can, agents, onBack, onChange }: {
-  conv: SocialConversation; can: SocialCan; agents: SocialPerson[]; onBack: () => void; onChange: (c: Partial<SocialConversation> & { id: string }) => void;
+function DmPane({ conv, can, agents, ready, onBack, onChange }: {
+  conv: SocialConversation; can: SocialCan; agents: SocialPerson[]; ready: SetKind[]; onBack: () => void; onChange: (c: Partial<SocialConversation> & { id: string }) => void;
 }) {
   const [t, setT] = useState<SocialThread | null>(null);
   const [error, setError] = useState<string | null>(null);
@@ -128,7 +152,7 @@ function DmPane({ conv, can, agents, onBack, onChange }: {
       } else {
         const m = await socialService.send(c.id, text.trim() || undefined, file);
         setT(x => x && { ...x, messages: [...x.messages, m] });
-        onChange({ id: c.id, preview: text.trim() || file?.name, lastAt: m.createdAt });
+        onChange({ id: c.id, preview: text.trim() || file?.name, lastAt: m.createdAt, needsPerson: false, needsPersonUrgent: false, stage: c.stage === 'New' || !c.stage ? 'Talking' : c.stage });
       }
       setText(''); setFile(null);
     } catch (e) {
@@ -138,6 +162,21 @@ function DmPane({ conv, can, agents, onBack, onChange }: {
   };
   const assign = async (userId: string) => {
     try { const x = await socialService.assign(c.id, userId || null); onChange(x); } catch (e) { toast.error(socialError(e)); }
+  };
+  const quick = async (kind: SetKind) => {
+    setBusy(true);
+    try {
+      const m = await socialService.sendSetAnswer(c.id, kind);
+      setT(x => x && { ...x, messages: [...x.messages, m] });
+      onChange({ id: c.id, preview: m.text, lastAt: m.createdAt, stage: c.stage === 'New' || !c.stage ? 'Talking' : c.stage });
+    } catch (e) { toast.error(socialError(e)); } finally { setBusy(false); }
+  };
+  const handled = async () => {
+    try { await socialService.handled('dm', c.id); onChange({ id: c.id, needsPerson: false, needsPersonUrgent: false }); toast.success('Marked handled.'); }
+    catch (e) { toast.error(socialError(e)); }
+  };
+  const stage = async (next: 'New' | 'Talking' | 'Converted' | 'Closed') => {
+    try { const x = await socialService.setStage(c.id, next); onChange(x); } catch (e) { toast.error(socialError(e)); }
   };
   const status = async () => {
     try { const x = await socialService.setStatus(c.id, c.status === 'Closed' ? 'Open' : 'Closed'); onChange(x); toast.success(x.status === 'Closed' ? 'Closed.' : 'Opened again.'); } catch (e) { toast.error(socialError(e)); }
@@ -151,6 +190,11 @@ function DmPane({ conv, can, agents, onBack, onChange }: {
           <div className="wa-thread-who"><b>{c.name}</b><span className="hw-muted">{channelName(c.channel)}{c.handle ? ` · ${c.handle}` : ''}</span></div>
           {can.reply && (
             <div className="wa-thread-actions">
+              {c.stage && (
+                <select aria-label="Enquiry stage" value={c.stage} onChange={e => stage(e.target.value as 'New' | 'Talking' | 'Converted' | 'Closed')}>
+                  {STAGES.map(([id, label]) => <option key={id} value={id}>{label}</option>)}
+                </select>
+              )}
               <select value={c.assignedUserId ?? ''} onChange={e => assign(e.target.value)} aria-label="Assigned to">
                 <option value="">Unassigned</option>
                 {agents.map(a => <option key={a.userId} value={a.userId}>{a.fullName}</option>)}
@@ -159,6 +203,13 @@ function DmPane({ conv, can, agents, onBack, onChange }: {
             </div>
           )}
         </div>
+        {c.needsPerson && (
+          <div className={`wa-person${c.needsPersonUrgent ? ' urgent' : ''}`} role="status">
+            {c.needsPersonUrgent ? <AlertTriangle size={15} /> : <UserCheck size={15} />}
+            <span className="wa-grow"><b>{c.needsPersonUrgent ? 'Urgent: waiting for a person.' : 'Waiting for a person.'}</b> {c.needsPersonReason}</span>
+            {can.reply && <button type="button" className="hw-btn" onClick={handled}><Check size={14} /> Handled</button>}
+          </div>
+        )}
         <div className="wa-msgs">
           {items.map(i => i.n
             ? <div key={i.n.noteId} className="wa-note">Private note · {i.n.author}: {i.n.text}</div>
@@ -172,6 +223,12 @@ function DmPane({ conv, can, agents, onBack, onChange }: {
               : t.humanAgentOpen && agent ? <>Over 24 hours: your reply goes with the “human agent” tag (allowed for {agent} more). Answer personally; no promotions.</>
                 : <>More than 7 days since their last message: Meta does not allow a reply until they write again. Notes still work.</>}
           </div>
+          {can.reply && t.windowOpen && !asNote && ready.length > 0 && (
+            <div className="wa-quick" aria-label="One-tap answers">
+              <Zap size={13} aria-hidden />
+              {ready.map(k => <button key={k} type="button" className="wa-pill" disabled={busy} onClick={() => quick(k)} title="Sends the text written in WhatsApp → Auto-replies">{SET_LABEL[k]}</button>)}
+            </div>
+          )}
           {file && <div className="wa-small">Attached: {file.name} <button type="button" className="wa-link" onClick={() => setFile(null)}>Remove</button></div>}
           {can.reply ? (
             <div className="wa-compose-row">
@@ -204,7 +261,8 @@ function Bubble({ m }: { m: SocialMessage }) {
       {m.text && <div className="wa-b-text">{m.text}</div>}
       {m.error && <div className="wa-b-err">{m.error}</div>}
       <div className="wa-b-meta">
-        {out && m.sentBy && <span>{m.sentBy} · </span>}
+        {out && m.isAuto && <span className="wa-auto-tag"><Bot size={11} /> Auto-reply · </span>}
+        {out && m.sentBy && !m.isAuto && <span>{m.sentBy} · </span>}
         <span>{when(m.createdAt)}</span>
         {out && (m.status === 'read' ? <CheckCheck size={12} className="wa-tick-read" aria-label="Read" /> : m.status === 'delivered' ? <CheckCheck size={12} aria-label="Delivered" /> : m.status === 'sent' ? <Check size={12} aria-label="Sent" /> : null)}
       </div>
@@ -245,6 +303,18 @@ function CommentPane({ conv, can, onBack, onChange }: { conv: SocialConversation
         <button type="button" className="hw-btn wa-back" onClick={onBack} aria-label="Back to the list"><ArrowLeft size={14} /></button>
         <div className="wa-thread-who"><b>{c.authorName ?? 'Someone'}</b><span className="hw-muted">Comment on {channelName(c.channel)} · {when(c.createdAt)}</span></div>
       </div>
+      {conv.needsPerson && (
+        <div className="wa-person" role="status">
+          <UserCheck size={15} />
+          <span className="wa-grow"><b>Waiting for a person.</b> {conv.needsPersonReason}</span>
+          {can.reply && (
+            <button type="button" className="hw-btn" onClick={async () => {
+              try { await socialService.handled('comment', conv.id); onChange({ id: conv.id, needsPerson: false, status: 'Closed' }); toast.success('Marked handled.'); }
+              catch (e) { toast.error(socialError(e)); }
+            }}><Check size={14} /> Handled</button>
+          )}
+        </div>
+      )}
       <div className="wa-pad sc-comment-pane">
         <p className="sc-onpost">
           Comment on your {channelName(c.channel)} post “{(c.postCaption ?? '').slice(0, 90)}{(c.postCaption ?? '').length > 90 ? '…' : ''}”

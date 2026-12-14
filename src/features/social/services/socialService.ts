@@ -5,6 +5,7 @@ import type {
   SocialConversation, SocialDraft, SocialDraftSave, SocialKeysSave, SocialLead, SocialLeadForm, SocialLeadPage, SocialLeadQuery,
   SocialMakeLead, SocialMediaRef, SocialMessage, SocialNote, SocialPerson, SocialPostDetail, SocialPostPage, SocialPostQuery,
   SocialSetup, SocialSlot, SocialThread,
+  EnquiryView, SetKind, SocialAutoLog, SocialAutoSwitch, SocialEnquiries, SocialEnquiryCounts,
 } from '../types';
 import { mockSocial } from './mockSocial';
 
@@ -69,6 +70,14 @@ const real = {
   hideComment: async (commentId: string, hidden: boolean) => d<SocialComment>(await api.put(`${S}/inbox/comments/${enc(commentId)}/hidden`, { hidden })),
   commentDone: async (commentId: string, done: boolean) => d<SocialComment>(await api.put(`${S}/inbox/comments/${enc(commentId)}/done`, undefined, { params: { done } })),
   leadFromComment: async (commentId: string, p: SocialMakeLead) => d<SocialLead>(await api.post(`${S}/inbox/comments/${enc(commentId)}/lead`, p)),
+
+  enquiries: async (view: EnquiryView, accountId?: string) => d<SocialEnquiries>(await api.get(`${S}/enquiries`, { params: { view, accountId } })),
+  enquiryCounts: async () => d<SocialEnquiryCounts>(await api.get(`${S}/enquiries/counts`)),
+  setStage: async (contactId: string, stage: 'New' | 'Talking' | 'Converted' | 'Closed') => d<SocialConversation>(await api.put(`${S}/inbox/dm/${enc(contactId)}/stage`, { stage })),
+  handled: async (kind: 'dm' | 'comment', id: string) => d<boolean>(await api.post(`${S}/inbox/${kind === 'dm' ? 'dm' : 'comments'}/${enc(id)}/handled`)),
+  sendSetAnswer: async (contactId: string, kind: SetKind) => d<SocialMessage>(await api.post(`${S}/inbox/dm/${enc(contactId)}/set-answer`, { kind })),
+  autoSwitch: async (p: SocialAutoSwitch) => d<SocialAutoSwitch>(await api.put(`${S}/auto`, p)),
+  autoLog: async () => d<SocialAutoLog[]>(await api.get(`${S}/auto/log`, { params: { take: 50 } })),
 
   leads: async (q: SocialLeadQuery) => d<SocialLeadPage>(await api.get(`${S}/leads`, { params: q })),
   checkForms: async (accountId: string) => d<SocialLeadForm[]>(await api.post(`${S}/leads/forms/check`, undefined, { params: { accountId }, timeout: 120_000 })),

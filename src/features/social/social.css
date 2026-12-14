@@ -157,3 +157,10 @@
 /* Inputs without type=text (url, time, datetime, plain) look like the rest of the CMS forms. */
 .sc-page input:not([type]), .sc-page input[type=url], .sc-page input[type=time] { width: 100%; border: 1px solid var(--border); border-radius: 8px; padding: 8px 10px; font: inherit; font-size: 13px; background: #fff; color: var(--text-primary); }
 .sc-page input:not([type]):read-only { background: #f9fafb; }
+
+/* Enquiries: the two auto-reply switches */
+.sc-auto { border: 1px solid var(--border); border-radius: 12px; background: #fff; padding: 10px 14px; margin-bottom: 12px; display: flex; flex-direction: column; gap: 8px; }
+.sc-auto-row { display: flex; align-items: center; gap: 10px; }
+.sc-auto-row > svg { flex: none; color: #475467; }
+.sc-auto-row b { font-size: 13.5px; }
+.sc-auto .wa-small { margin: 0; }
