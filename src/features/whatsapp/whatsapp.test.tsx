@@ -210,3 +210,58 @@ describe('WhatsApp setup', () => {
     expect(screen.getByText('Meta only calls https addresses.')).toBeInTheDocument();
   });
 });
+
+describe('WhatsApp enquiries and auto-replies', () => {
+  it('puts urgent chats first and lets the team mark them handled or converted in one tap', async () => {
+    const user = userEvent.setup();
+    open('/whatsapp/enquiries');
+    const caller = (await screen.findByText('Example Caller')).closest('li')!;
+    expect(within(caller).getByText(/Emergency: wrote “ambulance”/)).toBeInTheDocument();
+    expect(within(caller).getByText('“Emergency, ambulance chahiye”')).toBeInTheDocument();
+    expect(screen.getByText(/Auto-replies are/)).toBeInTheDocument();
+
+    await user.click(within(caller).getByRole('button', { name: /Handled/ }));
+    await waitFor(() => expect(screen.queryByText('Example Caller')).not.toBeInTheDocument());
+
+    await user.click(screen.getByRole('tab', { name: /^New/ }));
+    const visitor = (await screen.findByText('Example Visitor')).closest('li')!;
+    await user.click(within(visitor).getByRole('button', { name: /Converted/ }));
+    await waitFor(() => expect(screen.queryByText('Example Visitor')).not.toBeInTheDocument());
+    await user.click(screen.getByRole('tab', { name: /^Converted/ }));
+    expect(await screen.findByText('Example Visitor')).toBeInTheDocument();
+  });
+
+  it('shows automatic replies in the chat and offers the set texts as one-tap answers', async () => {
+    const user = userEvent.setup();
+    open();
+    const list = await screen.findByRole('complementary', { name: 'Chats' });
+    await user.click(await within(list).findByText('Example Visitor'));
+    expect(await screen.findByText(/Auto-reply ·/)).toBeInTheDocument();
+    const quick = await screen.findByLabelText('One-tap answers');
+    expect(within(quick).queryByRole('button', { name: 'Address' })).not.toBeInTheDocument();   // not written yet
+    await user.click(within(quick).getByRole('button', { name: 'Booking' }));
+    expect(await screen.findByText('Book a demo here: https://example.com/demo (example).', { selector: '.wa-b-text' })).toBeInTheDocument();
+  });
+
+  it('switches the auto-replies with one tap and saves the texts the team writes', async () => {
+    const user = userEvent.setup();
+    const refused = vi.spyOn(toast, 'error');
+    open('/whatsapp/auto');
+    expect(await screen.findByRole('heading', { name: 'Auto-replies are on' })).toBeInTheDocument();
+    expect(screen.getByText(/Always to a person:/)).toBeInTheDocument();
+
+    const address = screen.getByPlaceholderText('Address, a landmark and a Google Maps link.');
+    await user.type(address, 'Near {{{{1}}');   // types "Near {{1}}"
+    await user.click(screen.getByRole('button', { name: 'Save texts' }));
+    await waitFor(() => expect(refused).toHaveBeenCalledWith(expect.stringMatching(/placeholders/)));
+
+    await user.clear(address);
+    await user.type(address, 'Example Road, Purnia (example).');
+    await user.click(screen.getByRole('button', { name: 'Save texts' }));
+    await waitFor(() => expect(screen.getByRole('switch', { name: 'Auto-replies' })).toBeEnabled());   // saved: nothing left to save
+    expect(screen.getAllByText('Ready')).toHaveLength(5);
+
+    await user.click(screen.getByRole('switch', { name: 'Auto-replies' }));
+    expect(await screen.findByRole('heading', { name: 'Auto-replies are off' })).toBeInTheDocument();
+  });
+});

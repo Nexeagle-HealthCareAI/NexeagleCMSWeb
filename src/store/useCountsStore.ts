@@ -14,9 +14,15 @@ interface CountsState {
     /** Doctor Dekho work waiting (Work today's list), and whether any of it is late. */
     ddWork: number;
     ddLate: boolean;
+    /** WhatsApp chats waiting for a person, and whether any is urgent (an emergency). */
+    waPerson: number;
+    waUrgent: boolean;
     loadedAt: number | null;
     refreshApprovals: () => Promise<void>;
     refreshDoctorDekho: () => Promise<void>;
+    refreshWhatsApp: () => Promise<void>;
+    /** The WhatsApp page reports the counts it just loaded, so the menu matches at once. */
+    setWhatsApp: (waiting: number, urgent: boolean) => void;
     setToday: (n: number) => void;
 }
 
@@ -26,6 +32,8 @@ export const useCountsStore = create<CountsState>((set) => ({
     today: 0,
     ddWork: 0,
     ddLate: false,
+    waPerson: 0,
+    waUrgent: false,
     loadedAt: null,
     refreshApprovals: async () => {
         const [hms, rad] = await Promise.allSettled([
@@ -55,5 +63,14 @@ export const useCountsStore = create<CountsState>((set) => ({
             });
         } catch { /* keep the last count */ }
     },
+    refreshWhatsApp: async () => {
+        try {
+            const r = await api.get('/whatsapp/enquiries/counts');
+            const c = r.data?.data ?? r.data;
+            if (!c || typeof c.needsPerson !== 'number') return;
+            set({ waPerson: c.needsPerson, waUrgent: (c.urgent ?? 0) > 0 });
+        } catch { /* keep the last count */ }
+    },
+    setWhatsApp: (waiting, urgent) => set({ waPerson: waiting, waUrgent: urgent }),
     setToday: (n) => set({ today: n }),
 }));

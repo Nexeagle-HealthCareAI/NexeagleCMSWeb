@@ -13,6 +13,8 @@ import { canViewSocial } from '../social/access';
 import { canViewGoogle } from '../google/access';
 import { websiteService } from '../website/services/websiteService';
 import type { WebsiteToday } from '../website/types';
+import { waService } from '../whatsapp/services/waService';
+import type { WaEnquiryCounts } from '../whatsapp/types';
 import { short } from '../keywords/keywordUtils';
 
 // Marketing: one place for NexEagle's marketing. Five sections: Manage Website (Doctor Dekho and nexeagle.com search),
@@ -25,6 +27,15 @@ export default function MarketingHome() {
   const perms = useAuthStore(s => s.permissions) || [];
   const [web, setWeb] = useState<WebsiteToday | null>(null);
   const website = canViewWebsite(perms);
+  const whatsapp = canViewWhatsApp(perms);
+  const [wa, setWa] = useState<WaEnquiryCounts | null>(null);
+
+  useEffect(() => {
+    if (!whatsapp) return;
+    let live = true;
+    waService.enquiryCounts().then(c => { if (live) setWa(c); }).catch(() => { /* the card still links to the section */ });
+    return () => { live = false; };
+  }, [whatsapp]);
 
   useEffect(() => {
     if (!website) return;
@@ -37,7 +48,9 @@ export default function MarketingHome() {
     { key: 'website', title: 'Manage Website', to: '/website', icon: Globe, allowed: website,
       text: web ? `${short(web.impressions)} showings in Google (28 days) · ${web.tasks.length} things to do today${web.draftsWaiting ? ` · ${web.draftsWaiting} page text waiting` : ''}`
         : 'Hyperlocal search for Doctor Dekho and nexeagle.com: towns, pages, page text, Keywords and the Health Wiki.' },
-    { key: 'whatsapp', title: 'WhatsApp', to: '/whatsapp', icon: MessageCircle, allowed: canViewWhatsApp(perms), text: 'Enquiries, broadcasts, templates, contacts and billing.' },
+    { key: 'whatsapp', title: 'WhatsApp', to: wa && wa.needsPerson > 0 ? '/whatsapp/enquiries' : '/whatsapp', icon: MessageCircle, allowed: whatsapp,
+      text: wa ? `${wa.needsPerson} waiting for a person${wa.urgent ? ` (${wa.urgent} urgent)` : ''} · ${wa.new} new enquiries · ${wa.converted} converted this month`
+        : 'Enquiries, auto-replies, broadcasts, templates, contacts and billing.' },
     { key: 'social', title: 'Facebook & Instagram', to: '/social', icon: Share2, allowed: canViewSocial(perms), text: 'Posts, the calendar, comments and messages, lead forms and ads.' },
     { key: 'brand', title: 'Brand Studio', icon: PenSquare, allowed: true, soon: true, text: 'One answer to what people search, written for Reddit, Quora, LinkedIn, Substack, Instagram, Facebook, YouTube, Google Ads and Business Profile. Coming next.' },
     { key: 'google', title: 'Google', to: '/google', icon: LineChart, allowed: canViewGoogle(perms), text: 'Analytics, Search Console, Ads and Google lead forms.' },

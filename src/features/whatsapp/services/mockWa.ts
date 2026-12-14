@@ -2,6 +2,7 @@ import type {
   ChatView, WaAgent, WaBroadcast, WaBroadcastPreview, WaBroadcastRequest, WaChat, WaContact, WaContactPage, WaContactQuery,
   WaImportCommon, WaImportResult, WaImportRow, WaMessage, WaMetaSpendDay, WaNote, WaNumber, WaProfile, WaRate, WaRecipient,
   WaSaveContact, WaSaveTemplate, WaSettings, WaSetup, WaSetupChecks, WaSetupSave, WaSpend, WaTemplate, WaThread,
+  EnquiryView, SetKind, Stage, WaAutoLog, WaAutoRules, WaAutoRulesSave, WaEnquiries, WaEnquiry, WaEnquiryCounts,
 } from '../types';
 import { fill, requiredKeys, variablesIn } from '../waUtils';
 
@@ -40,7 +41,14 @@ const contacts: WaContact[] = [
   contact('919800000003', 'Example Patient', 'DoctorDekho', 'OptedIn', { lastMessageAt: ago(60 * 50), lastMessagePreview: 'Template: camp_invite' }),
   contact('919800000004', 'Example Clinic', 'Import', 'Unknown', { tags: ['clinic'] }),
   contact('919800000005', 'Example Lab', 'Import', 'OptedOut', { optOutAt: ago(60 * 24 * 2), optOutReason: 'Replied STOP' }),
+  contact('919800000006', '', 'Inbound', 'Unknown', { name: null, profileName: 'Example Caller', lastInboundAt: ago(6), lastMessageAt: ago(6), lastMessagePreview: 'Emergency, ambulance chahiye', unreadCount: 1 }),
+  contact('919800000007', '', 'Inbound', 'Unknown', { name: null, profileName: 'Example Visitor', lastInboundAt: ago(12), lastMessageAt: ago(11), lastMessagePreview: 'We are open 9 to 6, Monday to Saturday (example).' }),
 ];
+// Enquiry stages and who waits for a person (example).
+Object.assign(contacts[0], { stage: 'Talking', stageAt: ago(60 * 3), needsPerson: true, needsPersonReason: 'Asked about price or money: pricing', needsPersonAt: ago(35) });
+Object.assign(contacts[1], { stage: 'Talking', stageAt: ago(60 * 31) });
+Object.assign(contacts[5], { stage: 'New', stageAt: ago(6), needsPerson: true, needsPersonUrgent: true, needsPersonReason: 'Emergency: wrote “ambulance”', needsPersonAt: ago(6) });
+Object.assign(contacts[6], { stage: 'New', stageAt: ago(12) });
 contacts.forEach(c => { c.windowClosesAt = c.lastInboundAt ? new Date(new Date(c.lastInboundAt).getTime() + 86_400_000).toISOString() : null; });
 
 const msg = (contactId: string, direction: 'In' | 'Out', body: string, min: number, extra: Partial<WaMessage> = {}): WaMessage & { contactId: string } => ({
@@ -54,6 +62,21 @@ const messages: (WaMessage & { contactId: string })[] = [
   msg(contacts[1].contactId, 'Out', 'Hello Dr Example, here is the brochure you asked for.', 60 * 31),
   msg(contacts[1].contactId, 'In', 'Thanks, will check.', 60 * 30),
   msg(contacts[2].contactId, 'Out', 'Hello Example, our free health camp is on Sunday.', 60 * 50, { type: 'template', templateName: 'camp_invite', status: 'delivered', cost: 0.8631 }),
+  msg(contacts[5].contactId, 'In', 'Emergency, ambulance chahiye', 6),
+  msg(contacts[6].contactId, 'In', 'Hi, what are your timings?', 12),
+  msg(contacts[6].contactId, 'Out', 'Welcome to NexEagle (example).\n\nWe are open 9 to 6, Monday to Saturday (example).', 11, { sentBy: 'Auto-reply', isAuto: true }),
+];
+
+let autoRules: WaAutoRules = {
+  isOn: true, onSince: ago(60 * 24), welcomeText: 'Welcome to NexEagle (example).', hoursText: 'We are open 9 to 6, Monday to Saturday (example).',
+  addressText: null, bookingText: 'Book a demo here: https://example.com/demo (example).', handoverText: 'Thank you. A member of the team will reply soon (example).',
+  emergencyText: null, followUpText: null, followUpAfterHours: 4, maxPerDay: 3, updatedBy: 'Example teammate', updatedAt: ago(60 * 24),
+  repliedToday: 1, handedOverToday: 2, followedUpToday: 0, ready: ['welcome', 'hours', 'booking'], canEdit: true,
+};
+const autoLog: WaAutoLog[] = [
+  { logId: id(), contactId: contacts[6].contactId, who: 'Example Visitor', intent: 'hours', action: 'Replied', reason: 'Asked about timings', replyText: 'Welcome to NexEagle (example).\n\nWe are open 9 to 6, Monday to Saturday (example).', createdAt: ago(11) },
+  { logId: id(), contactId: contacts[5].contactId, who: 'Example Caller', intent: 'emergency', action: 'HandedOver', reason: 'Emergency: wrote “ambulance”', createdAt: ago(6) },
+  { logId: id(), contactId: contacts[0].contactId, who: 'Example Hospital A', intent: 'price', action: 'HandedOver', reason: 'Asked about price or money: pricing. A person on the team is already talking to them.', createdAt: ago(35) },
 ];
 const notes: (WaNote & { contactId: string })[] = [
   { contactId: contacts[0].contactId, noteId: id(), author: 'Example teammate', userId: 'u-2', text: 'Asked about the 50-bed plan last month.', createdAt: ago(38) },
@@ -134,7 +157,8 @@ const chatOf = (c: WaContact): WaChat => {
   const chat: WaChat = {
     contactId: c.contactId, phone: c.phone, displayPhone: c.displayPhone, name: c.name, profileName: c.profileName, source: c.source, optIn: c.optIn,
     tags: c.tags, lastMessageAt: c.lastMessageAt, lastMessagePreview: c.lastMessagePreview, unreadCount: c.unreadCount, chatStatus: c.chatStatus,
-    assignedUserId: c.assignedUserId, windowClosesAt: c.windowClosesAt,
+    assignedUserId: c.assignedUserId, windowClosesAt: c.windowClosesAt, stage: c.stage ?? null, needsPerson: !!c.needsPerson,
+    needsPersonReason: c.needsPerson ? c.needsPersonReason : null, needsPersonUrgent: !!c.needsPerson && !!c.needsPersonUrgent,
   };
   return { ...chat, assignedName: AGENTS.find(a => a.userId === c.assignedUserId)?.fullName ?? null };
 };
@@ -153,8 +177,19 @@ const send = (c: WaContact, m: Partial<WaMessage>): WaMessage => {
   c.lastMessageAt = row.createdAt;
   c.lastMessagePreview = (m.templateName ? `Template: ${m.templateName}` : m.body) ?? '';
   c.assignedUserId ??= ME.userId;
+  c.needsPerson = false;
+  c.needsPersonUrgent = false;
+  if (c.stage === 'New') c.stage = 'Talking';
   return row;
 };
+
+const setTexts = (r: WaAutoRules): SetKind[] =>
+  (['welcome', 'hours', 'address', 'booking', 'followup'] as SetKind[]).filter(k => !!({ welcome: r.welcomeText, hours: r.hoursText, address: r.addressText, booking: r.bookingText, followup: r.followUpText }[k] ?? '').trim());
+const counts = (): WaEnquiryCounts => ({
+  needsPerson: contacts.filter(c => c.needsPerson).length, urgent: contacts.filter(c => c.needsPerson && c.needsPersonUrgent).length,
+  new: contacts.filter(c => c.stage === 'New').length, talking: contacts.filter(c => c.stage === 'Talking').length,
+  converted: contacts.filter(c => c.stage === 'Converted').length,
+});
 
 const plan = (r: WaBroadcastRequest) => {
   const t = templates.find(x => x.templateId === r.templateId);
@@ -181,6 +216,7 @@ export const mockWa = {
           case 'mine': return c.assignedUserId === ME.userId && c.chatStatus === 'Open';
           case 'unassigned': return !c.assignedUserId && c.chatStatus === 'Open';
           case 'unread': return c.unreadCount > 0;
+          case 'person': return !!c.needsPerson;
           default: return true;
         }
       })
@@ -230,6 +266,59 @@ export const mockWa = {
   setStatus: async (contactId: string, status: 'Open' | 'Closed') => { const c = find(contactId); c.chatStatus = status; return chatOf(c); },
   media: async () => new Blob(['Example file'], { type: 'text/plain' }),
   unread: async () => contacts.filter(c => c.unreadCount > 0).length,
+
+  enquiries: async (view: EnquiryView, search?: string): Promise<WaEnquiries> => {
+    await pause();
+    const q = search?.trim().toLowerCase();
+    const items: WaEnquiry[] = contacts
+      .filter(c => c.stage)
+      .filter(c => view === 'all' || (view === 'person' ? c.needsPerson : c.stage?.toLowerCase() === view))
+      .filter(c => !q || `${c.name} ${c.profileName} ${c.phone}`.toLowerCase().includes(q))
+      .sort((a, b) => view === 'person'
+        ? Number(!!b.needsPersonUrgent) - Number(!!a.needsPersonUrgent) || (a.needsPersonAt as string ?? '').localeCompare(b.needsPersonAt as string ?? '')
+        : (b.lastMessageAt ?? '').localeCompare(a.lastMessageAt ?? ''))
+      .map(c => ({
+        ...chatOf(c), stageAt: (c as WaEnquiry).stageAt, needsPersonAt: (c as WaEnquiry).needsPersonAt, lastInboundAt: c.lastInboundAt,
+        lastInboundText: [...messages].reverse().find(m => m.contactId === c.contactId && m.direction === 'In')?.body ?? null,
+      }));
+    return { counts: counts(), items, autoOn: autoRules.isOn };
+  },
+  enquiryCounts: async () => counts(),
+  setStage: async (contactId: string, stage: Stage) => {
+    const c = find(contactId);
+    c.stage = stage;
+    if (stage === 'Converted' || stage === 'Closed') { c.needsPerson = false; c.needsPersonUrgent = false; }
+    return chatOf(c);
+  },
+  handled: async (contactId: string) => { const c = find(contactId); c.needsPerson = false; c.needsPersonUrgent = false; return chatOf(c); },
+  sendSetAnswer: async (contactId: string, kind: SetKind) => {
+    await pause();
+    const c = find(contactId);
+    const text = { welcome: autoRules.welcomeText, hours: autoRules.hoursText, address: autoRules.addressText, booking: autoRules.bookingText, followup: autoRules.followUpText }[kind];
+    if (!text) throw new Error('No text is written for this yet: add it in WhatsApp → Auto-replies.');
+    if (!open(c)) throw new Error('More than 24 hours since they last wrote: WhatsApp only allows a template now.');
+    const needed = c.needsPerson;
+    const row = send(c, { body: text });
+    c.needsPerson = needed;   // a set answer does not settle a question that needed a person
+    if (c.stage == null) c.stage = 'Talking';
+    return row;
+  },
+  autoRules: async () => { await pause(); return { ...autoRules, ready: setTexts(autoRules) }; },
+  saveAutoRules: async (p: WaAutoRulesSave) => {
+    await pause();
+    for (const [k, v] of Object.entries(p)) if (typeof v === 'string' && /\{\{\s*\w*\s*\}\}/.test(v)) throw new Error(`The ${k.replace('Text', '')} text is sent as written: remove the {{ }} placeholders.`);
+    const clean = (v?: string | null) => (v && v.trim() ? v.trim() : null);
+    autoRules = {
+      ...autoRules, isOn: p.isOn, onSince: p.isOn ? (autoRules.isOn ? autoRules.onSince : new Date().toISOString()) : null,
+      welcomeText: clean(p.welcomeText), hoursText: clean(p.hoursText), addressText: clean(p.addressText), bookingText: clean(p.bookingText),
+      handoverText: clean(p.handoverText), emergencyText: clean(p.emergencyText), followUpText: clean(p.followUpText),
+      followUpAfterHours: p.followUpAfterHours ?? autoRules.followUpAfterHours, maxPerDay: p.maxPerDay ?? autoRules.maxPerDay,
+      updatedBy: ME.fullName, updatedAt: new Date().toISOString(),
+    };
+    autoRules.ready = setTexts(autoRules);
+    return { ...autoRules };
+  },
+  autoLog: async (contactId?: string) => autoLog.filter(l => !contactId || l.contactId === contactId),
   agents: async () => AGENTS,
 
   contacts: async (q: WaContactQuery): Promise<WaContactPage> => {

@@ -51,6 +51,7 @@ const Layout: React.FC = () => {
     const [paletteOpen, setPaletteOpen] = useState(false);
     const badges = useBadgeCounts();
     const ddLate = useCountsStore(s => s.ddLate);
+    const waUrgent = useCountsStore(s => s.waUrgent);
 
     const [deferredPrompt, setDeferredPrompt] = useState<BeforeInstallPromptEvent | null>(null);
     const [showInstallPrompt, setShowInstallPrompt] = useState(false);
@@ -160,6 +161,16 @@ const Layout: React.FC = () => {
         const id = window.setInterval(() => { void refreshDoctorDekho(); }, 60_000);
         return () => window.clearInterval(id);
     }, [canSeeDD, refreshDoctorDekho]);
+
+    // WhatsApp chats waiting for a person, for the WhatsApp count in the menu: on load, then every minute.
+    const canSeeWa = permissions.includes('whatsapp.view');
+    const refreshWhatsApp = useCountsStore(s => s.refreshWhatsApp);
+    useEffect(() => {
+        if (!canSeeWa) return;
+        void refreshWhatsApp();
+        const id = window.setInterval(() => { void refreshWhatsApp(); }, 60_000);
+        return () => window.clearInterval(id);
+    }, [canSeeWa, refreshWhatsApp]);
 
     // Refresh the current user's permissions on app load so route/menu gating stays current.
     useEffect(() => { void useAuthStore.getState().fetchMe(); }, []);
@@ -276,7 +287,7 @@ const Layout: React.FC = () => {
                                                         onClick={() => { if (item.key === 'chat') resetUnread(); setSheetOpen(false); }}>
                                                         <Icon size={20} aria-hidden="true" />
                                                         <span>{item.short || item.label}</span>
-                                                        {count > 0 && <span className={`ne-sheet-count ${item.badge === 'ddwork' && ddLate ? 'is-urgent' : ''}`}>{count}</span>}
+                                                        {count > 0 && <span className={`ne-sheet-count ${(item.badge === 'ddwork' && ddLate) || (item.badge === 'whatsapp' && waUrgent) ? 'is-urgent' : ''}`}>{count}</span>}
                                                     </Link>
                                                 );
                                             })}

@@ -14,13 +14,19 @@ import ContactsTab from './components/ContactsTab';
 import BillingTab from './components/BillingTab';
 import SettingsTab from './components/SettingsTab';
 import SetupTab from './components/SetupTab';
+import EnquiriesTab from './components/EnquiriesTab';
+import AutoRepliesTab from './components/AutoRepliesTab';
+import { useCountsStore } from '../../store/useCountsStore';
 
 // WhatsApp: the CMS's own marketing number (not the Doctor Dekho bot's). Inbox, broadcasts,
-// templates and their approval, contacts and opt-in, spend against the budget, business profile.
+// templates and their approval, contacts and opt-in, spend against the budget, business profile; enquiries
+// (everyone who wrote, with a stage and who waits for a person) and the auto-replies that answer simple questions.
 // Design: project doc claude/whatsapp-marketing-design.md.
 
 export const WA_TABS = [
   { id: 'inbox', label: 'Inbox' },
+  { id: 'enquiries', label: 'Enquiries' },
+  { id: 'auto', label: 'Auto-replies' },
   { id: 'broadcasts', label: 'Broadcasts' },
   { id: 'templates', label: 'Templates' },
   { id: 'contacts', label: 'Contacts' },
@@ -37,6 +43,8 @@ export default function WhatsAppPage() {
   const [number, setNumber] = useState<WaNumber | null>(null);
   const [numberError, setNumberError] = useState<string | null>(null);
   const [numberVersion, setNumberVersion] = useState(0);
+  const waiting = useCountsStore(s => s.waPerson);
+  const urgent = useCountsStore(s => s.waUrgent);
 
   useEffect(() => {
     let live = true;
@@ -57,7 +65,7 @@ export default function WhatsAppPage() {
           <p className="hw-sub">
             {number?.connected
               ? <>Marketing number <b>{number.displayPhone}</b>{number.verifiedName ? <> · {number.verifiedName}</> : null}</>
-              : 'The marketing number: chats, broadcasts, templates and spend.'}
+              : 'The marketing number: chats, enquiries, auto-replies, broadcasts and spend.'}
             {WA_MOCK && <span className="hw-tag">Example data</span>}
           </p>
         </div>
@@ -80,11 +88,14 @@ export default function WhatsAppPage() {
           {WA_TABS.map(t => (
             <NavLink key={t.id} to={t.id === 'inbox' ? '/whatsapp' : `/whatsapp/${t.id}`} end className={() => `hw-tab${current === t.id ? ' on' : ''}`}>
               {t.label}
+              {t.id === 'enquiries' && waiting > 0 && <span className={`wa-tab-n${urgent ? ' urgent' : ''}`} aria-label={`${waiting} waiting for a person`}>{waiting}</span>}
             </NavLink>
           ))}
         </nav>
         <div className="wa-body">
           {current === 'inbox' && <InboxTab can={can} />}
+          {current === 'enquiries' && <EnquiriesTab can={can} />}
+          {current === 'auto' && <AutoRepliesTab can={can} />}
           {current === 'broadcasts' && <BroadcastsTab can={can} />}
           {current === 'templates' && <TemplatesTab can={can} />}
           {current === 'contacts' && <ContactsTab can={can} />}
