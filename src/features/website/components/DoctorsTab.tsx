@@ -2,7 +2,7 @@ import { useCallback, useEffect, useState } from 'react';
 import { toast } from 'sonner';
 import { Copy, ExternalLink, MessageCircle, RefreshCw, Search } from 'lucide-react';
 import type { WebsiteCan } from '../access';
-import type { DoctorPresence, DoctorPresenceList, ListingStatus, Site } from '../types';
+import type { DoctorListing, DoctorPresence, DoctorPresenceList, ListingStatus, Site } from '../types';
 import { websiteError, websiteService } from '../services/websiteService';
 
 // Manage Website → Doctors: every doctor on Doctor Dekho, the ones most worth asking first on top. What their page
@@ -14,6 +14,7 @@ const VIEWS = [
   { id: 'gaps', label: 'Missing details' },
   { id: 'nolink', label: 'Google listing not linked' },
   { id: 'linked', label: 'Linked' },
+  { id: 'listings', label: 'Listed differently' },
 ] as const;
 
 const STATUS: Record<ListingStatus, string> = { Unknown: 'Not asked', Asked: 'Asked', Linked: 'Linked', NoListing: 'Has no listing', Declined: 'Said no' };
@@ -24,8 +25,63 @@ const ago = (iso?: string | null) => {
   return days <= 0 ? 'today' : days === 1 ? 'yesterday' : `${days} days ago`;
 };
 
+function ListingForm({ d, l, onSaved }: { d: DoctorPresence; l: DoctorListing; onSaved: (d: DoctorPresence) => void }) {
+  const [f, setF] = useState({ url: l.url ?? '', foundName: l.foundName ?? '', foundPhone: l.foundPhone ?? '', foundAddress: l.foundAddress ?? '' });
+  const [busy, setBusy] = useState(false);
+  const save = async (status: 'Listed' | 'NotListed') => {
+    setBusy(true);
+    try {
+      const r = await websiteService.saveDirectory(d.key, l.directory, { status, url: f.url.trim() || undefined, foundName: f.foundName.trim() || undefined, foundPhone: f.foundPhone.trim() || undefined, foundAddress: f.foundAddress.trim() || undefined });
+      onSaved(r);
+      const after = r.listings.find(x => x.directory === l.directory);
+      toast.success(after && after.problems.length > 0 ? 'Saved. It disagrees with Doctor Dekho: see below.' : 'Saved.');
+    } catch (e) { toast.error(websiteError(e)); } finally { setBusy(false); }
+  };
+  const set = (k: keyof typeof f) => (e: React.ChangeEvent<HTMLInputElement>) => setF({ ...f, [k]: e.target.value });
+  return (
+    <div className="ws-listing-form" aria-label={`What ${l.name} shows`}>
+      <input aria-label="Listing link" placeholder="Link to the listing" value={f.url} onChange={set('url')} />
+      <input aria-label="Name it shows" placeholder="Name it shows" value={f.foundName} onChange={set('foundName')} />
+      <input aria-label="Phone it shows" placeholder="Phone it shows" value={f.foundPhone} onChange={set('foundPhone')} />
+      <input aria-label="Address it shows" placeholder="Address it shows" value={f.foundAddress} onChange={set('foundAddress')} />
+      <button type="button" className="hw-btn" disabled={busy} onClick={() => save('Listed')}>Save</button>
+      <button type="button" className="hw-btn" disabled={busy} onClick={() => save('NotListed')}>Not listed there</button>
+    </div>
+  );
+}
+
+function Listings({ d, canEdit, onChange }: { d: DoctorPresence; canEdit: boolean; onChange: (d: DoctorPresence) => void }) {
+  const [open, setOpen] = useState<string | null>(null);
+  return (
+    <div className="ws-listings" aria-label={`${d.name}: listings on other sites`}>
+      <p className="hw-muted wa-small">
+        Doctor Dekho shows: {[d.clinic, d.address, d.phone].filter(Boolean).join(' · ') || 'no clinic details yet'}. Search engines trust a clinic more when its name,
+        address and phone read the same everywhere. Open each search, then note what the listing shows.
+      </p>
+      <ul>
+        {d.listings.map(l => (
+          <li key={l.directory} className={l.problems.length ? 'ws-listing-bad' : l.status === 'Unchecked' ? '' : 'ws-listing-ok'}>
+            <div className="wa-row wa-between gg-wrap">
+              <span><b>{l.name}</b> <span className="hw-muted wa-small">{l.status === 'Unchecked' ? 'not checked' : l.status === 'NotListed' ? 'not listed' : l.problems.length ? 'differs' : 'matches'}{l.checkedAt ? `, ${ago(l.checkedAt)}${l.checkedBy ? ` by ${l.checkedBy}` : ''}` : ''}</span></span>
+              <span className="wa-row gg-wrap">
+                <a className="hw-btn ws-small-btn" href={l.searchUrl} target="_blank" rel="noreferrer"><Search size={13} /> Search</a>
+                {l.url && <a className="hw-btn ws-small-btn" href={l.url} target="_blank" rel="noreferrer"><ExternalLink size={13} /> Listing</a>}
+                {canEdit && <button type="button" className="hw-btn ws-small-btn" aria-expanded={open === l.directory} onClick={() => setOpen(open === l.directory ? null : l.directory)}>Record</button>}
+              </span>
+            </div>
+            {l.problems.map(p => <span key={p} className="wa-small ws-down">{p}</span>)}
+            {open === l.directory && <ListingForm d={d} l={l} onSaved={x => { onChange(x); setOpen(null); }} />}
+          </li>
+        ))}
+      </ul>
+    </div>
+  );
+}
+
 function Row({ d, canEdit, onChange }: { d: DoctorPresence; canEdit: boolean; onChange: (d: DoctorPresence) => void }) {
   const [busy, setBusy] = useState(false);
+  const [showListings, setShowListings] = useState(false);
+  const checked = d.listings.filter(l => l.status !== 'Unchecked').length;
   const run = async (f: () => Promise<DoctorPresence>, ok: string) => {
     setBusy(true);
     try { onChange(await f()); toast.success(ok); } catch (e) { toast.error(websiteError(e)); } finally { setBusy(false); }
@@ -60,7 +116,11 @@ function Row({ d, canEdit, onChange }: { d: DoctorPresence; canEdit: boolean; on
         <button className="hw-btn" onClick={() => copy(d.messageHi, 'हिंदी संदेश कॉपी हुआ।')}><Copy size={14} /> हिंदी में</button>
         <a className="hw-btn" href={d.shareUrl} target="_blank" rel="noreferrer"><ExternalLink size={14} /> Share page</a>
         {canEdit && <button className="hw-btn" disabled={busy} onClick={() => run(() => websiteService.markAsked(d.key), 'Marked as asked.')}><MessageCircle size={14} /> Mark as asked</button>}
+        <button className="hw-btn" aria-expanded={showListings} onClick={() => setShowListings(v => !v)}>
+          Listings ({checked}/{d.listings.length} checked{d.listingProblems > 0 ? `, ${d.listingProblems} to fix` : ''})
+        </button>
       </div>
+      {showListings && <Listings d={d} canEdit={canEdit} onChange={onChange} />}
     </li>
   );
 }

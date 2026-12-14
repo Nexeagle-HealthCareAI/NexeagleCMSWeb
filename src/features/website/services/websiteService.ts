@@ -1,7 +1,7 @@
 import { api } from '../../../services/api';
 import { WEBSITE_MOCK } from '../access';
 import type {
-  AiCheck, AiCheckSave, AiSearch, ConditionName, Coverage, DoctorPresence, DoctorPresenceList, FixItem, ListingStatus, PageCheck, PageText, PageTextSave, Place, PlaceSave,
+  AiCheck, AiCheckSave, DoctorListingSave, AiSearch, ConditionName, Coverage, DoctorPresence, DoctorPresenceList, FixItem, ListingStatus, PageCheck, PageText, PageTextSave, Place, PlaceSave,
   IndexNow, Ranks, SeoReport, Site, SiteHealth, WebsiteToday, WorkPage,
 } from '../types';
 import { mockWebsite } from './mockWebsite';
@@ -28,6 +28,8 @@ const real = {
   doctors: async (view: string, search?: string) => d<DoctorPresenceList>(await api.get(`${W}/doctors`, { params: { view, search: search || undefined } })),
   setListing: async (key: string, status: ListingStatus, note?: string) => d<DoctorPresence>(await api.put(`${W}/doctors/${encodeURIComponent(key)}/listing`, { status, note })),
   markAsked: async (key: string) => d<DoctorPresence>(await api.post(`${W}/doctors/${encodeURIComponent(key)}/asked`)),
+  saveDirectory: async (key: string, directory: string, save: DoctorListingSave) =>
+    d<DoctorPresence>(await api.put(`${W}/doctors/${encodeURIComponent(key)}/listings/${encodeURIComponent(directory)}`, save)),
   refreshDoctors: async () => (await api.post(`${W}/doctors/refresh`, undefined, { timeout: 60_000 })).data.message as string,
   ranks: async (site: Site) => d<Ranks>(await api.get(`${W}/seo/ranks`, { params: { site } })),
   health: async (site: Site) => d<SiteHealth>(await api.get(`${W}/seo/health`, { params: { site } })),

@@ -169,3 +169,12 @@
 .ws-small-btn { align-self: flex-start; }
 .ws-crawlers li { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; font-size: 13px; }
 @media (max-width: 640px) { .ws-names input { width: 100%; } }
+
+/* Doctors → Listings on other sites */
+.ws-listings { border-top: 1px dashed #e5e7eb; padding-top: 8px; display: flex; flex-direction: column; gap: 6px; }
+.ws-listings ul { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 6px; }
+.ws-listings li { display: flex; flex-direction: column; gap: 4px; padding: 7px 10px; border: 1px solid #e5e7eb; border-left-width: 4px; border-radius: 8px; }
+.ws-listings li.ws-listing-ok { border-left-color: #10b981; }
+.ws-listings li.ws-listing-bad { border-left-color: #d97706; }
+.ws-listing-form { display: flex; flex-wrap: wrap; gap: 6px; }
+.ws-listing-form input { flex: 1 1 180px; border: 1px solid #d0d5dd; border-radius: 8px; padding: 6px 8px; font: inherit; font-size: 13px; }

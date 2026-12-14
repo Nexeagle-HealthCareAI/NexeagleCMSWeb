@@ -1,5 +1,5 @@
 import type {
-  AiCheck, AiCheckSave, AiSearch, ConditionName, Coverage, CoverageRow, DoctorPresence, DoctorPresenceList, FixItem, ListingStatus, PageCheck, PageText, PageTextSave,
+  AiCheck, AiCheckSave, DoctorListing, DoctorListingSave, AiSearch, ConditionName, Coverage, CoverageRow, DoctorPresence, DoctorPresenceList, FixItem, ListingStatus, PageCheck, PageText, PageTextSave,
   IndexNow, Place, PlaceSave, Ranks, SeoReport, Site, SiteHealth, WebsiteToday, WorkPage,
 } from '../types';
 
@@ -109,11 +109,22 @@ const share = (slug: string) => `https://doctordekho.nexeagle.com/doctors/${slug
 const msg = (name: string, slug: string, gaps: string[], hi: boolean) => hi
   ? `नमस्ते ${name}, डॉक्टर देखो पर आपका पेज है। ज़्यादा मरीज़ आप तक पहुंचें, इसके लिए यह लिंक अपनी Google लिस्टिंग और क्लिनिक की वेबसाइट पर लगाएं: ${share(slug)}` + (gaps.length ? `\nआपके पेज पर ये जानकारी अभी नहीं है: ${gaps.join(', ')}। भेज दें तो हम जोड़ देंगे।` : '')
   : `Hello ${name}, you have a page on Doctor Dekho. To bring more patients to it, please add this link to your Google listing and clinic website: ${share(slug)}` + (gaps.length ? `\nYour page does not yet show: ${gaps.join(', ')}. Send them and we will add them.` : '');
+const DIRS: [string, string, string][] = [
+  ['google', 'Google Maps', "Shows in Google's map results and on the Business Profile; the one that matters most."],
+  ['justdial', 'JustDial', 'Where many people in Bihar look up a clinic\'s number.'],
+  ['practo', 'Practo', 'A doctor directory Google ranks high for doctor searches.'],
+  ['bing', 'Bing Places', "Feeds Bing, Copilot and ChatGPT's web search."],
+  ['lybrate', 'Lybrate', 'Another doctor directory that ranks for doctor names.'],
+];
+const listingsFor = (name: string, city: string): DoctorListing[] => DIRS.map(([directory, dname, why]) => ({
+  directory, name: dname, why, searchUrl: `https://www.google.com/search?q=${encodeURIComponent(`${name} ${city}`)}`, status: 'Unchecked', problems: [], viaClaude: false,
+}));
 const doctor = (key: string, name: string, kind: 'partner' | 'unclaimed', specialty: string, city: string, gaps: string[], impressions: number, extra: Partial<DoctorPresence> = {}): DoctorPresence => {
   const slug = `${name.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/(^-|-$)/g, '')}--${key}`;
   return {
     key, name, kind, specialty, city, gaps, impressions, clicks: Math.round(impressions / 40), pageUrl: `https://doctordekho.nexeagle.com/doctors/${slug}`, shareUrl: share(slug),
-    listingStatus: 'Unknown', listingVisits: 0, badgeVisits: 0, badgePages: [], messageEn: msg(name, slug, gaps, false), messageHi: msg(name, slug, gaps, true), ...extra,
+    listingStatus: 'Unknown', listingVisits: 0, badgeVisits: 0, badgePages: [], messageEn: msg(name, slug, gaps, false), messageHi: msg(name, slug, gaps, true),
+    clinic: 'Example Clinic', address: `Line Bazar, ${city} 854301`, phone: '+91 90000 00001', listings: listingsFor(name, city), listingProblems: 0, ...extra,
   };
 };
 const seedDoctors = (): DoctorPresence[] => [
@@ -236,7 +247,7 @@ const seoMock = {
 export const mockWebsite = {
   ...seoMock,
   doctors: (view: string, search?: string): Promise<DoctorPresenceList> => {
-    let items = doctorList.filter(d => view === 'gaps' ? d.gaps.length > 0 : view === 'nolink' ? d.listingStatus === 'Unknown' || d.listingStatus === 'Asked' : view === 'linked' ? d.listingStatus === 'Linked' || d.badgePages.length > 0 : true);
+    let items = doctorList.filter(d => view === 'gaps' ? d.gaps.length > 0 : view === 'nolink' ? d.listingStatus === 'Unknown' || d.listingStatus === 'Asked' : view === 'linked' ? d.listingStatus === 'Linked' || d.badgePages.length > 0 : view === 'listings' ? d.listingProblems > 0 : true);
     if (search) items = items.filter(d => `${d.name} ${d.city} ${d.specialty}`.toLowerCase().includes(search.toLowerCase()));
     return wait({
       items, refreshedAt: new Date().toISOString(), problem: null,
@@ -250,6 +261,21 @@ export const mockWebsite = {
   markAsked: (key: string): Promise<DoctorPresence> => {
     doctorList = doctorList.map(d => d.key === key ? { ...d, askedAt: new Date().toISOString(), askedBy: 'You (example)', listingStatus: d.listingStatus === 'Unknown' ? 'Asked' : d.listingStatus } : d);
     return wait(doctorList.find(d => d.key === key)!);
+  },
+  saveDirectory: (key: string, directory: string, save: DoctorListingSave): Promise<DoctorPresence> => {
+    doctorList = doctorList.map(dc => {
+      if (dc.key !== key) return dc;
+      const listings = dc.listings.map(l => {
+        if (l.directory !== directory) return l;
+        const problems: string[] = [];
+        const digits = (save.foundPhone ?? '').replace(/\D/g, '').slice(-10);
+        if (save.status === 'Listed' && digits && digits !== '9000000001') problems.push(`Phone differs: ${l.name} shows ${digits}, Doctor Dekho 9000000001.`);
+        if (save.status === 'NotListed' && directory === 'google') problems.push('Not on Google Maps: the clinic can add itself at business.google.com, or the team can suggest it in Google Maps.');
+        return { ...l, status: save.status, url: save.url ?? null, foundName: save.foundName ?? null, foundPhone: save.foundPhone ?? null, foundAddress: save.foundAddress ?? null, problems, checkedBy: 'You (example)', checkedAt: now() };
+      });
+      return { ...dc, listings, listingProblems: listings.reduce((a, l) => a + l.problems.length, 0) };
+    });
+    return wait(doctorList.find(dc => dc.key === key)!);
   },
   refreshDoctors: (): Promise<string> => wait(`${doctorList.length} doctors read.`),
   today: (site: Site): Promise<WebsiteToday> => wait({

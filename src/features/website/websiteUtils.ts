@@ -37,6 +37,8 @@ export const KIND_LABEL: Record<string, string> = {
   'doctor-gaps': 'Doctor page',
   'condition-names': 'Hindi',
   indexnow: 'Bing',
+  'listing-wrong': 'Listings',
+  'listing-check': 'Listings',
 };
 
 export const specialtyLabel = (s: string) => s.charAt(0).toUpperCase() + s.slice(1).replace(/-/g, ' ');
@@ -68,7 +70,9 @@ export function taskLink(t: FixItem): { to: string; label: string } {
     case 'ai-check': return { to: '/website/ai', label: 'Open AI search' };
     case 'review-waiting': return { to: '/google/reviews', label: 'Open Reviews' };
     case 'not-indexed': return { to: '/google/indexing', label: 'Open Indexing' };
-    case 'doctor-gaps': return { to: '/website/doctors', label: 'Open Doctors' };
+    case 'doctor-gaps':
+    case 'listing-wrong':
+    case 'listing-check': return { to: '/website/doctors', label: 'Open Doctors' };
     case 'condition-names': return { to: '/website/hindi', label: 'Add Hindi names' };
     default: return { to: '/website/coverage', label: 'Open' };
   }

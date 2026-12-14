@@ -189,7 +189,22 @@ export interface DoctorPresence {
   note?: string | null;
   messageEn: string;
   messageHi: string;
+  clinic?: string | null;
+  address?: string | null;
+  phone?: string | null;
+  listings: DoctorListing[];
+  listingProblems: number;
 }
+
+export interface DoctorListing {
+  directory: string; name: string; why: string; searchUrl: string;
+  /** Unchecked, Listed or NotListed */
+  status: string;
+  url?: string | null; foundName?: string | null; foundPhone?: string | null; foundAddress?: string | null;
+  problems: string[]; note?: string | null; checkedBy?: string | null; viaClaude: boolean; checkedAt?: string | null;
+}
+
+export interface DoctorListingSave { status: 'Listed' | 'NotListed'; url?: string; foundName?: string; foundPhone?: string; foundAddress?: string; note?: string }
 
 export interface DoctorPresenceList {
   items: DoctorPresence[];

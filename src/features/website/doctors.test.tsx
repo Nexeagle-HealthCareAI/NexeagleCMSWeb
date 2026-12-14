@@ -71,4 +71,20 @@ describe('Manage Website → Doctors', () => {
     expect(within(row).queryByRole('button', { name: /Mark as asked/ })).not.toBeInTheDocument();
     expect(screen.queryByRole('button', { name: /Read now/ })).not.toBeInTheDocument();
   });
+
+  it("checks a doctor's listings on other sites against Doctor Dekho", async () => {
+    const user = userEvent.setup();
+    open();
+    const row = await screen.findByRole('listitem', { name: 'Dr A. Kumar (example)' });
+    await user.click(within(row).getByRole('button', { name: /Listings \(0\/5 checked\)/ }));
+    const panel = within(row).getByLabelText('Dr A. Kumar (example): listings on other sites');
+    expect(within(panel).getByText(/Doctor Dekho shows: Example Clinic/)).toBeInTheDocument();
+    const jd = within(panel).getAllByRole('listitem').find(li => li.textContent?.includes('JustDial'))!;
+    await user.click(within(jd).getByRole('button', { name: 'Record' }));
+    await user.type(within(jd).getByLabelText('Phone it shows'), '90000 00009');
+    await user.click(within(jd).getByRole('button', { name: 'Save' }));
+    const fresh = () => screen.getByRole('listitem', { name: 'Dr A. Kumar (example)' });
+    expect(await within(fresh()).findByText(/Phone differs: JustDial shows 9000000009/)).toBeInTheDocument();
+    expect(within(fresh()).getByRole('button', { name: /1\/5 checked, 1 to fix/ })).toBeInTheDocument();
+  });
 });
