@@ -24,6 +24,8 @@ export interface BrandFacts {
   mapsUrl?: string | null;
   hours: DayHours[];
   bookingUrl?: string | null;
+  /** Google's "write a review" link; fills itself from the linked Business Profile. Doctor Dekho asks patients to use it after a visit. */
+  reviewUrl?: string | null;
 }
 
 export interface ProfileCheck { field: string; label: string; why: string }

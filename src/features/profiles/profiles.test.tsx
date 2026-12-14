@@ -2,6 +2,7 @@ import { describe, expect, it, vi } from 'vitest';
 import { render, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { MemoryRouter, Route, Routes } from 'react-router-dom';
+import { toast } from 'sonner';
 
 vi.mock('./access', () => ({
   PROFILES_MOCK: true,
@@ -57,6 +58,22 @@ describe('Business profile', () => {
     // A preset fills the week in one tap.
     await user.click(screen.getByRole('button', { name: 'Mon–Sat, 9 to 6' }));
     expect(screen.getByText(/Reads as: Monday to Saturday: 9 am to 6 pm\. Sunday: closed\./)).toBeInTheDocument();
+  });
+
+  it('keeps a Google review link only when it is a Google link', async () => {
+    const user = userEvent.setup();
+    const refused = vi.spyOn(toast, 'error');
+    open();
+    await screen.findByRole('heading', { name: 'Business profile' });
+    expect(within(screen.getByText('Missing:').parentElement!).getByText('Google review link')).toBeInTheDocument();
+    const link = screen.getByLabelText(/^Google review link/);
+    await user.type(link, 'https://example.com/review');
+    await user.click(screen.getByRole('button', { name: 'Save' }));
+    await waitFor(() => expect(refused).toHaveBeenCalledWith(expect.stringMatching(/must be a Google link/)));
+    await user.clear(link);
+    await user.type(link, 'https://g.page/r/example/review');
+    await user.click(screen.getByRole('button', { name: 'Save' }));
+    await waitFor(() => expect(within(screen.getByText('Missing:').parentElement!).queryByText('Google review link')).not.toBeInTheDocument());
   });
 
   it('links a channel to a brand, chooses a Google listing, and offers Instagram text to copy', async () => {

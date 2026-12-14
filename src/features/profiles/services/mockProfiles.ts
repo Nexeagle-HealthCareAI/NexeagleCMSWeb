@@ -72,6 +72,7 @@ const checks = (f: BrandFacts) => {
   need(clean(f.mapsUrl), 'maps', 'Map link', 'The address auto-reply sends it.');
   need(f.hours.length > 0, 'hours', 'Opening hours', 'Google and Facebook show them, and the timings auto-reply uses them.');
   need(clean(f.bookingUrl), 'booking', 'Booking link', 'The booking auto-reply sends it; WhatsApp shows it as a second website.');
+  need(clean(f.reviewUrl), 'review', 'Google review link', 'Doctor Dekho asks patients after a visit to review it on Google with this link. It fills itself once the Business Profile is linked in Google → Setup.');
   return list;
 };
 
@@ -89,7 +90,8 @@ const facts: Record<Brand, BrandFacts & { updatedBy?: string | null; updatedAt: 
   },
   doctordekho: {
     name: 'Doctor Dekho', about: null, description: null, category: null, phone: null, email: null, website: 'https://doctordekho.nexeagle.com',
-    addressLine: null, area: null, city: null, state: null, pincode: null, landmark: null, mapsUrl: null, hours: [], bookingUrl: null, updatedAt: now(),
+    addressLine: null, area: null, city: null, state: null, pincode: null, landmark: null, mapsUrl: null, hours: [], bookingUrl: null,
+    reviewUrl: 'https://search.google.com/local/writereview?placeid=EXAMPLE', updatedAt: now(),
   },
 };
 
@@ -166,6 +168,8 @@ export const mockProfiles: ProfileService = {
     if ((f.about ?? '').trim().length > 139) throw new Error('"About" can be at most 139 characters (WhatsApp\'s limit).');
     for (const [u, what] of [[f.website, 'The website'], [f.mapsUrl, 'The map link'], [f.bookingUrl, 'The booking link']] as const)
       if (u && u.trim() && !/^https?:\/\//i.test(u.trim())) throw new Error(`${what} must start with https://.`);
+    if (f.reviewUrl && f.reviewUrl.trim() && !/^https:\/\/([a-z0-9-]+\.)*(google\.com|google\.co\.in|g\.page|goo\.gl)\//i.test(f.reviewUrl.trim()))
+      throw new Error('The Google review link must be a Google link, such as https://search.google.com/local/writereview?placeid=… or https://g.page/r/…/review.');
     facts[brand] = { ...f, updatedBy: 'Local reviewer', updatedAt: now() };
     return profile(brand);
   },

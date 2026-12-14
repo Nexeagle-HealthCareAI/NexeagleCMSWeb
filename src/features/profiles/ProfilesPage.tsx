@@ -21,6 +21,7 @@ const toFacts = (p: BrandProfile): BrandFacts => ({
   name: p.name, about: p.about ?? '', description: p.description ?? '', category: p.category ?? '', phone: p.phone ?? '', email: p.email ?? '',
   website: p.website ?? '', addressLine: p.addressLine ?? '', area: p.area ?? '', city: p.city ?? '', state: p.state ?? '', pincode: p.pincode ?? '',
   landmark: p.landmark ?? '', mapsUrl: p.mapsUrl ?? '', hours: p.hours.map(h => ({ ...h })), bookingUrl: p.bookingUrl ?? '',
+  reviewUrl: p.reviewUrl ?? '',
 });
 
 const when = (iso?: string | null) => (iso ? new Date(iso).toLocaleString('en-IN', { day: 'numeric', month: 'short', hour: 'numeric', minute: '2-digit' }) : '');
@@ -136,6 +137,8 @@ export default function ProfilesPage() {
             </div>
             <Field label="Website" value={form.website} onChange={v => set('website', v)} type="url" placeholder="https://" />
             <Field label="Booking link" value={form.bookingUrl} onChange={v => set('bookingUrl', v)} type="url" placeholder="https://" hint="Where people book an appointment or a demo." />
+            <Field label="Google review link" value={form.reviewUrl} onChange={v => set('reviewUrl', v)} type="url" placeholder="https://search.google.com/local/writereview?placeid=…"
+              hint="Fills itself once the Business Profile is linked. Doctor Dekho asks every patient after a visit to review it on Google with this link." />
           </fieldset>
 
           <fieldset className="bp-set" disabled={!canEdit}>
