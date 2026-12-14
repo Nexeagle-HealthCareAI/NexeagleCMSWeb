@@ -8,6 +8,8 @@ export default defineConfig({
         environment: 'jsdom',
         setupFiles: './src/setupTests.ts',
         css: true,
+        // The CI runner is about twice as slow as a laptop: the longer screen tests took over 5 seconds there.
+        testTimeout: 20000,
         coverage: {
             provider: 'v8',
             reporter: ['text', 'json', 'html'],
