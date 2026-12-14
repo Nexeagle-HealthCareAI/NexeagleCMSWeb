@@ -1,6 +1,6 @@
 import type {
   AiCheck, AiCheckSave, AiSearch, ConditionName, Coverage, CoverageRow, DoctorPresence, DoctorPresenceList, FixItem, ListingStatus, PageCheck, PageText, PageTextSave,
-  Place, PlaceSave, Ranks, SeoReport, Site, SiteHealth, WebsiteToday, WorkPage,
+  IndexNow, Place, PlaceSave, Ranks, SeoReport, Site, SiteHealth, WebsiteToday, WorkPage,
 } from '../types';
 
 // Example data for Manage Website (VITE_WEBSITE_MOCK=true and the tests). Figures are made up.
@@ -145,7 +145,13 @@ const ranksFor = (site: Site): Ranks => ({
   ],
 });
 
+let indexNow: IndexNow = {
+  enabled: true, keyUrl: 'https://doctordekho.nexeagle.com/indexnow-key.txt', lastSentAt: new Date(Date.now() - 864e5).toISOString(), lastStatus: 202,
+  lastCount: 1180, lastError: null, plain: 'Bing took the addresses and is checking the site\'s key.', total: 1180, waiting: 14,
+};
+
 const healthFor = (site: Site): SiteHealth => ({
+  indexNow: { ...indexNow },
   site, sitemapPages: 1240, pagesRead: 1238, oldestRead: new Date(Date.now() - 2 * 864e5).toISOString(),
   uptime: { up: true, lastCheck: now(), lastMs: 640, upPercent: 99.8, outages: 1, lastOutageAt: new Date(Date.now() - 3 * 864e5).toISOString(), lastOutageMinutes: 20 },
   vitals: [
@@ -201,6 +207,10 @@ export const resetMockSeo = () => {
 const seoMock = {
   ranks: (site: Site): Promise<Ranks> => wait(ranksFor(site)),
   health: (site: Site): Promise<SiteHealth> => wait(healthFor(site)),
+  sendIndexNow: (): Promise<IndexNow> => {
+    indexNow = { ...indexNow, lastSentAt: now(), lastCount: indexNow.waiting, total: indexNow.total + indexNow.waiting, waiting: 0, lastStatus: 200, plain: 'Bing has the addresses.' };
+    return wait(indexNow);
+  },
   readPages: (): Promise<string> => wait('60 pages read. The rest are read in the background each night.'),
   ai: (site: Site): Promise<AiSearch> => wait(aiFor(site)),
   saveAiCheck: (c: AiCheckSave): Promise<AiCheck> => {

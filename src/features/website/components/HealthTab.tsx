@@ -28,6 +28,7 @@ export default function HealthTab({ site, can }: { site: Site; can: WebsiteCan }
   const [kind, setKind] = useState('all');
   const [busy, setBusy] = useState(false);
   const [version, setVersion] = useState(0);
+  const [sending, setSending] = useState(false);
 
   useEffect(() => {
     let live = true;
@@ -38,6 +39,11 @@ export default function HealthTab({ site, can }: { site: Site; can: WebsiteCan }
   const readNow = async () => {
     setBusy(true);
     try { toast.success(await websiteService.readPages(site)); setVersion(v => v + 1); } catch (e) { toast.error(websiteError(e)); } finally { setBusy(false); }
+  };
+
+  const send = async () => {
+    setSending(true);
+    try { const r = await websiteService.sendIndexNow(site); toast.success(r.plain); setVersion(v => v + 1); } catch (e) { toast.error(websiteError(e)); } finally { setSending(false); }
   };
 
   if (error && !data) return <p className="hw-err wa-pad">{error}</p>;
@@ -54,6 +60,24 @@ export default function HealthTab({ site, can }: { site: Site; can: WebsiteCan }
         <div className="ws-tile"><span>Pages read</span><b>{n(data.pagesRead)}</b><em>of {n(data.sitemapPages)} in the sitemap</em></div>
         <div className="ws-tile"><span>To fix</span><b>{n(problems)}</b><em>{n((data.counts.orphan ?? 0) + (data.counts['near-copy'] ?? 0))} to improve</em></div>
       </div>
+
+      <section className="ws-block ws-indexnow" aria-label="Bing">
+        <div className="wa-row wa-between gg-wrap">
+          <h3 className="ws-h3">Telling Bing about new pages (IndexNow)</h3>
+          {can.edit && data.indexNow.enabled && (
+            <button type="button" className="hw-btn" disabled={sending || data.indexNow.waiting === 0} onClick={send}>
+              {data.indexNow.waiting > 0 ? `Send ${n(data.indexNow.waiting)} now` : 'Nothing new to send'}
+            </button>
+          )}
+        </div>
+        <p className={`wa-small${data.indexNow.lastError ? ' hw-err' : ''}`}>{data.indexNow.plain}</p>
+        {data.indexNow.enabled && (
+          <p className="hw-muted wa-small">
+            {data.indexNow.lastSentAt ? `Last sent ${ago(data.indexNow.lastSentAt)}: ${n(data.indexNow.lastCount ?? 0)} page(s). ` : ''}
+            {n(data.indexNow.total)} sent so far; {n(data.indexNow.waiting)} new or changed since. Bing, and so Copilot and ChatGPT search, read it; Google does not.
+          </p>
+        )}
+      </section>
 
       <div className="hw-bar wa-bar wa-flush">
         <div className="sc-seg" role="group" aria-label="Kind of problem">

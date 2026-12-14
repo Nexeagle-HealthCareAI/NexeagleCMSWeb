@@ -228,7 +228,13 @@ export interface Vital {
   score: number | null; plain: string; good: boolean; checkedAt: string; error: string | null;
 }
 
+export interface IndexNow {
+  enabled: boolean; keyUrl: string | null; lastSentAt: string | null; lastStatus: number | null; lastCount: number | null;
+  lastError: string | null; plain: string; total: number; waiting: number;
+}
+
 export interface SiteHealth {
+  indexNow: IndexNow;
   site: Site; sitemapPages: number; pagesRead: number; oldestRead: string | null; uptime: Uptime; vitals: Vital[]; issues: SeoIssue[];
   counts: Record<string, number>;
 }

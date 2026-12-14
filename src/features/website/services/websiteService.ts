@@ -2,7 +2,7 @@ import { api } from '../../../services/api';
 import { WEBSITE_MOCK } from '../access';
 import type {
   AiCheck, AiCheckSave, AiSearch, ConditionName, Coverage, DoctorPresence, DoctorPresenceList, FixItem, ListingStatus, PageCheck, PageText, PageTextSave, Place, PlaceSave,
-  Ranks, SeoReport, Site, SiteHealth, WebsiteToday, WorkPage,
+  IndexNow, Ranks, SeoReport, Site, SiteHealth, WebsiteToday, WorkPage,
 } from '../types';
 import { mockWebsite } from './mockWebsite';
 
@@ -32,6 +32,7 @@ const real = {
   ranks: async (site: Site) => d<Ranks>(await api.get(`${W}/seo/ranks`, { params: { site } })),
   health: async (site: Site) => d<SiteHealth>(await api.get(`${W}/seo/health`, { params: { site } })),
   readPages: async (site: Site) => (await api.post(`${W}/seo/health/read`, undefined, { params: { site }, timeout: 120_000 })).data.message as string,
+  sendIndexNow: async (site: Site) => d<IndexNow>(await api.post(`${W}/seo/indexnow`, undefined, { params: { site }, timeout: 60_000 })),
   ai: async (site: Site) => d<AiSearch>(await api.get(`${W}/seo/ai`, { params: { site } })),
   saveAiCheck: async (c: AiCheckSave) => d<AiCheck>(await api.post(`${W}/seo/ai/checks`, c)),
   reports: async (site: Site) => d<SeoReport[]>(await api.get(`${W}/seo/reports`, { params: { site } })),

@@ -55,6 +55,15 @@ describe('Manage Website → SEO monitor', () => {
     expect(screen.getByText(/→ \/specialties\/urology\/purnea-bihar/)).toBeInTheDocument();
   });
 
+  it('tells Bing about new and changed pages in one tap', async () => {
+    const user = userEvent.setup();
+    open('health');
+    const bing = await screen.findByRole('region', { name: 'Bing' });
+    expect(within(bing).getByText(/14 new or changed since/)).toBeInTheDocument();
+    await user.click(within(bing).getByRole('button', { name: 'Send 14 now' }));
+    expect(await within(screen.getByRole('region', { name: 'Bing' })).findByRole('button', { name: 'Nothing new to send' })).toBeDisabled();
+  });
+
   it('records what an AI assistant answered to a question people ask', async () => {
     const user = userEvent.setup();
     open('ai');

@@ -36,6 +36,7 @@ export const KIND_LABEL: Record<string, string> = {
   'not-indexed': 'Not indexed',
   'doctor-gaps': 'Doctor page',
   'condition-names': 'Hindi',
+  indexnow: 'Bing',
 };
 
 export const specialtyLabel = (s: string) => s.charAt(0).toUpperCase() + s.slice(1).replace(/-/g, ' ');
@@ -60,7 +61,8 @@ export function taskLink(t: FixItem): { to: string; label: string } {
     case 'canonical':
     case 'slow':
     case 'orphan':
-    case 'near-copy': return { to: '/website/health', label: 'Open Health' };
+    case 'near-copy':
+    case 'indexnow': return { to: '/website/health', label: 'Open Health' };
     case 'ai-blocked':
     case 'ai-llms':
     case 'ai-check': return { to: '/website/ai', label: 'Open AI search' };
