@@ -1,7 +1,7 @@
 import type { LucideIcon } from 'lucide-react';
 import {
     Home, Building2, ScanLine, Stethoscope, LayoutDashboard, Sun, UserPlus, CreditCard, Tag, KeyRound, Calculator,
-    BarChart3, TrendingUp, MessageSquare, History, BookOpen, Siren, Bot, Route, FlaskConical, UploadCloud, Moon, Users, UserCircle, ListChecks, MessageCircle, Share2, LineChart, Search, Globe, Megaphone, BadgeCheck,
+    BarChart3, TrendingUp, MessageSquare, History, BookOpen, Siren, Bot, Route, FlaskConical, UploadCloud, Moon, Users, UserCircle, ListChecks, MessageCircle, Share2, LineChart, Search, Globe, Megaphone, BadgeCheck, PenSquare,
 } from 'lucide-react';
 import { canUseHealthWiki } from '../../features/healthWiki/access';
 import { canViewWork } from '../../features/work/access';
@@ -11,6 +11,7 @@ import { canViewGoogle } from '../../features/google/access';
 import { canViewKeywords } from '../../features/keywords/access';
 import { canViewWebsite } from '../../features/website/access';
 import { canViewProfiles } from '../../features/profiles/access';
+import { canViewStudio } from '../../features/studio/access';
 import { canOpenMarketing } from '../../features/marketingHub/access';
 
 /**
@@ -92,7 +93,7 @@ export const NAV_GROUPS: NavGroup[] = [
     },
     {
         // Marketing (Dec 2026): a home page, then the five sections — Manage Website (Doctor Dekho and nexeagle.com search, with
-        // Keywords and the Health Wiki), WhatsApp (the CMS's own marketing number), Facebook & Instagram, Brand Studio (next) and Google.
+        // Keywords and the Health Wiki), WhatsApp (the CMS's own marketing number), Facebook & Instagram, Brand Studio and Google.
         key: 'marketing', label: 'Marketing', items: [
             { key: 'marketing-home', label: 'Marketing home', short: 'Marketing', to: '/marketing', icon: Megaphone, allowed: canOpenMarketing, exact: true, keywords: 'marketing hub overview today seo leads' },
             { key: 'profile', label: 'Business profile', short: 'Profile', to: '/marketing/profile', icon: BadgeCheck, allowed: canViewProfiles, keywords: 'business profile google business profile gbp my business facebook page instagram bio whatsapp profile hours timings address phone about description' },
@@ -101,6 +102,7 @@ export const NAV_GROUPS: NavGroup[] = [
             { key: 'wiki', label: 'Health Wiki', to: '/health-wiki', icon: BookOpen, allowed: canUseHealthWiki, keywords: 'articles topics contributors blog' },
             { key: 'whatsapp', label: 'WhatsApp', to: '/whatsapp', icon: MessageCircle, allowed: canViewWhatsApp, badge: 'whatsapp', keywords: 'whatsapp marketing broadcast templates inbox chats messages contacts opt-in campaign billing spend profile enquiries leads auto-replies' },
             { key: 'social', label: 'Facebook & Instagram', short: 'Social', to: '/social', icon: Share2, allowed: canViewSocial, badge: 'social', keywords: 'facebook instagram meta page posts reels stories schedule calendar comments messenger dm inbox lead ads cost per lead social enquiries auto-replies' },
+            { key: 'studio', label: 'Brand Studio', short: 'Studio', to: '/marketing/studio', icon: PenSquare, allowed: canViewStudio, keywords: 'brand studio questions answers content reddit quora linkedin substack youtube script google ads headlines business profile post facebook instagram caption approve review' },
             { key: 'google', label: 'Google', to: '/google', icon: LineChart, allowed: canViewGoogle, keywords: 'google analytics ga4 ads adwords search console seo visitors visits traffic pages campaigns keywords lead forms cost per lead conversions tag' },
         ],
     },

@@ -8,7 +8,7 @@ import { allItems, NAV_GROUPS } from './nav/navConfig';
 
 const EVERYTHING = [
   'work.view', 'onboarded-hospitals.view', 'dashboard.view', 'subscriptions.view', 'marketing.view', 'live-support.view',
-  'health-wiki.manage', 'emergency.manage', 'vita.view', 'user-management.view', 'data-migration.manage', 'settings.view', 'partners.manage', 'whatsapp.view', 'social.view', 'google.view', 'keywords.view', 'website.view', 'profiles.view',
+  'health-wiki.manage', 'emergency.manage', 'vita.view', 'user-management.view', 'data-migration.manage', 'settings.view', 'partners.manage', 'whatsapp.view', 'social.view', 'google.view', 'keywords.view', 'website.view', 'profiles.view', 'brand.view',
 ];
 const open = (path = '/') =>
   render(<MemoryRouter initialEntries={[path]}><Sidebar collapsed={false} onToggle={() => undefined} /></MemoryRouter>);
@@ -24,7 +24,7 @@ describe('side menu', () => {
 
   it('has Marketing home, Business profile, Manage Website and the marketing sections, Facebook & Instagram for people with social.view', () => {
     const marketing = NAV_GROUPS.find(g => g.key === 'marketing')!;
-    expect(marketing.items.map(i => i.label)).toEqual(['Marketing home', 'Business profile', 'Manage Website', 'Keywords', 'Health Wiki', 'WhatsApp', 'Facebook & Instagram', 'Google']);
+    expect(marketing.items.map(i => i.label)).toEqual(['Marketing home', 'Business profile', 'Manage Website', 'Keywords', 'Health Wiki', 'WhatsApp', 'Facebook & Instagram', 'Brand Studio', 'Google']);
     expect(allItems(EVERYTHING).find(i => i.key === 'website')?.to).toBe('/website');
     expect(allItems(['website.view']).map(i => i.key)).toEqual(expect.arrayContaining(['marketing-home', 'website']));
     expect(allItems(EVERYTHING.filter(p => p !== 'website.view')).some(i => i.key === 'website')).toBe(false);

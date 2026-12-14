@@ -134,7 +134,7 @@ describe('Marketing home', () => {
     useAuthStore.setState({ permissions: ['website.view'] } as never);
     open('/marketing');
     expect(screen.getByRole('link', { name: /Manage Website/ })).toHaveAttribute('href', '/website');
-    expect(screen.getByText('Brand Studio')).toBeInTheDocument();
+    expect(screen.queryByText('Brand Studio')).not.toBeInTheDocument();
     expect(await screen.findByText('Start here today · Doctor Dekho')).toBeInTheDocument();
   });
 });

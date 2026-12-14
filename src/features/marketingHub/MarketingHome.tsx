@@ -17,6 +17,7 @@ import { waService } from '../whatsapp/services/waService';
 import { canViewProfiles } from '../profiles/access';
 import type { WaEnquiryCounts } from '../whatsapp/types';
 import { short } from '../keywords/keywordUtils';
+import { canViewStudio } from '../studio/access';
 
 // Marketing: one place for NexEagle's marketing. Five sections: Manage Website (Doctor Dekho and nexeagle.com search),
 // WhatsApp, Facebook & Instagram, Brand Studio and Google. Each opens its own page; this one shows where to start today.
@@ -55,7 +56,7 @@ export default function MarketingHome() {
       text: wa ? `${wa.needsPerson} waiting for a person${wa.urgent ? ` (${wa.urgent} urgent)` : ''} · ${wa.new} new enquiries · ${wa.converted} converted this month`
         : 'Enquiries, auto-replies, broadcasts, templates, contacts and billing.' },
     { key: 'social', title: 'Facebook & Instagram', to: '/social', icon: Share2, allowed: canViewSocial(perms), text: 'Posts, the calendar, comments and messages, lead forms and ads.' },
-    { key: 'brand', title: 'Brand Studio', icon: PenSquare, allowed: true, soon: true, text: 'One answer to what people search, written for Reddit, Quora, LinkedIn, Substack, Instagram, Facebook, YouTube, Google Ads and Business Profile. Coming next.' },
+    { key: 'brand', title: 'Brand Studio', to: '/marketing/studio', icon: PenSquare, allowed: canViewStudio(perms), text: 'One answer to what people search and ask, approved once, then written for Facebook, Instagram, Google Business Profile, Reddit, Quora, LinkedIn, Substack, YouTube and Google Ads.' },
     { key: 'google', title: 'Google', to: '/google', icon: LineChart, allowed: canViewGoogle(perms), text: 'Analytics, Search Console, Ads and Google lead forms.' },
   ];
 

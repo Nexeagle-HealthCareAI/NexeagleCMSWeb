@@ -275,7 +275,7 @@ export const mockWa = {
       .filter(c => view === 'all' || (view === 'person' ? c.needsPerson : c.stage?.toLowerCase() === view))
       .filter(c => !q || `${c.name} ${c.profileName} ${c.phone}`.toLowerCase().includes(q))
       .sort((a, b) => view === 'person'
-        ? Number(!!b.needsPersonUrgent) - Number(!!a.needsPersonUrgent) || (a.needsPersonAt as string ?? '').localeCompare(b.needsPersonAt as string ?? '')
+        ? Number(!!b.needsPersonUrgent) - Number(!!a.needsPersonUrgent) || ((a as WaEnquiry).needsPersonAt ?? '').localeCompare((b as WaEnquiry).needsPersonAt ?? '')
         : (b.lastMessageAt ?? '').localeCompare(a.lastMessageAt ?? ''))
       .map(c => ({
         ...chatOf(c), stageAt: (c as WaEnquiry).stageAt, needsPersonAt: (c as WaEnquiry).needsPersonAt, lastInboundAt: c.lastInboundAt,

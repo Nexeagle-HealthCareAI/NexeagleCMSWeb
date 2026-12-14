@@ -51,6 +51,8 @@ import WebsitePage from './features/website/WebsitePage';
 import { canViewWebsite } from './features/website/access';
 import ProfilesPage from './features/profiles/ProfilesPage';
 import { canViewProfiles } from './features/profiles/access';
+import StudioPage from './features/studio/StudioPage';
+import { canViewStudio } from './features/studio/access';
 import MarketingHome from './features/marketingHub/MarketingHome';
 import { canOpenMarketing } from './features/marketingHub/access';
 import { canViewWork } from './features/work/access';
@@ -119,6 +121,10 @@ const RequireWebsite = ({ children }: { children: React.ReactElement }) => {
 const RequireProfiles = ({ children }: { children: React.ReactElement }) => {
   const permissions = useAuthStore((st) => st.permissions) || [];
   return canViewProfiles(permissions) ? children : <Navigate to="/no-access" replace />;
+};
+const RequireStudio = ({ children }: { children: React.ReactElement }) => {
+  const permissions = useAuthStore((st) => st.permissions) || [];
+  return canViewStudio(permissions) ? children : <Navigate to="/no-access" replace />;
 };
 const RequireMarketing = ({ children }: { children: React.ReactElement }) => {
   const permissions = useAuthStore((st) => st.permissions) || [];
@@ -242,6 +248,7 @@ function App() {
             <Route path="demo-logins" element={<RequirePermission perm="marketing.view"><MarketingPage key="demo" section="demo" /></RequirePermission>} />
             <Route path="marketing" element={<RequireMarketing><MarketingHome /></RequireMarketing>} />
             <Route path="marketing/profile" element={<RequireProfiles><ProfilesPage /></RequireProfiles>} />
+            <Route path="marketing/studio" element={<RequireStudio><StudioPage /></RequireStudio>} />
             <Route path="website" element={<RequireWebsite><WebsitePage /></RequireWebsite>} />
             <Route path="website/:tab" element={<RequireWebsite><WebsitePage /></RequireWebsite>} />
             <Route path="vita-agents" element={<RequirePermission perm="dashboard.view"><VitaAgentsPage /></RequirePermission>} />
