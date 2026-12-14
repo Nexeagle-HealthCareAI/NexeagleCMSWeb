@@ -15,16 +15,18 @@ import CoverageTab from './components/CoverageTab';
 import PagesTab from './components/PagesTab';
 import PlacesTab from './components/PlacesTab';
 import CheckTab from './components/CheckTab';
+import DoctorsTab from './components/DoctorsTab';
 
 // Marketing → Manage Website: everything for Doctor Dekho and nexeagle.com search in one place. Today's work, how each
 // town and market is covered, the text of each page (drafted by the team or Claude, applied by a person), the places
-// served and a page check. Keywords and the Health Wiki stay where they are, one click away.
+// served, each doctor's page and the links to it, and a page check. Keywords and the Health Wiki stay where they are, one click away.
 // Plan: project doc claude/cms-marketing-tab-plan.md.
 
 export const WEBSITE_TABS = [
   { id: 'today', label: 'Today' },
   { id: 'coverage', label: 'Towns' },
   { id: 'pages', label: 'Pages' },
+  { id: 'doctors', label: 'Doctors' },
   { id: 'places', label: 'Places' },
   { id: 'check', label: 'Check' },
 ] as const;
@@ -74,6 +76,7 @@ export default function WebsitePage() {
           {current === 'today' && <TodayTab key={site} site={site} can={can} />}
           {current === 'coverage' && <CoverageTab key={site} site={site} can={can} />}
           {current === 'pages' && <PagesTab key={site} site={site} can={can} />}
+          {current === 'doctors' && <DoctorsTab key={site} site={site} can={can} />}
           {current === 'places' && <PlacesTab key={site} site={site} can={can} />}
           {current === 'check' && <CheckTab />}
         </div>

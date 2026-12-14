@@ -1,6 +1,6 @@
 import { api } from '../../../services/api';
 import { WEBSITE_MOCK } from '../access';
-import type { Coverage, FixItem, PageCheck, PageText, PageTextSave, Place, PlaceSave, Site, WebsiteToday, WorkPage } from '../types';
+import type { Coverage, DoctorPresence, DoctorPresenceList, FixItem, ListingStatus, PageCheck, PageText, PageTextSave, Place, PlaceSave, Site, WebsiteToday, WorkPage } from '../types';
 import { mockWebsite } from './mockWebsite';
 
 // Manage Website calls (CMS API: WebsiteController, /api/v1/website). Every answer is { success, data, message }.
@@ -22,6 +22,10 @@ const real = {
   workPages: async (site: Site) => d<WorkPage[]>(await api.get(`${W}/work-pages`, { params: { site } })),
   suggest: async (site: Site, path: string) => d<PageTextSave>(await api.get(`${W}/suggest`, { params: { site, path } })),
   check: async (url: string, keyword?: string) => d<PageCheck>(await api.post(`${W}/check`, { url, keyword: keyword || undefined })),
+  doctors: async (view: string, search?: string) => d<DoctorPresenceList>(await api.get(`${W}/doctors`, { params: { view, search: search || undefined } })),
+  setListing: async (key: string, status: ListingStatus, note?: string) => d<DoctorPresence>(await api.put(`${W}/doctors/${encodeURIComponent(key)}/listing`, { status, note })),
+  markAsked: async (key: string) => d<DoctorPresence>(await api.post(`${W}/doctors/${encodeURIComponent(key)}/asked`)),
+  refreshDoctors: async () => (await api.post(`${W}/doctors/refresh`, undefined, { timeout: 60_000 })).data.message as string,
 };
 
 export type WebsiteService = typeof real;

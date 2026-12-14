@@ -126,3 +126,17 @@
   .ws-page-tags { justify-content: flex-start; }
 }
 .ws-wide { max-width: 1100px; }
+
+/* Doctors */
+.ws-doc-intro { margin: 0 0 12px; max-width: 900px; }
+.ws-docs { list-style: none; margin: 12px 0 0; padding: 0; display: flex; flex-direction: column; gap: 10px; }
+.ws-doc { border: 1px solid #eaecf0; border-radius: 12px; padding: 12px 14px; background: #fff; display: flex; flex-direction: column; gap: 8px; }
+.ws-doc-name { font-weight: 700; color: inherit; display: inline-flex; align-items: center; gap: 4px; text-decoration: none; }
+.ws-doc-name:hover { color: var(--primary); }
+.ws-doc-status { display: flex; flex-direction: column; gap: 2px; font-weight: 600; }
+.ws-doc-status select { border: 1px solid #d0d5dd; border-radius: 8px; padding: 5px 8px; font: inherit; font-size: 13px; background: #fff; }
+.ws-doc-chips { gap: 6px; align-items: center; }
+.ws-gap { background: #fffaeb !important; color: #93370d !important; }
+.ws-doc .hw-btn { display: inline-flex; align-items: center; gap: 5px; text-decoration: none; }
+.ws-doc-search { display: inline-flex; align-items: center; gap: 6px; border: 1px solid #d0d5dd; border-radius: 8px; padding: 0 10px; background: #fff; color: #667085; }
+.ws-doc-search input { border: 0; outline: 0; padding: 7px 0; font: inherit; font-size: 14px; width: 200px; background: transparent; }

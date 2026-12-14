@@ -164,3 +164,36 @@ export interface PageCheck {
   passed: number;
   checks: PageCheckItem[];
 }
+
+// ── Doctors: each Doctor Dekho doctor's page and the links to it (script 48) ──────────
+
+export type ListingStatus = 'Unknown' | 'Asked' | 'Linked' | 'NoListing' | 'Declined';
+
+export interface DoctorPresence {
+  key: string;
+  name: string;
+  kind: 'partner' | 'unclaimed';
+  specialty?: string | null;
+  city?: string | null;
+  pageUrl: string;
+  shareUrl: string;
+  gaps: string[];
+  impressions: number;
+  clicks: number;
+  listingStatus: ListingStatus;
+  listingVisits: number;
+  badgeVisits: number;
+  badgePages: string[];
+  askedAt?: string | null;
+  askedBy?: string | null;
+  note?: string | null;
+  messageEn: string;
+  messageHi: string;
+}
+
+export interface DoctorPresenceList {
+  items: DoctorPresence[];
+  counts: { doctors: number; withGaps: number; listingLinked: number; listingAsked: number; withBadge: number };
+  refreshedAt?: string | null;
+  problem?: string | null;
+}

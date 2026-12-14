@@ -1,4 +1,4 @@
-import type { Coverage, CoverageRow, FixItem, PageCheck, PageText, PageTextSave, Place, PlaceSave, Site, WebsiteToday, WorkPage } from '../types';
+import type { Coverage, CoverageRow, DoctorPresence, DoctorPresenceList, FixItem, ListingStatus, PageCheck, PageText, PageTextSave, Place, PlaceSave, Site, WebsiteToday, WorkPage } from '../types';
 
 // Example data for Manage Website (VITE_WEBSITE_MOCK=true and the tests). Figures are made up.
 const now = () => new Date().toISOString();
@@ -102,7 +102,45 @@ const suggestion = (site: Site, path: string): PageTextSave | null => {
 const findPage = (site: Site, path: string): PageText =>
   pages.find(p => p.site === site && p.path === path) ?? { site, path, url: `https://doctordekho.nexeagle.com${path}`, faq: [] };
 
+const share = (slug: string) => `https://doctordekho.nexeagle.com/doctors/${slug}/share`;
+const msg = (name: string, slug: string, gaps: string[], hi: boolean) => hi
+  ? `नमस्ते ${name}, डॉक्टर देखो पर आपका पेज है। ज़्यादा मरीज़ आप तक पहुंचें, इसके लिए यह लिंक अपनी Google लिस्टिंग और क्लिनिक की वेबसाइट पर लगाएं: ${share(slug)}` + (gaps.length ? `\nआपके पेज पर ये जानकारी अभी नहीं है: ${gaps.join(', ')}। भेज दें तो हम जोड़ देंगे।` : '')
+  : `Hello ${name}, you have a page on Doctor Dekho. To bring more patients to it, please add this link to your Google listing and clinic website: ${share(slug)}` + (gaps.length ? `\nYour page does not yet show: ${gaps.join(', ')}. Send them and we will add them.` : '');
+const doctor = (key: string, name: string, kind: 'partner' | 'unclaimed', specialty: string, city: string, gaps: string[], impressions: number, extra: Partial<DoctorPresence> = {}): DoctorPresence => {
+  const slug = `${name.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/(^-|-$)/g, '')}--${key}`;
+  return {
+    key, name, kind, specialty, city, gaps, impressions, clicks: Math.round(impressions / 40), pageUrl: `https://doctordekho.nexeagle.com/doctors/${slug}`, shareUrl: share(slug),
+    listingStatus: 'Unknown', listingVisits: 0, badgeVisits: 0, badgePages: [], messageEn: msg(name, slug, gaps, false), messageHi: msg(name, slug, gaps, true), ...extra,
+  };
+};
+const seedDoctors = (): DoctorPresence[] => [
+  doctor('d1', 'Dr A. Kumar (example)', 'partner', 'Urology', 'Purnea', ['Photo', 'Fee'], 640),
+  doctor('d2', 'Dr S. Parveen (example)', 'unclaimed', 'Gynecology', 'Kishanganj', ['OPD timings', 'Registration check'], 410, { listingStatus: 'Asked', askedAt: new Date(Date.now() - 3 * 864e5).toISOString(), askedBy: 'Asha (example)' }),
+  doctor('d3', 'Dr R. Singh (example)', 'partner', 'Pediatrics', 'Purnea', [], 380, { listingStatus: 'Linked', listingVisits: 23, badgePages: ['https://clinic.example/about'], badgeVisits: 6 }),
+  doctor('d4', 'Dr M. Alam (example)', 'unclaimed', 'Cardiology', 'Araria', ['Fee', 'Clinic address', 'Map pin', 'About'], 95),
+];
+let doctorList = seedDoctors();
+/** For the tests: start again from the example doctors. */
+export const resetMockDoctors = () => { doctorList = seedDoctors(); };
+
 export const mockWebsite = {
+  doctors: (view: string, search?: string): Promise<DoctorPresenceList> => {
+    let items = doctorList.filter(d => view === 'gaps' ? d.gaps.length > 0 : view === 'nolink' ? d.listingStatus === 'Unknown' || d.listingStatus === 'Asked' : view === 'linked' ? d.listingStatus === 'Linked' || d.badgePages.length > 0 : true);
+    if (search) items = items.filter(d => `${d.name} ${d.city} ${d.specialty}`.toLowerCase().includes(search.toLowerCase()));
+    return wait({
+      items, refreshedAt: new Date().toISOString(), problem: null,
+      counts: { doctors: doctorList.length, withGaps: doctorList.filter(d => d.gaps.length).length, listingLinked: doctorList.filter(d => d.listingStatus === 'Linked').length, listingAsked: doctorList.filter(d => d.listingStatus === 'Asked').length, withBadge: doctorList.filter(d => d.badgePages.length).length },
+    });
+  },
+  setListing: (key: string, status: ListingStatus, note?: string): Promise<DoctorPresence> => {
+    doctorList = doctorList.map(d => d.key === key ? { ...d, listingStatus: status, note: note ?? d.note } : d);
+    return wait(doctorList.find(d => d.key === key)!);
+  },
+  markAsked: (key: string): Promise<DoctorPresence> => {
+    doctorList = doctorList.map(d => d.key === key ? { ...d, askedAt: new Date().toISOString(), askedBy: 'You (example)', listingStatus: d.listingStatus === 'Unknown' ? 'Asked' : d.listingStatus } : d);
+    return wait(doctorList.find(d => d.key === key)!);
+  },
+  refreshDoctors: (): Promise<string> => wait(`${doctorList.length} doctors read.`),
   today: (site: Site): Promise<WebsiteToday> => wait({
     site, impressions: 1995, previousImpressions: 948, clicks: 20, position: 23, draftsWaiting: pages.filter(p => p.draft).length,
     placesServed: places.filter(p => !p.area && p.isActive).length, placesWithoutPages: 3, tasks: fixes(),
