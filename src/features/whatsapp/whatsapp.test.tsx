@@ -182,10 +182,10 @@ describe('WhatsApp setup', () => {
     await waitFor(() => expect(refused).toHaveBeenCalledWith(expect.stringMatching(/not the phone number itself/)));
     refused.mockRestore();
 
-    await user.click(screen.getByRole('button', { name: 'Subscribe the app' }));
-    const address = screen.getByRole('textbox', { name: /Webhook address/ });
+    await user.click(await screen.findByRole('button', { name: 'Subscribe the app' }));
+    const address = await screen.findByRole('textbox', { name: /Webhook address/ });
     expect(address).toHaveValue('https://cms-api.nexeagle.com/api/v1/whatsapp/webhook');
-    await user.click(screen.getByRole('button', { name: 'Connect webhook' }));
+    await user.click(await screen.findByRole('button', { name: 'Connect webhook' }));
     expect(await screen.findByRole('heading', { name: 'Connected: sending and receiving work' })).toBeInTheDocument();
   });
 
@@ -207,7 +207,7 @@ describe('WhatsApp setup', () => {
     const address = await screen.findByRole('textbox', { name: /Webhook address/ });
     await user.clear(address);
     await user.type(address, 'http://151.185.45.77:5002/api/v1/whatsapp/webhook');
-    expect(screen.getByText('Meta only calls https addresses.')).toBeInTheDocument();
+    expect(await screen.findByText('Meta only calls https addresses.')).toBeInTheDocument();
   });
 });
 
