@@ -122,6 +122,7 @@ export default function PageTextEditor({ site, path, label, can, onClose, onChan
               <textarea rows={3} value={f.description} maxLength={400} onChange={e => setF({ ...f, description: e.target.value })} /></label>
             <details className="ws-more" open={!drawer}>
               <summary>Intro, questions and search phrase</summary>
+              {site === 'nexeagle' && <p className="hw-muted wa-small">nexeagle.com uses only the title and description; its pages are laid out by hand, so an intro or questions here are kept but not shown.</p>}
               <label className="wa-field"><span>Intro shown at the top of the page</span>
                 <textarea rows={4} value={f.intro} maxLength={4000} onChange={e => setF({ ...f, intro: e.target.value })} /></label>
               <div className="wa-field">
