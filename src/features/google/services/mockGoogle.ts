@@ -1,4 +1,4 @@
-import type { GoogleApi } from './googleService';
+import type { GoogleApi, GoogleMoreApi } from './googleService';
 import type {
   AdsLevel, GoogleAccount, GoogleAds, GoogleAdsRow, GoogleChecks, GoogleLead, GoogleOverview, GooglePageDetail, GooglePages, GoogleRange, GoogleSetup,
 } from '../types';
@@ -133,7 +133,7 @@ const LEADS: GoogleLead[] = [
   { googleLeadId: 'gl4', leadId: 'l4', name: 'Example Multispeciality', email: 'admin@example.com', source: 'web', formName: 'Home page', campaignName: null, keyword: null, fromGoogleAd: false, utmSource: 'instagram', answers: [], receivedAt: daysAgo(9, 10), stage: 'Demo Done', owner: 'Example Sales', inCrm: true },
 ];
 
-export const mockGoogle: GoogleApi = {
+export const mockGoogle: Omit<GoogleApi, keyof GoogleMoreApi> = {
   accounts: () => wait(setups.map(account)),
   createAccount: (name, site) => {
     const s: GoogleSetup = { ...setups[1], accountId: `g-${Date.now()}`, name, site, siteEvents: site === 'doctordekho' ? DD_EVENTS : NEXEAGLE_EVENTS };

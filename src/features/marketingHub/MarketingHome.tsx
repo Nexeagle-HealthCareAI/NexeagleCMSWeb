@@ -18,6 +18,7 @@ import { canViewProfiles } from '../profiles/access';
 import type { WaEnquiryCounts } from '../whatsapp/types';
 import { short } from '../keywords/keywordUtils';
 import { canViewStudio } from '../studio/access';
+import { useCountsStore } from '../../store/useCountsStore';
 
 // Marketing: one place for NexEagle's marketing. Five sections: Manage Website (Doctor Dekho and nexeagle.com search),
 // WhatsApp, Facebook & Instagram, Brand Studio and Google. Each opens its own page; this one shows where to start today.
@@ -27,6 +28,7 @@ interface Section { key: string; title: string; to?: string; icon: LucideIcon; t
 
 export default function MarketingHome() {
   const perms = useAuthStore(s => s.permissions) || [];
+  const reviewsWaiting = useCountsStore(s => s.googleReviews);
   const [web, setWeb] = useState<WebsiteToday | null>(null);
   const website = canViewWebsite(perms);
   const whatsapp = canViewWhatsApp(perms);
@@ -57,7 +59,9 @@ export default function MarketingHome() {
         : 'Enquiries, auto-replies, broadcasts, templates, contacts and billing.' },
     { key: 'social', title: 'Facebook & Instagram', to: '/social', icon: Share2, allowed: canViewSocial(perms), text: 'Posts, the calendar, comments and messages, lead forms and ads.' },
     { key: 'brand', title: 'Brand Studio', to: '/marketing/studio', icon: PenSquare, allowed: canViewStudio(perms), text: 'One answer to what people search and ask, approved once, then written for Facebook, Instagram, Google Business Profile, Reddit, Quora, LinkedIn, Substack, YouTube and Google Ads.' },
-    { key: 'google', title: 'Google', to: '/google', icon: LineChart, allowed: canViewGoogle(perms), text: 'Analytics, Search Console, Ads and Google lead forms.' },
+    { key: 'google', title: 'Google', to: '/google', icon: LineChart, allowed: canViewGoogle(perms),
+      text: reviewsWaiting > 0 ? `${reviewsWaiting} Google ${reviewsWaiting === 1 ? 'review waits' : 'reviews wait'} for a reply · indexing, Ads suggestions, Analytics and lead forms`
+        : 'Business Profile reviews, indexing, Ads suggestions, Analytics and Google lead forms.' },
   ];
 
   return (

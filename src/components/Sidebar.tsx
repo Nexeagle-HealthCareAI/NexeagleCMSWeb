@@ -41,6 +41,7 @@ const Sidebar: React.FC<SidebarProps> = ({ collapsed, onToggle }) => {
     const ddLate = useCountsStore((s) => s.ddLate);
     const waUrgent = useCountsStore((s) => s.waUrgent);
     const socialUrgent = useCountsStore((s) => s.socialUrgent);
+    const googleUrgent = useCountsStore((s) => s.googleUrgent);
     const groups = visibleGroups(permissions);
 
     // Groups fold to keep the menu to one screen. Not in the narrow icon-only menu, and not for
@@ -130,7 +131,7 @@ const Sidebar: React.FC<SidebarProps> = ({ collapsed, onToggle }) => {
                                         {collapsed && count > 0 && <span className="ne-side-dot" aria-hidden="true" />}
                                     </span>
                                     {!collapsed && <span className="ne-side-text">{item.label}</span>}
-                                    {!collapsed && count > 0 && <span className={`ne-side-count ${(item.badge === 'ddwork' && ddLate) || (item.badge === 'whatsapp' && waUrgent) || (item.badge === 'social' && socialUrgent) ? 'is-urgent' : ''}`}>{count > 99 ? '99+' : count}</span>}
+                                    {!collapsed && count > 0 && <span className={`ne-side-count ${(item.badge === 'ddwork' && ddLate) || (item.badge === 'whatsapp' && waUrgent) || (item.badge === 'social' && socialUrgent) || (item.badge === 'google' && googleUrgent) ? 'is-urgent' : ''}`}>{count > 99 ? '99+' : count}</span>}
                                 </NavLink>
                             );
                         })}

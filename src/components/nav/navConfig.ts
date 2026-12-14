@@ -25,7 +25,7 @@ import { canOpenMarketing } from '../../features/marketingHub/access';
  * `allowed` mirrors the route gates in App.tsx (RequirePermission) — the menu
  * only hides what the route would refuse anyway.
  */
-export type BadgeKey = 'today' | 'approvals' | 'chat' | 'ddwork' | 'whatsapp' | 'social';
+export type BadgeKey = 'today' | 'approvals' | 'chat' | 'ddwork' | 'whatsapp' | 'social' | 'google';
 
 export interface NavItem {
     key: string;
@@ -103,7 +103,7 @@ export const NAV_GROUPS: NavGroup[] = [
             { key: 'whatsapp', label: 'WhatsApp', to: '/whatsapp', icon: MessageCircle, allowed: canViewWhatsApp, badge: 'whatsapp', keywords: 'whatsapp marketing broadcast templates inbox chats messages contacts opt-in campaign billing spend profile enquiries leads auto-replies' },
             { key: 'social', label: 'Facebook & Instagram', short: 'Social', to: '/social', icon: Share2, allowed: canViewSocial, badge: 'social', keywords: 'facebook instagram meta page posts reels stories schedule calendar comments messenger dm inbox lead ads cost per lead social enquiries auto-replies' },
             { key: 'studio', label: 'Brand Studio', short: 'Studio', to: '/marketing/studio', icon: PenSquare, allowed: canViewStudio, keywords: 'brand studio questions answers content reddit quora linkedin substack youtube script google ads headlines business profile post facebook instagram caption approve review' },
-            { key: 'google', label: 'Google', to: '/google', icon: LineChart, allowed: canViewGoogle, keywords: 'google analytics ga4 ads adwords search console seo visitors visits traffic pages campaigns keywords lead forms cost per lead conversions tag' },
+            { key: 'google', label: 'Google', to: '/google', icon: LineChart, allowed: canViewGoogle, badge: 'google', keywords: 'google reviews business profile reply indexing index search console sitemap negative keywords analytics ga4 ads adwords search console seo visitors visits traffic pages campaigns keywords lead forms cost per lead conversions tag' },
         ],
     },
     {

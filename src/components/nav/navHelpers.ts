@@ -11,7 +11,8 @@ export const useBadgeCounts = (): Record<BadgeKey, number> => {
     const ddwork = useCountsStore((s) => s.ddWork);
     const whatsapp = useCountsStore((s) => s.waPerson);
     const social = useCountsStore((s) => s.socialPerson);
-    return { chat, approvals: hms + rad, today, ddwork, whatsapp, social };
+    const google = useCountsStore((s) => s.googleReviews);
+    return { chat, approvals: hms + rad, today, ddwork, whatsapp, social, google };
 };
 
 export const initialsOf = (name?: string | null) =>

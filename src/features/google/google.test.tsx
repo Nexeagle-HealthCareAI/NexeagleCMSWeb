@@ -7,7 +7,7 @@ import { toast } from 'sonner';
 vi.mock('./access', () => ({
   GOOGLE_MOCK: true,
   canViewGoogle: () => true,
-  googleCan: () => ({ view: true, ads: true, connect: true }),
+  googleCan: () => ({ view: true, ads: true, connect: true, reviews: true }),
 }));
 
 import GooglePage from './GooglePage';
@@ -86,7 +86,7 @@ describe('Google section', () => {
     expect(screen.getByText('1HMS demo, Bihar')).toBeInTheDocument();
     await userEvent.click(screen.getByRole('button', { name: 'Search terms' }));
     expect(await screen.findByText('example search with no lead')).toBeInTheDocument();
-    expect(screen.getByText(/negative keywords/)).toBeInTheDocument();
+    expect(screen.getByText(/are worth adding as negative keywords in Google Ads/)).toBeInTheDocument();
   });
 
   it('lists Google leads, says what was told to Google, and filters by source', async () => {

@@ -5,9 +5,10 @@ import { googleService, googleError } from '../services/googleService';
 import { ago, change, day, money, n, pct, periodRange } from '../googleUtils';
 import { Bars } from '../../social/components/shared';
 import { NotChosen } from './shared';
+import AdsAdvice from './AdsAdvice';
 
 // Google → Ads: spend, clicks and cost per lead from Google Ads, with leads and customers counted from the CRM, and
-// the same numbers for Meta (Social) beside it. Campaigns, keywords and budgets are changed in Google Ads.
+// the same numbers for Meta (Social) beside it, and suggestions on top. Campaigns, keywords and budgets are changed in Google Ads.
 
 const PERIODS = [
   { id: 'this', label: 'This month' },
@@ -53,6 +54,7 @@ export default function AdsTab({ account }: { account: GoogleAccount }) {
         <span className="hw-muted wa-small">From Google Ads, refreshed every 10 minutes{ads ? ` (read ${ago(ads.readAt)} ago)` : ''}. Amounts before GST.</span>
       </div>
       {error && <p className="hw-err">{error}</p>}
+      <AdsAdvice account={account} />
       {!ads && !error && <p className="hw-muted">Reading from Google…</p>}
       {ads && (
         <>

@@ -20,6 +20,9 @@ interface CountsState {
     /** Facebook & Instagram: messages and comments waiting for a person, and form leads to call. */
     socialPerson: number;
     socialUrgent: boolean;
+    /** Google reviews waiting for a reply, and whether any is urgent. */
+    googleReviews: number;
+    googleUrgent: boolean;
     loadedAt: number | null;
     refreshApprovals: () => Promise<void>;
     refreshDoctorDekho: () => Promise<void>;
@@ -28,6 +31,8 @@ interface CountsState {
     setWhatsApp: (waiting: number, urgent: boolean) => void;
     refreshSocial: () => Promise<void>;
     setSocialPerson: (waiting: number, urgent: boolean) => void;
+    refreshGoogle: () => Promise<void>;
+    setGoogleReviews: (waiting: number, urgent: boolean) => void;
     setToday: (n: number) => void;
 }
 
@@ -41,6 +46,8 @@ export const useCountsStore = create<CountsState>((set) => ({
     waUrgent: false,
     socialPerson: 0,
     socialUrgent: false,
+    googleReviews: 0,
+    googleUrgent: false,
     loadedAt: null,
     refreshApprovals: async () => {
         const [hms, rad] = await Promise.allSettled([
@@ -88,5 +95,14 @@ export const useCountsStore = create<CountsState>((set) => ({
         } catch { /* keep the last count */ }
     },
     setSocialPerson: (waiting, urgent) => set({ socialPerson: waiting, socialUrgent: urgent }),
+    refreshGoogle: async () => {
+        try {
+            const r = await api.get('/google/reviews/counts');
+            const c = r.data?.data ?? r.data;
+            if (!c || typeof c.waiting !== 'number') return;
+            set({ googleReviews: c.waiting, googleUrgent: (c.urgent ?? 0) > 0 });
+        } catch { /* keep the last count */ }
+    },
+    setGoogleReviews: (waiting, urgent) => set({ googleReviews: waiting, googleUrgent: urgent }),
     setToday: (n) => set({ today: n }),
 }));

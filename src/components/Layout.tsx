@@ -53,6 +53,7 @@ const Layout: React.FC = () => {
     const ddLate = useCountsStore(s => s.ddLate);
     const waUrgent = useCountsStore(s => s.waUrgent);
     const socialUrgent = useCountsStore(s => s.socialUrgent);
+    const googleUrgent = useCountsStore(s => s.googleUrgent);
 
     const [deferredPrompt, setDeferredPrompt] = useState<BeforeInstallPromptEvent | null>(null);
     const [showInstallPrompt, setShowInstallPrompt] = useState(false);
@@ -180,6 +181,14 @@ const Layout: React.FC = () => {
         const id = window.setInterval(() => { void refreshSocial(); }, 60_000);
         return () => window.clearInterval(id);
     }, [canSeeSocial, refreshSocial]);
+    const canSeeGoogle = permissions.includes('google.view');
+    const refreshGoogle = useCountsStore(s => s.refreshGoogle);
+    useEffect(() => {
+        if (!canSeeGoogle) return;
+        void refreshGoogle();
+        const id = window.setInterval(() => { void refreshGoogle(); }, 60_000);
+        return () => window.clearInterval(id);
+    }, [canSeeGoogle, refreshGoogle]);
 
     // Refresh the current user's permissions on app load so route/menu gating stays current.
     useEffect(() => { void useAuthStore.getState().fetchMe(); }, []);
@@ -296,7 +305,7 @@ const Layout: React.FC = () => {
                                                         onClick={() => { if (item.key === 'chat') resetUnread(); setSheetOpen(false); }}>
                                                         <Icon size={20} aria-hidden="true" />
                                                         <span>{item.short || item.label}</span>
-                                                        {count > 0 && <span className={`ne-sheet-count ${(item.badge === 'ddwork' && ddLate) || (item.badge === 'whatsapp' && waUrgent) || (item.badge === 'social' && socialUrgent) ? 'is-urgent' : ''}`}>{count}</span>}
+                                                        {count > 0 && <span className={`ne-sheet-count ${(item.badge === 'ddwork' && ddLate) || (item.badge === 'whatsapp' && waUrgent) || (item.badge === 'social' && socialUrgent) || (item.badge === 'google' && googleUrgent) ? 'is-urgent' : ''}`}>{count}</span>}
                                                     </Link>
                                                 );
                                             })}

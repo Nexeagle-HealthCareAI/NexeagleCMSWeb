@@ -10,11 +10,14 @@ export const GOOGLE_ADS = 'google.ads';
 /** Sign in with Google, choose the accounts, the website tag, lead forms and results sent to Google. */
 export const GOOGLE_CONNECT = 'google.connect';
 
-export interface GoogleCan { view: boolean; ads: boolean; connect: boolean }
+/** Reply to Business Profile reviews and switch review auto-replies (script 47). */
+export const GOOGLE_REVIEWS = 'google.reviews';
+
+export interface GoogleCan { view: boolean; ads: boolean; connect: boolean; reviews: boolean }
 
 export const googleCan = (perms: string[]): GoogleCan => {
   const has = (p: string) => GOOGLE_MOCK || perms.includes(p);
-  return { view: has(GOOGLE_VIEW), ads: has(GOOGLE_ADS), connect: has(GOOGLE_CONNECT) };
+  return { view: has(GOOGLE_VIEW), ads: has(GOOGLE_ADS), connect: has(GOOGLE_CONNECT), reviews: has(GOOGLE_REVIEWS) };
 };
 
 export const canViewGoogle = (perms: string[]): boolean => GOOGLE_MOCK || perms.includes(GOOGLE_VIEW);

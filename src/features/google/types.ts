@@ -148,3 +148,103 @@ export interface GoogleLeadSummary {
   reachedDemoThisMonth: number; leadsThisMonth: number; sentThisMonth: number;
 }
 export interface GoogleLeadPage { items: GoogleLead[]; total: number; summary: GoogleLeadSummary; campaigns: string[] }
+
+// ── Reviews, indexing and Ads suggestions (script 47) ──────────────────────
+
+export type ReviewStatus = 'New' | 'Draft' | 'NeedsPerson' | 'Replied' | 'Skipped';
+export type ReviewView = 'waiting' | 'replied' | 'all' | 'skipped';
+
+export interface GoogleReview {
+  reviewId: string;
+  brand: string;
+  reviewerName?: string | null;
+  stars: number;
+  comment?: string | null;
+  language: 'en' | 'hi' | 'hinglish' | 'other';
+  writtenAt: string;
+  reply?: string | null;
+  replyAt?: string | null;
+  repliedBy?: string | null;
+  isAutoReply: boolean;
+  status: ReviewStatus;
+  reason?: string | null;
+  urgent: boolean;
+  draft?: string | null;
+  draftBy?: string | null;
+  error?: string | null;
+  must: string[];
+  should: string[];
+}
+
+export interface GoogleReviewCounts { waiting: number; urgent: number; autoReplied30: number; total: number; average?: number | null }
+
+export interface GoogleReviewSettings {
+  autoOn: boolean;
+  onSince?: string | null;
+  minStars: number;
+  maxPerDay: number;
+  signOffDoctorDekho?: string | null;
+  signOffNexEagle?: string | null;
+  updatedBy?: string | null;
+}
+
+export interface GoogleReviews {
+  items: GoogleReview[];
+  counts: GoogleReviewCounts;
+  settings: GoogleReviewSettings;
+  linked: string[];
+  problem?: string | null;
+  readAt?: string | null;
+  samples: { review: string; stars: number; reply: string; auto: boolean }[];
+}
+
+export type IndexState = 'indexed' | 'not-indexed' | 'problem' | 'unchecked';
+
+export interface GoogleIndexItem {
+  url: string;
+  why: string;
+  state: IndexState;
+  coverage?: string | null;
+  plain?: string | null;
+  googleCanonical?: string | null;
+  lastCrawlAt?: string | null;
+  checkedAt?: string | null;
+  impressions: number;
+  error?: string | null;
+  inspectLink: string;
+}
+
+export interface GoogleSitemap {
+  path: string;
+  lastSubmitted?: string | null;
+  lastRead?: string | null;
+  isPending: boolean;
+  errors: number;
+  warnings: number;
+  submitted?: number | null;
+}
+
+export interface GoogleIndex {
+  accountId: string;
+  site?: string | null;
+  problem?: string | null;
+  indexed: number;
+  notIndexed: number;
+  problems: number;
+  unchecked: number;
+  items: GoogleIndexItem[];
+  sitemaps: GoogleSitemap[];
+  expectedSitemap?: string | null;
+  checkedAt?: string | null;
+}
+
+export interface GoogleAdsAdvice {
+  currency: string;
+  problem?: string | null;
+  wasted: { term: string; campaign?: string | null; adGroup?: string | null; cost: number; clicks: number; match: 'phrase' | 'exact'; why: string }[];
+  wastedTotal: number;
+  newKeywords: { text: string; searches?: number | null; city?: string | null; highBid?: number | null }[];
+  hints: { campaign: string; kind: 'budget' | 'rank' | 'cost' | 'noleads'; text: string }[];
+  adText: { questionId: string; question: string; headlines: string[]; descriptions: string[]; fitsCampaign?: string | null }[];
+  readAt?: string | null;
+}
