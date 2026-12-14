@@ -197,3 +197,59 @@ export interface DoctorPresenceList {
   refreshedAt?: string | null;
   problem?: string | null;
 }
+
+// ── SEO monitor (CMS API: SeoMonitorService, script 50) ─────────────────────
+
+export interface TownRank {
+  town: string; searches: number; impressions: number; previousImpressions: number; clicks: number;
+  position: number | null; previousPosition: number | null; top3: number; top10: number; pageTwo: number; drops: number; gains: number;
+}
+
+export interface RankMove {
+  query: string; town: string | null; page: string | null; pageLabel: string | null; position: number | null; previousPosition: number | null;
+  impressions: number; previousImpressions: number;
+  /** fell-off-page-one, dropped, vanished; gains: page-one, climbed */
+  kind: string; plain: string; priority: number;
+}
+
+export interface Ranks {
+  site: Site; from: string | null; to: string | null; previousFrom: string | null; previousTo: string | null;
+  towns: TownRank[]; drops: RankMove[]; gains: RankMove[]; problem: string | null;
+}
+
+export interface SeoIssue {
+  kind: string; path: string; otherPath: string | null; label: string | null; plain: string; action: string; impressions: number; priority: number;
+}
+
+export interface Uptime { up: boolean; lastCheck: string | null; lastMs: number; upPercent: number | null; outages: number; lastOutageAt: string | null; lastOutageMinutes: number | null }
+
+export interface Vital {
+  path: string; label: string | null; lcpMs: number | null; inpMs: number | null; cls: number | null; category: string | null; source: string | null;
+  score: number | null; plain: string; good: boolean; checkedAt: string; error: string | null;
+}
+
+export interface SiteHealth {
+  site: Site; sitemapPages: number; pagesRead: number; oldestRead: string | null; uptime: Uptime; vitals: Vital[]; issues: SeoIssue[];
+  counts: Record<string, number>;
+}
+
+export interface AiCrawler { bot: string; owner: string; use: string; allowed: boolean; group: string }
+export interface AiVisits { engine: string; sessions: number; previousSessions: number }
+export interface AiCheck {
+  checkId: string; question: string; engine: string; mentioned: boolean; cited: boolean; citedUrl: string | null; others: string | null;
+  note: string | null; checkedBy: string; viaClaude: boolean; checkedAt: string;
+}
+export interface AiCheckSave { site: Site; question: string; engine: string; mentioned: boolean; cited: boolean; citedUrl?: string; others?: string; note?: string }
+export interface AiQuestion { question: string; why: string; lastChecked: string | null; lastMentioned: boolean | null }
+
+export interface AiSearch {
+  site: Site; crawlers: AiCrawler[]; robotsError: string | null; llmsTxt: boolean; llmsTxtStatus: number; visits: AiVisits[]; visitsProblem: string | null;
+  questions: AiQuestion[]; checks: AiCheck[]; checked: number; mentioned: number; cited: number;
+}
+
+export interface SeoReport { reportId: string; site: Site; weekEnd: string; text: string; createdAt: string }
+
+export interface ConditionName {
+  slug: string; name: string; hindi: string | null; hinglish: string | null; builtIn: boolean; impressions: number; pages: number;
+  updatedBy: string | null; updatedAt: string | null;
+}

@@ -1,6 +1,9 @@
 import { api } from '../../../services/api';
 import { WEBSITE_MOCK } from '../access';
-import type { Coverage, DoctorPresence, DoctorPresenceList, FixItem, ListingStatus, PageCheck, PageText, PageTextSave, Place, PlaceSave, Site, WebsiteToday, WorkPage } from '../types';
+import type {
+  AiCheck, AiCheckSave, AiSearch, ConditionName, Coverage, DoctorPresence, DoctorPresenceList, FixItem, ListingStatus, PageCheck, PageText, PageTextSave, Place, PlaceSave,
+  Ranks, SeoReport, Site, SiteHealth, WebsiteToday, WorkPage,
+} from '../types';
 import { mockWebsite } from './mockWebsite';
 
 // Manage Website calls (CMS API: WebsiteController, /api/v1/website). Every answer is { success, data, message }.
@@ -26,6 +29,16 @@ const real = {
   setListing: async (key: string, status: ListingStatus, note?: string) => d<DoctorPresence>(await api.put(`${W}/doctors/${encodeURIComponent(key)}/listing`, { status, note })),
   markAsked: async (key: string) => d<DoctorPresence>(await api.post(`${W}/doctors/${encodeURIComponent(key)}/asked`)),
   refreshDoctors: async () => (await api.post(`${W}/doctors/refresh`, undefined, { timeout: 60_000 })).data.message as string,
+  ranks: async (site: Site) => d<Ranks>(await api.get(`${W}/seo/ranks`, { params: { site } })),
+  health: async (site: Site) => d<SiteHealth>(await api.get(`${W}/seo/health`, { params: { site } })),
+  readPages: async (site: Site) => (await api.post(`${W}/seo/health/read`, undefined, { params: { site }, timeout: 120_000 })).data.message as string,
+  ai: async (site: Site) => d<AiSearch>(await api.get(`${W}/seo/ai`, { params: { site } })),
+  saveAiCheck: async (c: AiCheckSave) => d<AiCheck>(await api.post(`${W}/seo/ai/checks`, c)),
+  reports: async (site: Site) => d<SeoReport[]>(await api.get(`${W}/seo/reports`, { params: { site } })),
+  makeReport: async (site: Site) => d<SeoReport>(await api.post(`${W}/seo/reports`, undefined, { params: { site }, timeout: 60_000 })),
+  conditions: async () => d<ConditionName[]>(await api.get(`${W}/seo/conditions`)),
+  saveCondition: async (slug: string, hindi: string, hinglish: string) =>
+    d<ConditionName>(await api.put(`${W}/seo/conditions/${encodeURIComponent(slug)}`, { hindi: hindi || null, hinglish: hinglish || null })),
 };
 
 export type WebsiteService = typeof real;

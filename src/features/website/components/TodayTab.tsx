@@ -72,6 +72,7 @@ export default function TodayTab({ site, can }: { site: Site; can: WebsiteCan })
                         <span className="hw-muted wa-small">By {t.draft.byName ?? 'someone'}</span>
                       </div>
                     ) : <span className="hw-muted wa-small">{t.detail}</span>}
+                    {!FIXABLE.has(t.kind) && t.kind !== 'opportunity' && t.action && <span className="wa-small ws-act">{t.action}</span>}
                     {msg && <span className="hw-ok wa-small" role="status">{msg}</span>}
                   </div>
                   <div className="ws-task-acts">
@@ -87,7 +88,7 @@ export default function TodayTab({ site, can }: { site: Site; can: WebsiteCan })
             })}
           </ol>
         )}
-        <p className="hw-muted wa-small">The CMS prepares this list in the background, and each morning writes suggested text for the busiest page-two pages. Nothing goes live until someone applies it.</p>
+        <p className="hw-muted wa-small">One list for everything: the most urgent first, then what Google shows most. The CMS prepares it in the background (ranks, site health, AI search, reviews, indexing, doctor pages) and each morning writes suggested text for the busiest page-two pages. Nothing goes live until someone applies it.</p>
       </div>
       {open?.path && (
         <PageTextEditor key={`${site}${open.path}`} drawer site={site} path={open.path} label={open.label} can={can}

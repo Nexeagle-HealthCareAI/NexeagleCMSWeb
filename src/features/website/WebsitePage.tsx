@@ -16,6 +16,10 @@ import PagesTab from './components/PagesTab';
 import PlacesTab from './components/PlacesTab';
 import CheckTab from './components/CheckTab';
 import DoctorsTab from './components/DoctorsTab';
+import RanksTab from './components/RanksTab';
+import HealthTab from './components/HealthTab';
+import AiSearchTab from './components/AiSearchTab';
+import HindiNamesTab from './components/HindiNamesTab';
 
 // Marketing → Manage Website: everything for Doctor Dekho and nexeagle.com search in one place. Today's work, how each
 // town and market is covered, the text of each page (drafted by the team or Claude, applied by a person), the places
@@ -25,8 +29,12 @@ import DoctorsTab from './components/DoctorsTab';
 export const WEBSITE_TABS = [
   { id: 'today', label: 'Today' },
   { id: 'coverage', label: 'Towns' },
+  { id: 'ranks', label: 'Ranks' },
   { id: 'pages', label: 'Pages' },
   { id: 'doctors', label: 'Doctors' },
+  { id: 'health', label: 'Health' },
+  { id: 'ai', label: 'AI search' },
+  { id: 'hindi', label: 'Hindi names' },
   { id: 'places', label: 'Places' },
   { id: 'check', label: 'Check' },
 ] as const;
@@ -77,6 +85,10 @@ export default function WebsitePage() {
           {current === 'coverage' && <CoverageTab key={site} site={site} can={can} />}
           {current === 'pages' && <PagesTab key={site} site={site} can={can} />}
           {current === 'doctors' && <DoctorsTab key={site} site={site} can={can} />}
+          {current === 'ranks' && <RanksTab key={site} site={site} can={can} />}
+          {current === 'health' && <HealthTab key={site} site={site} can={can} />}
+          {current === 'ai' && <AiSearchTab key={site} site={site} can={can} />}
+          {current === 'hindi' && <HindiNamesTab key={site} site={site} can={can} />}
           {current === 'places' && <PlacesTab key={site} site={site} can={can} />}
           {current === 'check' && <CheckTab />}
         </div>

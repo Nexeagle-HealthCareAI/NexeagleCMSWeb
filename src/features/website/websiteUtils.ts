@@ -19,6 +19,23 @@ export const KIND_LABEL: Record<string, string> = {
   'topic-name': 'Topic name',
   'no-doctors': 'No doctors',
   opportunity: 'Opportunity',
+  'site-down': 'Site down',
+  'rank-drop': 'Rank drop',
+  'page-error': 'Page error',
+  'broken-link': 'Broken link',
+  schema: 'Structured data',
+  noindex: 'Noindex',
+  canonical: 'Canonical',
+  slow: 'Slow',
+  orphan: 'Not linked',
+  'near-copy': 'Near-copy',
+  'ai-blocked': 'AI search',
+  'ai-llms': 'AI search',
+  'ai-check': 'AI search',
+  'review-waiting': 'Review',
+  'not-indexed': 'Not indexed',
+  'doctor-gaps': 'Doctor page',
+  'condition-names': 'Hindi',
 };
 
 export const specialtyLabel = (s: string) => s.charAt(0).toUpperCase() + s.slice(1).replace(/-/g, ' ');
@@ -34,6 +51,23 @@ export function taskLink(t: FixItem): { to: string; label: string } {
     case 'topic-name': return { to: '/keywords/topics', label: 'Rename in Keywords' };
     case 'no-doctors': return { to: '/unclaimed', label: 'Add doctors' };
     case 'opportunity': return { to: '/keywords/topics', label: 'Open in Keywords' };
+    case 'rank-drop': return t.path?.startsWith('/') ? { to: page, label: 'Open the page' } : { to: '/website/ranks', label: 'Open Ranks' };
+    case 'site-down':
+    case 'page-error':
+    case 'broken-link':
+    case 'schema':
+    case 'noindex':
+    case 'canonical':
+    case 'slow':
+    case 'orphan':
+    case 'near-copy': return { to: '/website/health', label: 'Open Health' };
+    case 'ai-blocked':
+    case 'ai-llms':
+    case 'ai-check': return { to: '/website/ai', label: 'Open AI search' };
+    case 'review-waiting': return { to: '/google/reviews', label: 'Open Reviews' };
+    case 'not-indexed': return { to: '/google/indexing', label: 'Open Indexing' };
+    case 'doctor-gaps': return { to: '/website/doctors', label: 'Open Doctors' };
+    case 'condition-names': return { to: '/website/hindi', label: 'Add Hindi names' };
     default: return { to: '/website/coverage', label: 'Open' };
   }
 }

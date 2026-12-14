@@ -1,4 +1,7 @@
-import type { Coverage, CoverageRow, DoctorPresence, DoctorPresenceList, FixItem, ListingStatus, PageCheck, PageText, PageTextSave, Place, PlaceSave, Site, WebsiteToday, WorkPage } from '../types';
+import type {
+  AiCheck, AiCheckSave, AiSearch, ConditionName, Coverage, CoverageRow, DoctorPresence, DoctorPresenceList, FixItem, ListingStatus, PageCheck, PageText, PageTextSave,
+  Place, PlaceSave, Ranks, SeoReport, Site, SiteHealth, WebsiteToday, WorkPage,
+} from '../types';
 
 // Example data for Manage Website (VITE_WEBSITE_MOCK=true and the tests). Figures are made up.
 const now = () => new Date().toISOString();
@@ -123,7 +126,105 @@ let doctorList = seedDoctors();
 /** For the tests: start again from the example doctors. */
 export const resetMockDoctors = () => { doctorList = seedDoctors(); };
 
+
+// ── SEO monitor (example figures) ───────────────────────────────────────────
+
+const ranksFor = (site: Site): Ranks => ({
+  site, from: '2026-12-06', to: '2026-12-12', previousFrom: '2026-11-29', previousTo: '2026-12-05', problem: null,
+  towns: [
+    { town: 'Purnea', searches: 41, impressions: 1260, previousImpressions: 1104, clicks: 18, position: 14.2, previousPosition: 16.8, top3: 2, top10: 9, pageTwo: 14, drops: 1, gains: 2 },
+    { town: 'Kishanganj', searches: 17, impressions: 410, previousImpressions: 466, clicks: 4, position: 19.6, previousPosition: 18.1, top3: 0, top10: 3, pageTwo: 6, drops: 1, gains: 0 },
+    { town: 'Araria', searches: 5, impressions: 58, previousImpressions: 31, clicks: 0, position: 24.0, previousPosition: 29.5, top3: 0, top10: 0, pageTwo: 2, drops: 0, gains: 0 },
+  ],
+  drops: [
+    { query: 'urologist in purnia', town: 'Purnea', page: '/specialties/urology/purnea-bihar', pageLabel: 'Urologists in Purnia', position: 12.4, previousPosition: 7.9, impressions: 140, previousImpressions: 160, kind: 'fell-off-page-one', plain: "Fell off Google's first page: from 7.9 to 12.4.", priority: 1 },
+    { query: 'child specialist kishanganj', town: 'Kishanganj', page: '/specialties/pediatrics/kishanganj-bihar', pageLabel: 'Child specialists in Kishanganj', position: 21, previousPosition: 16.5, impressions: 44, previousImpressions: 51, kind: 'dropped', plain: 'Dropped from 16.5 to 21.', priority: 2 },
+  ],
+  gains: [
+    { query: 'kidney stone doctor purnia', town: 'Purnea', page: '/conditions/kidney-stones/purnea-bihar', pageLabel: 'Kidney stones in Purnia', position: 8.6, previousPosition: 13.2, impressions: 66, previousImpressions: 40, kind: 'page-one', plain: "Reached Google's first page: from 13.2 to 8.6.", priority: 2 },
+  ],
+});
+
+const healthFor = (site: Site): SiteHealth => ({
+  site, sitemapPages: 1240, pagesRead: 1238, oldestRead: new Date(Date.now() - 2 * 864e5).toISOString(),
+  uptime: { up: true, lastCheck: now(), lastMs: 640, upPercent: 99.8, outages: 1, lastOutageAt: new Date(Date.now() - 3 * 864e5).toISOString(), lastOutageMinutes: 20 },
+  vitals: [
+    { path: '/specialties/urology/purnea-bihar', label: 'Urologists in Purnia', lcpMs: 3900, inpMs: 160, cls: 0.04, category: 'AVERAGE', source: 'origin', score: 58, plain: 'Real visitors across the site: the main content takes 3.9 s to show (good is under 2.5 s).', good: false, checkedAt: now(), error: null },
+    { path: '/', label: 'Home', lcpMs: 2100, inpMs: 120, cls: 0.02, category: 'FAST', source: 'origin', score: 81, plain: 'Real visitors across the site: fast enough.', good: true, checkedAt: now(), error: null },
+  ],
+  issues: [
+    { kind: 'page-error', path: '/doctors/dr-old-example--9', otherPath: null, label: 'Dr Old (example)', plain: 'The page is gone (404) but still in the sitemap.', action: 'Take it out of the sitemap, or bring the page back, or send it on (301) to the nearest page.', impressions: 30, priority: 1 },
+    { kind: 'schema', path: '/doctors/dr-a-kumar-example--d1', otherPath: null, label: 'Dr A. Kumar (example)', plain: 'AggregateRating: the number of ratings must be above zero, or Google shows a warning.', action: "Fix the page's structured data in the site's code; test it in Google's Rich Results Test.", impressions: 640, priority: 2 },
+    { kind: 'slow', path: '/specialties/urology/purnea-bihar', otherPath: null, label: 'Urologists in Purnia', plain: 'Real visitors across the site: the main content takes 3.9 s to show (good is under 2.5 s).', action: 'Make the page lighter on phones: smaller images, less script at the start, fixed sizes for images and boxes.', impressions: 1100, priority: 2 },
+    { kind: 'orphan', path: '/conditions/vertigo/araria-bihar', otherPath: null, label: 'Vertigo in Araria', plain: 'No other page on the site links to it; Google finds it only through the sitemap and treats it as less important.', action: 'Link to it from its town, speciality or condition page.', impressions: 12, priority: 3 },
+    { kind: 'near-copy', path: '/specialties/urology/purnea-bihar/madhubani', otherPath: '/specialties/urology/purnea-bihar', label: 'Urologists in Madhubani, Purnia', plain: 'Reads almost the same as /specialties/urology/purnea-bihar.', action: 'Give it something of its own (its own doctors, timings, local questions), or point its canonical to the other page.', impressions: 22, priority: 3 },
+  ],
+  counts: { 'page-error': 1, schema: 1, slow: 1, orphan: 1, 'near-copy': 1 },
+});
+
+let aiChecks: AiCheck[] = [
+  { checkId: 'a1', question: 'urologist in purnia', engine: 'chatgpt', mentioned: false, cited: false, citedUrl: null, others: 'Practo, JustDial (example)', note: null, checkedBy: 'Asha (example)', viaClaude: false, checkedAt: new Date(Date.now() - 20 * 864e5).toISOString() },
+];
+const aiFor = (site: Site): AiSearch => ({
+  site, robotsError: null, llmsTxt: false, llmsTxtStatus: 404, visitsProblem: null,
+  crawlers: [
+    { bot: 'OAI-SearchBot', owner: 'OpenAI', use: 'ChatGPT search results', allowed: true, group: 'OAI-SearchBot' },
+    { bot: 'PerplexityBot', owner: 'Perplexity', use: "Perplexity's search results", allowed: true, group: 'PerplexityBot' },
+    { bot: 'GPTBot', owner: 'OpenAI', use: "Training OpenAI's models", allowed: true, group: '*' },
+    { bot: 'Google-Extended', owner: 'Google', use: 'Gemini training and grounding (not Google Search)', allowed: true, group: '*' },
+  ],
+  visits: [{ engine: 'ChatGPT', sessions: 6, previousSessions: 2 }, { engine: 'Perplexity', sessions: 1, previousSessions: 0 }],
+  questions: [
+    { question: 'urologist in purnia', why: 'Shown 640 times on Google in 28 days.', lastChecked: aiChecks[0].checkedAt, lastMentioned: false },
+    { question: 'kidney stone treatment in purnia', why: 'Shown 210 times on Google in 28 days.', lastChecked: null, lastMentioned: null },
+  ].sort((a, b) => (a.lastChecked ?? '').localeCompare(b.lastChecked ?? '')),
+  checks: aiChecks.slice(), checked: aiChecks.length, mentioned: aiChecks.filter(c => c.mentioned).length, cited: aiChecks.filter(c => c.cited).length,
+});
+
+let reports: SeoReport[] = [
+  { reportId: 'r1', site: 'doctordekho', weekEnd: '2026-12-05', createdAt: now(), text: 'Doctor Dekho: Google search, week to 5 Dec\nShown 1,570 times in the towns we serve (up 12%), 19 clicks (up 6%).\n\nTowns:\n- Purnea: shown 1,104 times, average place 16.8 (was 17.5), 8 searches on page one, 15 on page two.' },
+];
+
+let conditionNames: ConditionName[] = [
+  { slug: 'vertigo', name: 'Vertigo', hindi: null, hinglish: null, builtIn: false, impressions: 96, pages: 3, updatedBy: null, updatedAt: null },
+  { slug: 'sciatica', name: 'Sciatica', hindi: null, hinglish: null, builtIn: false, impressions: 40, pages: 2, updatedBy: null, updatedAt: null },
+  { slug: 'kidney-stones', name: 'Kidney stones', hindi: null, hinglish: null, builtIn: true, impressions: 420, pages: 6, updatedBy: null, updatedAt: null },
+];
+
+/** For the tests: start the SEO monitor's example data again. */
+export const resetMockSeo = () => {
+  aiChecks = aiChecks.slice(0, 1);
+  conditionNames = conditionNames.map(c => c.builtIn ? c : { ...c, hindi: null, hinglish: null, updatedBy: null, updatedAt: null });
+  reports = reports.slice(0, 1);
+};
+
+const seoMock = {
+  ranks: (site: Site): Promise<Ranks> => wait(ranksFor(site)),
+  health: (site: Site): Promise<SiteHealth> => wait(healthFor(site)),
+  readPages: (): Promise<string> => wait('60 pages read. The rest are read in the background each night.'),
+  ai: (site: Site): Promise<AiSearch> => wait(aiFor(site)),
+  saveAiCheck: (c: AiCheckSave): Promise<AiCheck> => {
+    if (!c.question.trim()) return Promise.reject(new Error('Write the question that was asked (up to 300 characters).'));
+    const row: AiCheck = { checkId: `a${aiChecks.length + 1}`, question: c.question.trim(), engine: c.engine, mentioned: c.mentioned || c.cited, cited: c.cited, citedUrl: c.citedUrl ?? null, others: c.others ?? null, note: c.note ?? null, checkedBy: 'You (example)', viaClaude: false, checkedAt: now() };
+    aiChecks = [row, ...aiChecks];
+    return wait(row);
+  },
+  reports: (site: Site): Promise<SeoReport[]> => wait(reports.filter(r => r.site === site)),
+  makeReport: (site: Site): Promise<SeoReport> => {
+    const r: SeoReport = { reportId: `r${reports.length + 1}`, site, weekEnd: '2026-12-12', createdAt: now(), text: "Doctor Dekho: Google search, week to 12 Dec\nShown 1,728 times in the towns we serve (up 2%), 22 clicks (up 16%).\n\nNeeds a look:\n- \"urologist in purnia\": Fell off Google's first page: from 7.9 to 12.4." };
+    reports = [r, ...reports.filter(x => !(x.site === site && x.weekEnd === r.weekEnd))];
+    return wait(r);
+  },
+  conditions: (): Promise<ConditionName[]> => wait(conditionNames),
+  saveCondition: (slug: string, hindi: string, hinglish: string): Promise<ConditionName> => {
+    if (hindi && !/[\u0900-\u097F]/.test(hindi)) return Promise.reject(new Error('Write the Hindi name in Devanagari (हिंदी), for example किडनी की पथरी.'));
+    conditionNames = conditionNames.map(c => c.slug === slug ? { ...c, hindi: hindi || null, hinglish: hinglish ? hinglish.split(',').map(x => x.trim().toLowerCase()).filter(Boolean).join(', ') : null, updatedBy: 'You (example)', updatedAt: now() } : c);
+    return wait(conditionNames.find(c => c.slug === slug)!);
+  },
+};
+
 export const mockWebsite = {
+  ...seoMock,
   doctors: (view: string, search?: string): Promise<DoctorPresenceList> => {
     let items = doctorList.filter(d => view === 'gaps' ? d.gaps.length > 0 : view === 'nolink' ? d.listingStatus === 'Unknown' || d.listingStatus === 'Asked' : view === 'linked' ? d.listingStatus === 'Linked' || d.badgePages.length > 0 : true);
     if (search) items = items.filter(d => `${d.name} ${d.city} ${d.specialty}`.toLowerCase().includes(search.toLowerCase()));
@@ -143,7 +244,12 @@ export const mockWebsite = {
   refreshDoctors: (): Promise<string> => wait(`${doctorList.length} doctors read.`),
   today: (site: Site): Promise<WebsiteToday> => wait({
     site, impressions: 1995, previousImpressions: 948, clicks: 20, position: 23, draftsWaiting: pages.filter(p => p.draft).length,
-    placesServed: places.filter(p => !p.area && p.isActive).length, placesWithoutPages: 3, tasks: fixes(),
+    placesServed: places.filter(p => !p.area && p.isActive).length, placesWithoutPages: 3, tasks: [
+      ...fixes(),
+      { kind: 'rank-drop', priority: 2, title: '"child specialist kishanganj" (Kishanganj)', detail: 'Dropped from 16.5 to 21.', path: '/specialties/pediatrics/kishanganj-bihar', label: 'Child specialists in Kishanganj', impressions: 51, action: 'Open the page: check it still answers and reads well, and look at who took its place on Google.' },
+      { kind: 'schema', priority: 2, title: 'Structured data problem: Dr A. Kumar (example)', detail: 'AggregateRating: the number of ratings must be above zero, or Google shows a warning.', path: '/doctors/dr-a-kumar-example--d1', impressions: 640, action: "Fix the page's structured data in the site's code; test it in Google's Rich Results Test." },
+      { kind: 'condition-names', priority: 3, title: '2 condition(s) have no Hindi pages yet', detail: 'Starting with Vertigo: add its Hindi and Hinglish names and the Hindi pages follow.', impressions: 136, action: 'Manage Website → Hindi names (or ask Claude to suggest them).' },
+    ],
   }),
   coverage: () => wait(coverage()),
   fixes: () => wait(fixes()),
