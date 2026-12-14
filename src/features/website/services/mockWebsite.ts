@@ -1,6 +1,7 @@
 import type {
   AiCheck, AiCheckSave, DoctorListing, DoctorListingSave, AiSearch, ConditionName, Coverage, CoverageRow, DoctorPresence, DoctorPresenceList, FixItem, ListingStatus, PageCheck, PageText, PageTextSave,
   IndexNow, Place, PlaceSave, Ranks, SeoReport, Site, SiteHealth, WebsiteToday, WorkPage,
+  GoogleDoctorLead, GoogleDoctorLeadSave, GoogleDoctorLeads, GoogleDoctorSearch, GoogleLeadStatus,
 } from '../types';
 
 // Example data for Manage Website (VITE_WEBSITE_MOCK=true and the tests). Figures are made up.
@@ -244,8 +245,48 @@ const seoMock = {
   },
 };
 
+const LEAD_STATUSES: Record<GoogleLeadStatus, string> = {
+  ToCall: 'To call', NoAnswer: 'No answer', CallBack: 'Call back', Added: 'Added to Doctor Dekho',
+  Declined: 'Did not want to be listed', NotADoctor: 'Not a doctor or clinic', Closed: 'Closed down',
+};
+const LEAD_TOWNS = [['purnia', 'Purnia'], ['kishanganj', 'Kishanganj'], ['katihar', 'Katihar'], ['araria', 'Araria'], ['forbesganj', 'Forbesganj']] as const;
+const lead = (n: number, town: string, speciality: string, name: string, phone: string | null): GoogleDoctorLead => ({
+  placeId: `ChIJexample${n}`, town, speciality, status: 'ToCall', statusLabel: 'To call', note: null, doctorsAdded: 0, updatedByName: null, updatedAt: null,
+  foundAt: new Date().toISOString(),
+  google: { name, address: `Line Bazar, ${town}, Bihar (example)`, phone, mapsUrl: 'https://maps.google.com/?cid=1', website: null, hours: ['Monday: 10:00 AM – 6:00 PM'], closedForGood: false },
+});
+let leads: GoogleDoctorLead[] = [];
+export const resetMockLeads = () => {
+  leads = [
+    lead(1, 'Purnia', 'Hospital', 'Example City Hospital (example)', '090000 00011'),
+    lead(2, 'Purnia', 'Gynaecologist', 'Dr A. Sharma, Women’s Clinic (example)', '090000 00012'),
+    lead(3, 'Kishanganj', 'Dentist', 'Example Dental Care (example)', null),
+  ];
+};
+resetMockLeads();
+
 export const mockWebsite = {
   ...seoMock,
+  googleDoctors: (town: string, status: string, page: number): Promise<GoogleDoctorLeads> => {
+    const t = LEAD_TOWNS.find(x => x[0] === town)?.[1];
+    const open = (l: GoogleDoctorLead) => ['ToCall', 'NoAnswer', 'CallBack'].includes(l.status);
+    const items = leads.filter(l => (!t || l.town === t) && (status === 'open' ? open(l) : !status || status === 'all' ? true : l.status === status));
+    return wait({
+      configured: true, total: items.length, page, pageSize: 20, items: items.slice((page - 1) * 20, page * 20), statuses: LEAD_STATUSES,
+      towns: LEAD_TOWNS.map(([key, name]) => ({ key, name, found: leads.filter(l => l.town === name).length, toCall: leads.filter(l => l.town === name && open(l)).length,
+        added: leads.filter(l => l.town === name && l.status === 'Added').length, doctorsAdded: leads.filter(l => l.town === name).reduce((a, l) => a + l.doctorsAdded, 0) })),
+    });
+  },
+  searchGoogleDoctors: (town: string): Promise<{ result: GoogleDoctorSearch; message: string }> => {
+    const name = LEAD_TOWNS.find(x => x[0] === town)?.[1] ?? town;
+    leads = [...leads, lead(leads.length + 10, name, 'Child specialist', `Example Child Clinic, ${name} (example)`, '090000 00019')];
+    return wait({ result: { town: name, searches: 66, found: 4, new: 1, error: null }, message: `${name}: 4 place(s) on Google, 1 new to the call list.` });
+  },
+  saveGoogleDoctor: (placeId: string, save: GoogleDoctorLeadSave): Promise<GoogleDoctorLead> => {
+    leads = leads.map(l => l.placeId === placeId ? { ...l, status: save.status, statusLabel: LEAD_STATUSES[save.status], note: save.note ?? null,
+      doctorsAdded: save.doctorsAdded ?? (save.status === 'Added' && l.doctorsAdded === 0 ? 1 : l.doctorsAdded), updatedByName: 'You (example)', updatedAt: new Date().toISOString() } : l);
+    return wait({ ...leads.find(l => l.placeId === placeId)!, google: null });
+  },
   doctors: (view: string, search?: string): Promise<DoctorPresenceList> => {
     let items = doctorList.filter(d => view === 'gaps' ? d.gaps.length > 0 : view === 'nolink' ? d.listingStatus === 'Unknown' || d.listingStatus === 'Asked' : view === 'linked' ? d.listingStatus === 'Linked' || d.badgePages.length > 0 : view === 'listings' ? d.listingProblems > 0 : true);
     if (search) items = items.filter(d => `${d.name} ${d.city} ${d.specialty}`.toLowerCase().includes(search.toLowerCase()));

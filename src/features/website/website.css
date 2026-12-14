@@ -178,3 +178,7 @@
 .ws-listings li.ws-listing-bad { border-left-color: #d97706; }
 .ws-listing-form { display: flex; flex-wrap: wrap; gap: 6px; }
 .ws-listing-form input { flex: 1 1 180px; border: 1px solid #d0d5dd; border-radius: 8px; padding: 6px 8px; font: inherit; font-size: 13px; }
+
+/* Found on Google: the town tiles are buttons; the chosen one is marked. */
+button.wa-tile { text-align: left; cursor: pointer; font: inherit; }
+.ws-tile-on { outline: 2px solid var(--hw-accent, #4f46e5); }

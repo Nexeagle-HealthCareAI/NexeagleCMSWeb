@@ -274,3 +274,16 @@ export interface ConditionName {
   slug: string; name: string; hindi: string | null; hinglish: string | null; builtIn: boolean; impressions: number; pages: number;
   updatedBy: string | null; updatedAt: string | null;
 }
+
+// ── Doctors found on Google: a call list for adding doctors to Doctor Dekho (CMS script 53) ──────────
+/** What Google shows for a place now: read when the list opens, never stored by the CMS. */
+export interface GooglePlaceNow { name: string; address: string | null; phone: string | null; mapsUrl: string | null; website: string | null; hours: string[]; closedForGood: boolean; }
+export type GoogleLeadStatus = 'ToCall' | 'NoAnswer' | 'CallBack' | 'Added' | 'Declined' | 'NotADoctor' | 'Closed';
+export interface GoogleDoctorLead {
+  placeId: string; town: string; speciality: string; status: GoogleLeadStatus; statusLabel: string; note: string | null; doctorsAdded: number;
+  updatedByName: string | null; updatedAt: string | null; foundAt: string; google: GooglePlaceNow | null;
+}
+export interface GoogleDoctorTown { key: string; name: string; found: number; toCall: number; added: number; doctorsAdded: number; }
+export interface GoogleDoctorLeads { configured: boolean; towns: GoogleDoctorTown[]; items: GoogleDoctorLead[]; total: number; page: number; pageSize: number; statuses: Record<string, string>; }
+export interface GoogleDoctorLeadSave { status: GoogleLeadStatus; note?: string | null; doctorsAdded?: number | null; }
+export interface GoogleDoctorSearch { town: string; searches: number; found: number; new: number; error: string | null; }
