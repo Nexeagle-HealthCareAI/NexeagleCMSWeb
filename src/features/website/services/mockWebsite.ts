@@ -1,4 +1,4 @@
-import type { Coverage, CoverageRow, FixItem, PageCheck, PageText, PageTextSave, Place, PlaceSave, Site, WebsiteToday } from '../types';
+import type { Coverage, CoverageRow, FixItem, PageCheck, PageText, PageTextSave, Place, PlaceSave, Site, WebsiteToday, WorkPage } from '../types';
 
 // Example data for Manage Website (VITE_WEBSITE_MOCK=true and the tests). Figures are made up.
 const now = () => new Date().toISOString();
@@ -55,12 +55,49 @@ const coverage = (): Coverage => {
   return { site: 'doctordekho', specialties: SPECS, rows, sitemapPages: 412, sitemapRead: true, from: '2026-11-16', to: '2026-12-13' };
 };
 
+const LABELS: Record<string, string> = {
+  '/specialties/urology/purnea-bihar': 'Urologists in Purnia',
+  '/doctors/dr-md-taquedis-noori-urology-purnea--f7445125': 'Dr Md Taquedis Noori · Urology · Purnia',
+  '/doctors/dr-asif-iqbal-neurology-purnea--9b82c587': 'Dr Asif Iqbal · Neurology · Purnia',
+  '/specialties/pediatrics/kishanganj-bihar': 'Child specialists in Kishanganj',
+  '/conditions/kidney-stones/purnea-bihar': 'Kidney Stones in Purnia',
+  '/': 'Home page',
+};
+const label = (p: string) => LABELS[p] ?? p;
+
 const fixes = (): FixItem[] => [
-  ...pages.filter(p => p.draft).map(p => ({ kind: 'draft-waiting', priority: 1, path: p.path, impressions: 0, title: `Page text waiting to go live: ${p.path}`, detail: `Drafted by ${p.draft!.byName}.`, action: 'Read it in Page text, then apply or discard it.' })),
-  { kind: 'duplicate-doctor', priority: 1, path: '/doctors/dr-asif-iqbal-neurology-purnea--9b82c587', otherPath: '/doctors/dr-asif-iqbal-neurology-purnea', impressions: 114, title: 'Two pages for Dr Asif Iqbal Neurology Purnea', detail: 'Google sees 2 addresses for the same doctor and splits the ranking between them.', action: 'In Unclaimed doctors, link the listing to the doctor’s hospital profile.' },
-  { kind: 'page-two', priority: 2, path: '/doctors/dr-md-taquedis-noori-urology-purnea--f7445125', impressions: 926, position: 18.3, title: 'On page two: /doctors/dr-md-taquedis-noori-urology-purnea--f7445125', detail: 'Shown 926 times in 28 days at position 18.3, with 3 clicks.', action: 'Write page text for it: a title with the search phrase and the town, an intro and the questions people ask.' },
+  ...pages.filter(p => p.draft).map(p => ({ kind: 'draft-waiting', priority: 1, path: p.path, label: label(p.path), impressions: 0, title: `Page text ready: ${label(p.path)}`, detail: `Drafted by ${p.draft!.byName}.`, action: 'Read it in Page text, then apply or discard it.', draft: p.draft })),
+  { kind: 'duplicate-doctor', priority: 1, path: '/doctors/dr-asif-iqbal-neurology-purnea--9b82c587', label: label('/doctors/dr-asif-iqbal-neurology-purnea--9b82c587'), otherPath: '/doctors/dr-asif-iqbal-neurology-purnea', impressions: 114, title: 'Two pages for Dr Asif Iqbal Neurology Purnea', detail: 'Google sees 2 addresses for the same doctor and splits the ranking between them.', action: 'In Unclaimed doctors, link the listing to the doctor’s hospital profile.' },
+  ...(pages.some(p => p.path === '/doctors/dr-md-taquedis-noori-urology-purnea--f7445125') ? [] : [{ kind: 'page-two', priority: 2, path: '/doctors/dr-md-taquedis-noori-urology-purnea--f7445125', label: label('/doctors/dr-md-taquedis-noori-urology-purnea--f7445125'), impressions: 926, position: 18.3, title: 'On page two: Dr Md Taquedis Noori · Urology · Purnia', detail: 'Shown 926 times in 28 days at position 18.3, with 3 clicks.', action: 'Write page text for it: a title with the search phrase and the town, an intro and the questions people ask.' }]),
   { kind: 'no-doctors', priority: 3, path: 'katihar-bihar', impressions: 0, title: 'No doctors listed in Katihar', detail: 'No doctors are listed in Katihar yet.', action: 'Add the town’s doctors in Unclaimed doctors.' },
 ];
+
+const workPages = (): WorkPage[] => {
+  const base: WorkPage[] = [
+    { path: '/doctors/dr-md-taquedis-noori-urology-purnea--f7445125', label: label('/doctors/dr-md-taquedis-noori-urology-purnea--f7445125'), kind: 'doctor', impressions: 926, clicks: 3, position: 18.3, hasText: false, hasDraft: false, canSuggest: true },
+    { path: '/specialties/urology/purnea-bihar', label: label('/specialties/urology/purnea-bihar'), kind: 'specialty', impressions: 320, clicks: 1, position: 18.3, hasText: false, hasDraft: false, canSuggest: true },
+    { path: '/doctors/dr-asif-iqbal-neurology-purnea--9b82c587', label: label('/doctors/dr-asif-iqbal-neurology-purnea--9b82c587'), kind: 'doctor', impressions: 80, clicks: 8, position: 7.6, hasText: false, hasDraft: false, canSuggest: true },
+    { path: '/', label: 'Home page', kind: 'home', impressions: 60, clicks: 2, position: 4.5, hasText: false, hasDraft: false, canSuggest: false },
+    { path: '/specialties/pediatrics/kishanganj-bihar', label: label('/specialties/pediatrics/kishanganj-bihar'), kind: 'specialty', impressions: 51, clicks: 2, position: 7.5, hasText: false, hasDraft: false, canSuggest: true },
+  ];
+  return base.map(w => {
+    const p = pages.find(x => x.path === w.path);
+    return p ? { ...w, hasText: !!p.liveAt, hasDraft: !!p.draft } : w;
+  }).sort((a, b) => Number(b.hasDraft) - Number(a.hasDraft) || b.impressions - a.impressions);
+};
+
+const suggestion = (site: Site, path: string): PageTextSave | null => {
+  if (path === '/') return null;
+  const name = label(path);
+  return {
+    site, path, mainKeyword: name.toLowerCase(),
+    title: `${name}: Timings, Fees and Booking`.slice(0, 60),
+    description: `Find ${name.toLowerCase()}. See each doctor's clinic, OPD timings and fee, and book a visit on Doctor Dekho.`.slice(0, 160),
+    intro: `Looking for ${name.toLowerCase()}? Doctor Dekho lists doctors with their clinic address, OPD days and fee. Compare them and book a visit online; no app or login is needed.`,
+    faq: [{ q: 'How do I book a visit?', a: 'Open a doctor from the list, choose a time that suits you and confirm it online.' }],
+    note: 'Suggested by the CMS for the searches that show this page.',
+  };
+};
 
 const findPage = (site: Site, path: string): PageText =>
   pages.find(p => p.site === site && p.path === path) ?? { site, path, url: `https://doctordekho.nexeagle.com${path}`, faq: [] };
@@ -105,6 +142,12 @@ export const mockWebsite = {
     const next: PageText = { ...cur, draft: null };
     pages = cur.liveAt ? pages.map(p => (p.site === site && p.path === path ? next : p)) : pages.filter(p => !(p.site === site && p.path === path));
     return wait(next);
+  },
+  workPages: () => wait(workPages()),
+  suggest: async (site: Site, path: string): Promise<PageTextSave> => {
+    const s = suggestion(site, path);
+    if (!s) throw Object.assign(new Error('no'), { response: { status: 404, data: { message: 'The CMS can suggest text for Doctor Dekho speciality, condition and doctor pages. Write this one by hand, or ask Claude.' } } });
+    return wait(s);
   },
   check: (url: string, keyword?: string): Promise<PageCheck> => wait({
     url: url.startsWith('/') ? `https://doctordekho.nexeagle.com${url}` : url, status: 200, milliseconds: 840, bytes: 182_000,

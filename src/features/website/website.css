@@ -64,3 +64,65 @@
 @media (max-width: 640px) {
   .ws-task { flex-direction: column; }
 }
+
+/* ── Least-work pass: compact figures, act inside cards, drawer editor, town cards ───────────── */
+.ws-tiles { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 8px; margin-bottom: 12px; }
+.ws-tile { display: flex; flex-direction: column; gap: 1px; padding: 8px 10px; border: 1px solid #e5e7eb; border-radius: 10px; min-width: 0; }
+.ws-tile span { font-size: 12px; color: #64748b; }
+.ws-tile b { font-size: 20px; line-height: 1.2; }
+.ws-tile em { font-style: normal; font-size: 12px; color: #64748b; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.ws-task-acts { display: flex; gap: 6px; flex-wrap: wrap; justify-content: flex-end; flex: none; }
+.ws-serp-sm { margin: 4px 0 0; padding: 8px 10px; }
+.ws-serp-sm .ws-serp-title { font-size: 15px; }
+.ws-sugg { display: inline-flex; gap: 4px; align-items: center; color: #6d28d9; }
+.ws-actions { margin: 0 0 10px; }
+.ws-ed-head { align-items: flex-start; gap: 8px; }
+.ws-ed-title { display: flex; flex-direction: column; min-width: 0; }
+.ws-more { margin-top: 4px; }
+.ws-more summary { cursor: pointer; font-size: 14px; color: var(--hw-accent, #4f46e5); margin-bottom: 8px; }
+.ws-backdrop { position: fixed; inset: 0; background: rgba(15, 23, 42, .35); z-index: 999; }
+.ws-drawer { position: fixed; top: 0; right: 0; bottom: 0; width: min(480px, 100vw); max-height: none; margin: 0; border-radius: 0; overflow-y: auto; z-index: 1000; background: var(--hw-card, #fff); box-shadow: -8px 0 24px rgba(15, 23, 42, .18); padding: 16px; }
+
+.ws-search { display: flex; align-items: center; gap: 6px; border: 1px solid #d1d5db; border-radius: 10px; padding: 0 10px; background: #fff; }
+.ws-search input { border: 0; outline: 0; padding: 9px 0; width: 100%; background: transparent; font: inherit; }
+.ws-pages { list-style: none; margin: 10px 0 0; padding: 0; display: flex; flex-direction: column; gap: 6px; }
+.ws-pageitem { width: 100%; display: flex; justify-content: space-between; gap: 10px; align-items: center; text-align: left; padding: 10px 12px; border: 1px solid #e5e7eb; border-radius: 10px; background: transparent; cursor: pointer; font: inherit; color: inherit; }
+.ws-pageitem.on, .ws-pageitem:hover { border-color: var(--hw-accent, #4f46e5); }
+.ws-page-main { display: flex; flex-direction: column; gap: 2px; min-width: 0; }
+.ws-page-main b { overflow-wrap: anywhere; }
+.ws-page-tags { display: flex; gap: 4px; flex-wrap: wrap; justify-content: flex-end; }
+
+.ws-towns { list-style: none; margin: 8px 0 0; padding: 0; display: flex; flex-direction: column; gap: 10px; }
+.ws-town { border: 1px solid #e5e7eb; border-radius: 12px; padding: 10px 12px; }
+.ws-town-head { display: flex; gap: 8px; align-items: center; background: none; border: 0; padding: 0; cursor: pointer; font: inherit; color: inherit; width: 100%; text-align: left; }
+.ws-town-name { font-size: 16px; }
+.ws-figs { display: flex; flex-wrap: wrap; gap: 4px 14px; margin: 6px 0 0 24px; font-size: 13px; color: #475569; }
+.ws-figs b { color: inherit; font-weight: 700; color: #0f172a; }
+.ws-advice { margin: 6px 0 0 24px; }
+.ws-town > a { margin-left: 24px; }
+.ws-town .ws-cells { margin: 8px 0 0 24px; }
+.ws-cell { text-align: left; font: inherit; color: inherit; cursor: pointer; }
+.ws-cell:disabled { cursor: default; }
+.ws-cell-act { color: var(--hw-accent, #4f46e5); }
+.ws-areas2 { list-style: none; margin: 8px 0 0 24px; padding: 0; display: flex; flex-direction: column; gap: 4px; }
+.ws-areas2 li { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; font-size: 14px; }
+.ws-quiet { margin: 6px 0 0 24px; }
+
+@media (prefers-color-scheme: dark) {
+  .ws-search { background: transparent; border-color: #334155; }
+  .ws-figs b { color: #f1f5f9; }
+}
+
+@media (prefers-color-scheme: dark) { .ws-drawer { background: #0f172a; } }
+@media (max-width: 640px) {
+  .ws-sub { display: none; }
+  .ws-hdr-link { display: none; }
+  .ws-town .ws-cells { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .ws-tiles { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .ws-tile b { font-size: 18px; }
+  .ws-task-acts { justify-content: flex-start; }
+  .ws-figs, .ws-advice, .ws-town > a, .ws-town .ws-cells, .ws-areas2, .ws-quiet { margin-left: 0; }
+  .ws-pageitem { flex-direction: column; align-items: flex-start; }
+  .ws-page-tags { justify-content: flex-start; }
+}
+.ws-wide { max-width: 1100px; }

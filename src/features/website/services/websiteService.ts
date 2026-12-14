@@ -1,6 +1,6 @@
 import { api } from '../../../services/api';
 import { WEBSITE_MOCK } from '../access';
-import type { Coverage, FixItem, PageCheck, PageText, PageTextSave, Place, PlaceSave, Site, WebsiteToday } from '../types';
+import type { Coverage, FixItem, PageCheck, PageText, PageTextSave, Place, PlaceSave, Site, WebsiteToday, WorkPage } from '../types';
 import { mockWebsite } from './mockWebsite';
 
 // Manage Website calls (CMS API: WebsiteController, /api/v1/website). Every answer is { success, data, message }.
@@ -19,6 +19,8 @@ const real = {
   saveDraft: async (p: PageTextSave) => d<PageText>(await api.put(`${W}/page`, p)),
   apply: async (site: Site, path: string) => d<PageText>(await api.post(`${W}/page/apply`, { site, path })),
   discard: async (site: Site, path: string) => d<PageText>(await api.post(`${W}/page/discard`, { site, path })),
+  workPages: async (site: Site) => d<WorkPage[]>(await api.get(`${W}/work-pages`, { params: { site } })),
+  suggest: async (site: Site, path: string) => d<PageTextSave>(await api.get(`${W}/suggest`, { params: { site, path } })),
   check: async (url: string, keyword?: string) => d<PageCheck>(await api.post(`${W}/check`, { url, keyword: keyword || undefined })),
 };
 

@@ -1,5 +1,5 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
-import { render, screen, within } from '@testing-library/react';
+import { render, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { MemoryRouter, Route, Routes } from 'react-router-dom';
 
@@ -40,61 +40,68 @@ describe('Manage Website rules', () => {
 });
 
 describe('Manage Website', () => {
-  it('opens on today’s work, most urgent first, with the search totals', async () => {
+  it('opens on today’s work by name, and applies a waiting draft from its card', async () => {
     open();
     const list = await screen.findByRole('list', { name: 'To do today' });
-    const items = within(list).getAllByRole('listitem');
-    expect(items[0]).toHaveTextContent('Page text waiting to go live');
-    expect(within(list).getByText('Two pages for Dr Asif Iqbal Neurology Purnea')).toBeInTheDocument();
-    expect(within(list).getAllByRole('link', { name: 'Open Unclaimed doctors' }).length).toBeGreaterThan(0);
-    expect(screen.getByText('Towns served')).toBeInTheDocument();
+    const first = within(list).getAllByRole('listitem')[0];
+    expect(first).toHaveTextContent('Page text ready: Urologists in Purnia');
+    expect(within(first).getByLabelText('What would go live')).toHaveTextContent('Best Urologist in Purnia: Book a Visit Today');
+    expect(within(list).queryByText(/--f7445125/)).not.toBeInTheDocument();
+    expect(within(list).getByText('On page two: Dr Md Taquedis Noori · Urology · Purnia')).toBeInTheDocument();
+
+    await userEvent.click(within(first).getByRole('button', { name: 'Apply' }));
+    expect(await screen.findByText(/Live\. Doctor Dekho shows it/)).toBeInTheDocument();
+    await waitFor(() => expect(screen.queryByText('Page text ready: Urologists in Purnia')).not.toBeInTheDocument());
   });
 
-  it('shows each Seemanchal town and market, and what each speciality page does', async () => {
+  it('fixes a page-two page from Today with the CMS suggestion already filled in', async () => {
+    open();
+    const task = (await screen.findByText('On page two: Dr Md Taquedis Noori · Urology · Purnia')).closest('li')!;
+    await userEvent.click(within(task).getByRole('button', { name: 'Fix it' }));
+    const editor = await screen.findByRole('complementary', { name: 'Page text' });
+    expect(await within(editor).findByText(/Suggested by the CMS/)).toBeInTheDocument();
+    expect(within(editor).getByLabelText(/^Title/)).toHaveValue('Dr Md Taquedis Noori · Urology · Purnia: Timings, Fees and B');
+    await userEvent.click(within(editor).getByRole('button', { name: 'Apply now' }));
+    expect(await within(editor).findByText(/Live\. Doctor Dekho shows it/)).toBeInTheDocument();
+  });
+
+  it('shows each town as a card, folds quiet markets, and opens page text in place', async () => {
     open('/website/coverage');
-    const purnea = await screen.findByRole('button', { name: 'Purnea' });
-    expect(screen.getByRole('button', { name: 'Katihar' }).closest('tr')).toHaveTextContent('No doctors yet');
-    expect(screen.getByRole('button', { name: 'Madhubani' }).closest('tr')).toHaveTextContent('No pages yet');
-    expect(purnea.closest('tr')).toHaveTextContent('Page two');
+    const towns = await screen.findByRole('list', { name: 'Towns' });
+    const purnea = within(towns).getByRole('button', { name: /Purnea/ });
+    expect(purnea).toHaveTextContent('Page two');
+    expect(within(towns).getByRole('button', { name: /Katihar/ })).toHaveTextContent('No doctors yet');
+    expect(within(towns).getByText(/No pages yet in Bhatta Bazar, Khazanchi Haat, Madhubani, Gulabbagh/)).toBeInTheDocument();
 
     await userEvent.click(purnea);
-    expect(screen.getByText(/on page two/)).toBeInTheDocument();
-    expect(screen.getAllByRole('link', { name: 'Write page text' })[0]).toHaveAttribute('href', '/website/pages?path=%2Fspecialties%2Furology%2Fpurnea-bihar');
+    await userEvent.click(within(towns).getByRole('button', { name: /Urology/ }));
+    const editor = await screen.findByRole('complementary', { name: 'Page text' });
+    expect(within(editor).getByText('Urology in Purnea')).toBeInTheDocument();
 
     await userEvent.click(screen.getByLabelText('Only places that need work'));
-    expect(screen.queryByRole('button', { name: 'Kishanganj' })).not.toBeInTheDocument();
+    expect(within(screen.getByRole('list', { name: 'Towns' })).queryByRole('button', { name: /Kishanganj/ })).not.toBeInTheDocument();
   });
 
-  it('shows a draft from Claude beside the template, and applies it only when asked', async () => {
-    open('/website/pages?path=%2Fspecialties%2Furology%2Fpurnea-bihar');
-    const editor = await screen.findByRole('complementary', { name: 'Page text' });
-    expect(await within(editor).findByDisplayValue('Best Urologist in Purnia: Book a Visit Today')).toBeInTheDocument();
-    expect(within(editor).getByText(/Draft by Tasquil Noori \(via Claude\)/)).toBeInTheDocument();
-    expect(within(editor).getByText(/shows Doctor Dekho’s own template text/)).toBeInTheDocument();
-    expect(within(editor).getByLabelText('Question 1')).toHaveValue('Where can I see a urologist in Purnia?');
-
-    await userEvent.click(within(editor).getByRole('button', { name: 'Apply the draft' }));
-    expect(await within(editor).findByText(/Live\. Doctor Dekho shows it/)).toBeInTheDocument();
-    expect(within(editor).queryByRole('button', { name: 'Apply the draft' })).not.toBeInTheDocument();
-    expect(within(editor).getByText(/Live since/)).toBeInTheDocument();
-  });
-
-  it('lets an editor save a draft but not apply it', async () => {
-    Object.assign(can, { publish: false });
+  it('finds a page by name, with no address needed', async () => {
     open('/website/pages');
-    await userEvent.type(await screen.findByLabelText('Open a page by its address'), 'specialties/pediatrics/kishanganj-bihar');
-    await userEvent.click(screen.getByRole('button', { name: 'Open' }));
+    await userEvent.type(await screen.findByLabelText('Find a page'), 'child');
+    const pages = screen.getByRole('list', { name: 'Pages' });
+    expect(within(pages).getAllByRole('button')).toHaveLength(1);
+    await userEvent.click(within(pages).getByRole('button', { name: /Child specialists in Kishanganj/ }));
     const editor = await screen.findByRole('complementary', { name: 'Page text' });
-    await within(editor).findByText(/own template text/);
-    await userEvent.type(within(editor).getByLabelText(/^Title/), 'Child Specialist in Kishanganj: Book a Visit');
-    await userEvent.click(within(editor).getByRole('button', { name: 'Add a question' }));
-    await userEvent.type(within(editor).getByLabelText('Question 1'), 'Is there a child specialist at Thana Chowk?');
-    await userEvent.type(within(editor).getByLabelText('Answer 1'), 'Open a doctor to see the clinic and timings.');
-    await userEvent.click(within(editor).getByRole('button', { name: 'Save draft' }));
-    expect(await within(editor).findByText(/Draft saved\. Nothing changes on the site/)).toBeInTheDocument();
-    expect(within(editor).queryByRole('button', { name: 'Apply the draft' })).not.toBeInTheDocument();
-    expect(within(editor).getByText('Someone with permission to publish applies the draft.')).toBeInTheDocument();
-    expect(await screen.findByRole('button', { name: '/specialties/pediatrics/kishanganj-bihar' })).toBeInTheDocument();
+    expect(within(editor).getByText('Child specialists in Kishanganj')).toBeInTheDocument();
+    expect(await within(editor).findByText(/Suggested by the CMS/)).toBeInTheDocument();
+  });
+
+  it('lets an editor send text for review but not put it live', async () => {
+    Object.assign(can, { publish: false });
+    open('/website/pages?path=%2Fspecialties%2Fpediatrics%2Fkishanganj-bihar');
+    const editor = await screen.findByRole('complementary', { name: 'Page text' });
+    await within(editor).findByText(/Suggested by the CMS/);
+    expect(within(editor).queryByRole('button', { name: 'Apply now' })).not.toBeInTheDocument();
+    await userEvent.click(within(editor).getByRole('button', { name: 'Send for review' }));
+    expect(await within(editor).findByText(/Sent for review/)).toBeInTheDocument();
+    expect(await screen.findByText('Draft waiting')).toBeInTheDocument();
   });
 
   it('lists the places served and adds a market to a town', async () => {

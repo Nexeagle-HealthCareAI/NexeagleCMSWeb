@@ -116,6 +116,22 @@ export interface FixItem {
   position?: number | null;
   priority: number;
   action: string;
+  /** The page as people would name it ("Urologists in Purnia"). */
+  label?: string | null;
+  /** For a draft waiting: what it would put live. */
+  draft?: PageTextDraft | null;
+}
+
+export interface WorkPage {
+  path: string;
+  label: string;
+  kind: 'specialty' | 'condition' | 'doctor' | 'hospital' | 'article' | 'home' | 'other' | string;
+  impressions: number;
+  clicks: number;
+  position?: number | null;
+  hasText: boolean;
+  hasDraft: boolean;
+  canSuggest: boolean;
 }
 
 export interface WebsiteToday {

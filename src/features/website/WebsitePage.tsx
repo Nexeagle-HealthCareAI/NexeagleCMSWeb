@@ -23,10 +23,10 @@ import CheckTab from './components/CheckTab';
 
 export const WEBSITE_TABS = [
   { id: 'today', label: 'Today' },
-  { id: 'coverage', label: 'Local coverage' },
-  { id: 'pages', label: 'Page text' },
+  { id: 'coverage', label: 'Towns' },
+  { id: 'pages', label: 'Pages' },
   { id: 'places', label: 'Places' },
-  { id: 'check', label: 'Check a page' },
+  { id: 'check', label: 'Check' },
 ] as const;
 type TabId = (typeof WEBSITE_TABS)[number]['id'];
 
@@ -48,8 +48,8 @@ export default function WebsitePage() {
       <div className="hw-top">
         <div>
           <h1 className="hw-h1"><Globe size={24} /> Manage Website</h1>
-          <p className="hw-sub">
-            Hyperlocal search for Doctor Dekho and nexeagle.com: what to do today, each town’s pages, page text and the places served.
+          <p className="hw-sub ws-sub">
+            Be found first in every town you serve.
             {WEBSITE_MOCK && <span className="hw-tag">Example data</span>}
           </p>
         </div>
@@ -59,8 +59,8 @@ export default function WebsitePage() {
               <button key={s} type="button" className={site === s ? 'on' : ''} aria-pressed={site === s} onClick={() => pick(s)}>{s === 'doctordekho' ? 'Doctor Dekho' : 'nexeagle.com'}</button>
             ))}
           </div>
-          <Link className="hw-btn" to="/keywords"><Search size={14} /> Keywords</Link>
-          <Link className="hw-btn" to="/health-wiki"><BookOpen size={14} /> Health Wiki</Link>
+          <Link className="hw-btn ws-hdr-link" to="/keywords"><Search size={14} /> Keywords</Link>
+          <Link className="hw-btn ws-hdr-link" to="/health-wiki"><BookOpen size={14} /> Health Wiki</Link>
         </div>
       </div>
 
@@ -71,8 +71,8 @@ export default function WebsitePage() {
           ))}
         </nav>
         <div className="wa-body">
-          {current === 'today' && <TodayTab key={site} site={site} />}
-          {current === 'coverage' && <CoverageTab key={site} site={site} />}
+          {current === 'today' && <TodayTab key={site} site={site} can={can} />}
+          {current === 'coverage' && <CoverageTab key={site} site={site} can={can} />}
           {current === 'pages' && <PagesTab key={site} site={site} can={can} />}
           {current === 'places' && <PlacesTab key={site} site={site} can={can} />}
           {current === 'check' && <CheckTab />}
