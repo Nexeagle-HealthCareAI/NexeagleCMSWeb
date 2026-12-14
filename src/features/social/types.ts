@@ -157,7 +157,7 @@ export interface SocialPerson { userId: string; fullName: string }
 
 // ── inbox ────────────────────────────────────────────────────────────────────
 
-export type InboxView = 'open' | 'mine' | 'unassigned' | 'unread' | 'closed' | 'all';
+export type InboxView = 'open' | 'person' | 'mine' | 'unassigned' | 'unread' | 'closed' | 'all';
 export type InboxChannel = '' | 'messenger' | 'instagram' | 'comments';
 
 export interface SocialConversation {
@@ -175,6 +175,12 @@ export interface SocialConversation {
   windowClosesAt?: string | null;
   humanAgentUntil?: string | null;
   leadId?: string | null;
+  /** Message threads: New / Talking / Converted / Closed. */
+  stage?: 'New' | 'Talking' | 'Converted' | 'Closed' | null;
+  /** Waiting for a person (medical, price, complaint, emergency, a question no rule covers). */
+  needsPerson?: boolean;
+  needsPersonReason?: string | null;
+  needsPersonUrgent?: boolean;
 }
 
 export interface SocialAttachment { type: string; url?: string | null; name?: string | null }
@@ -187,6 +193,8 @@ export interface SocialMessage {
   status: string;
   error?: string | null;
   sentBy?: string | null;
+  /** Sent by the auto-replies. */
+  isAuto?: boolean;
   humanAgent: boolean;
   createdAt: string;
 }
@@ -216,6 +224,9 @@ export interface SocialComment {
   hidden: boolean;
   status: string;
   repliedBy?: string | null;
+  /** Example data only: the API shows this on the conversation, not the comment. */
+  needsPerson?: boolean;
+  needsPersonReason?: string | null;
   privateReplyAt?: string | null;
   canPrivateReply: boolean;
   leadId?: string | null;
@@ -285,4 +296,54 @@ export interface SocialAds {
   days: SocialAdDay[];
   rows: SocialAdRow[];
   syncedAt?: string | null;
+}
+
+// ── Enquiries and auto-replies (CMS API script 45) ──────────────────────────
+
+export type EnquiryView = 'person' | 'forms' | 'new' | 'talking' | 'converted' | 'all';
+export type SetKind = 'welcome' | 'hours' | 'address' | 'booking' | 'followup';
+
+export interface SocialEnquiry {
+  kind: 'dm' | 'comment' | 'form';
+  id: string;
+  accountId: string;
+  channel: string;
+  who: string;
+  handle?: string | null;
+  phone?: string | null;
+  text?: string | null;
+  at: string;
+  stage?: 'New' | 'Talking' | 'Converted' | 'Closed' | null;
+  needsPerson: boolean;
+  reason?: string | null;
+  urgent: boolean;
+  windowClosesAt?: string | null;
+  leadId?: string | null;
+  postPermalink?: string | null;
+}
+
+export interface SocialEnquiryCounts { needsPerson: number; urgent: number; toCall: number; new: number; talking: number }
+
+export interface SocialEnquiries {
+  counts: SocialEnquiryCounts;
+  items: SocialEnquiry[];
+  autoOn: boolean;
+  commentRepliesOn: boolean;
+  ready: SetKind[];
+  canSwitch: boolean;
+}
+
+export interface SocialAutoSwitch { autoOn: boolean; commentRepliesOn: boolean }
+
+export interface SocialAutoLog {
+  logId: string;
+  channel: string;
+  contactId?: string | null;
+  commentId?: string | null;
+  who: string;
+  intent: string;
+  action: 'Replied' | 'HandedOver' | 'FollowedUp' | 'Skipped';
+  reason?: string | null;
+  replyText?: string | null;
+  createdAt: string;
 }

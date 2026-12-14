@@ -1,7 +1,8 @@
 // What the CMS API's WhatsApp section sends and receives (CMSAPI WhatsAppMarketingModels.cs).
 
 export type OptIn = 'Unknown' | 'OptedIn' | 'OptedOut';
-export type ChatView = 'open' | 'mine' | 'unassigned' | 'unread' | 'closed' | 'all';
+export type ChatView = 'open' | 'person' | 'mine' | 'unassigned' | 'unread' | 'closed' | 'all';
+export type Stage = 'New' | 'Talking' | 'Converted' | 'Closed';
 
 export interface WaChat {
   contactId: string;
@@ -20,6 +21,12 @@ export interface WaChat {
   assignedName?: string | null;
   /** When the 24-hour reply window closes; null when it is closed. */
   windowClosesAt?: string | null;
+  /** Enquiry stage; null for someone who never wrote. */
+  stage?: Stage | null;
+  /** Waiting for a person (medical, price, complaint, emergency, a question no rule covers). */
+  needsPerson?: boolean;
+  needsPersonReason?: string | null;
+  needsPersonUrgent?: boolean;
 }
 
 export interface WaContact extends WaChat {
@@ -48,6 +55,8 @@ export interface WaMessage {
   statusAt?: string | null;
   errorText?: string | null;
   sentBy?: string | null;
+  /** Sent by the auto-replies. */
+  isAuto?: boolean;
   cost: number;
   createdAt: string;
 }
@@ -255,3 +264,66 @@ export interface WaSetupSave {
 
 export interface WaSetupCheck { key: string; label: string; state: 'ok' | 'warn' | 'fail' | 'todo'; detail?: string | null }
 export interface WaSetupChecks { items: WaSetupCheck[]; ready: boolean }
+
+// ── Enquiries and auto-replies ──────────────────────────────────────────────
+
+export type EnquiryView = 'person' | 'new' | 'talking' | 'converted' | 'closed' | 'all';
+/** The set texts a person (or Claude) can send with one tap. */
+export type SetKind = 'welcome' | 'hours' | 'address' | 'booking' | 'followup';
+
+export interface WaEnquiry extends WaChat {
+  stageAt?: string | null;
+  needsPersonAt?: string | null;
+  lastInboundAt?: string | null;
+  lastInboundText?: string | null;
+}
+
+export interface WaEnquiryCounts { needsPerson: number; urgent: number; new: number; talking: number; converted: number }
+
+export interface WaEnquiries { counts: WaEnquiryCounts; items: WaEnquiry[]; autoOn: boolean }
+
+export interface WaAutoRules {
+  isOn: boolean;
+  onSince?: string | null;
+  welcomeText?: string | null;
+  hoursText?: string | null;
+  addressText?: string | null;
+  bookingText?: string | null;
+  handoverText?: string | null;
+  emergencyText?: string | null;
+  followUpText?: string | null;
+  followUpAfterHours: number;
+  maxPerDay: number;
+  updatedBy?: string | null;
+  updatedAt: string;
+  repliedToday: number;
+  handedOverToday: number;
+  followedUpToday: number;
+  /** Set texts that are written, offered as one-tap answers in the inbox. */
+  ready: SetKind[];
+  canEdit: boolean;
+}
+
+export interface WaAutoRulesSave {
+  isOn: boolean;
+  welcomeText?: string | null;
+  hoursText?: string | null;
+  addressText?: string | null;
+  bookingText?: string | null;
+  handoverText?: string | null;
+  emergencyText?: string | null;
+  followUpText?: string | null;
+  followUpAfterHours?: number;
+  maxPerDay?: number;
+}
+
+export interface WaAutoLog {
+  logId: string;
+  contactId: string;
+  who: string;
+  intent: string;
+  action: 'Replied' | 'HandedOver' | 'FollowedUp' | 'Skipped';
+  reason?: string | null;
+  replyText?: string | null;
+  createdAt: string;
+}

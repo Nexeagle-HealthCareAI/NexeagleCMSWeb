@@ -1,0 +1,276 @@
+// Marketing → Manage Website (CMS API: WebsiteController, /api/v1/website). Shapes match WebsiteModels.cs.
+
+export type Site = 'doctordekho' | 'nexeagle';
+
+export interface Place {
+  placeId: string;
+  site: Site;
+  city: string;
+  state: string;
+  area?: string | null;
+  alsoKnownAs?: string | null;
+  isActive: boolean;
+  sortOrder: number;
+  cityId: string;
+  areaSlug?: string | null;
+  updatedByName?: string | null;
+  updatedAt: string;
+}
+
+export interface PlaceSave {
+  site?: Site;
+  city?: string;
+  state?: string;
+  area?: string | null;
+  alsoKnownAs?: string | null;
+  isActive?: boolean;
+  sortOrder?: number;
+}
+
+export interface FaqItem { q: string; a: string }
+
+export interface PageTextDraft {
+  title?: string | null;
+  description?: string | null;
+  intro?: string | null;
+  faq: FaqItem[];
+  note?: string | null;
+  byName?: string | null;
+  at?: string | null;
+}
+
+export interface PageText {
+  site: Site;
+  path: string;
+  url: string;
+  mainKeyword?: string | null;
+  title?: string | null;
+  description?: string | null;
+  intro?: string | null;
+  faq: FaqItem[];
+  liveAt?: string | null;
+  liveByName?: string | null;
+  draft?: PageTextDraft | null;
+}
+
+export interface PageTextSave {
+  site: Site;
+  path: string;
+  mainKeyword?: string | null;
+  title?: string | null;
+  description?: string | null;
+  intro?: string | null;
+  faq?: FaqItem[];
+  note?: string | null;
+}
+
+export type CoverageStatus = 'no-doctors' | 'no-pages' | 'not-shown' | 'page-two' | 'low-clicks' | 'good';
+
+export interface CoverageCell {
+  specialty: string;
+  path: string;
+  exists: boolean;
+  impressions: number;
+  clicks: number;
+  position?: number | null;
+  hasPageText: boolean;
+}
+
+export interface CoverageRow {
+  city: string;
+  state: string;
+  area?: string | null;
+  path: string;
+  served: boolean;
+  doctors?: number | null;
+  pages: number;
+  conditionPages: number;
+  impressions: number;
+  clicks: number;
+  position?: number | null;
+  status: CoverageStatus;
+  advice: string;
+  cells: CoverageCell[];
+}
+
+export interface Coverage {
+  site: Site;
+  specialties: string[];
+  rows: CoverageRow[];
+  sitemapPages: number;
+  sitemapRead: boolean;
+  sitemapError?: string | null;
+  from: string;
+  to: string;
+}
+
+export type FixKind = 'duplicate-doctor' | 'page-two' | 'low-clicks' | 'topic-name' | 'draft-waiting' | 'no-doctors' | 'opportunity';
+
+export interface FixItem {
+  kind: FixKind | string;
+  title: string;
+  detail: string;
+  path?: string | null;
+  otherPath?: string | null;
+  impressions: number;
+  position?: number | null;
+  priority: number;
+  action: string;
+  /** The page as people would name it ("Urologists in Purnia"). */
+  label?: string | null;
+  /** For a draft waiting: what it would put live. */
+  draft?: PageTextDraft | null;
+}
+
+export interface WorkPage {
+  path: string;
+  label: string;
+  kind: 'specialty' | 'condition' | 'doctor' | 'hospital' | 'article' | 'home' | 'other' | string;
+  impressions: number;
+  clicks: number;
+  position?: number | null;
+  hasText: boolean;
+  hasDraft: boolean;
+  canSuggest: boolean;
+}
+
+export interface WebsiteToday {
+  site: Site;
+  impressions: number;
+  previousImpressions: number;
+  clicks: number;
+  position?: number | null;
+  draftsWaiting: number;
+  placesServed: number;
+  placesWithoutPages: number;
+  tasks: FixItem[];
+}
+
+export interface PageCheckItem { name: string; pass: boolean; advice: string }
+
+export interface PageCheck {
+  url: string;
+  status: number;
+  milliseconds: number;
+  bytes: number;
+  title?: string | null;
+  description?: string | null;
+  canonical?: string | null;
+  headings: string[];
+  schemaTypes: string[];
+  words: number;
+  internalLinks: number;
+  noIndex: boolean;
+  passed: number;
+  checks: PageCheckItem[];
+}
+
+// ── Doctors: each Doctor Dekho doctor's page and the links to it (script 48) ──────────
+
+export type ListingStatus = 'Unknown' | 'Asked' | 'Linked' | 'NoListing' | 'Declined';
+
+export interface DoctorPresence {
+  key: string;
+  name: string;
+  kind: 'partner' | 'unclaimed';
+  specialty?: string | null;
+  city?: string | null;
+  pageUrl: string;
+  shareUrl: string;
+  gaps: string[];
+  impressions: number;
+  clicks: number;
+  listingStatus: ListingStatus;
+  listingVisits: number;
+  badgeVisits: number;
+  badgePages: string[];
+  askedAt?: string | null;
+  askedBy?: string | null;
+  note?: string | null;
+  messageEn: string;
+  messageHi: string;
+  clinic?: string | null;
+  address?: string | null;
+  phone?: string | null;
+  listings: DoctorListing[];
+  listingProblems: number;
+}
+
+export interface DoctorListing {
+  directory: string; name: string; why: string; searchUrl: string;
+  /** Unchecked, Listed or NotListed */
+  status: string;
+  url?: string | null; foundName?: string | null; foundPhone?: string | null; foundAddress?: string | null;
+  problems: string[]; note?: string | null; checkedBy?: string | null; viaClaude: boolean; checkedAt?: string | null;
+}
+
+export interface DoctorListingSave { status: 'Listed' | 'NotListed'; url?: string; foundName?: string; foundPhone?: string; foundAddress?: string; note?: string }
+
+export interface DoctorPresenceList {
+  items: DoctorPresence[];
+  counts: { doctors: number; withGaps: number; listingLinked: number; listingAsked: number; withBadge: number };
+  refreshedAt?: string | null;
+  problem?: string | null;
+}
+
+// ── SEO monitor (CMS API: SeoMonitorService, script 50) ─────────────────────
+
+export interface TownRank {
+  town: string; searches: number; impressions: number; previousImpressions: number; clicks: number;
+  position: number | null; previousPosition: number | null; top3: number; top10: number; pageTwo: number; drops: number; gains: number;
+}
+
+export interface RankMove {
+  query: string; town: string | null; page: string | null; pageLabel: string | null; position: number | null; previousPosition: number | null;
+  impressions: number; previousImpressions: number;
+  /** fell-off-page-one, dropped, vanished; gains: page-one, climbed */
+  kind: string; plain: string; priority: number;
+}
+
+export interface Ranks {
+  site: Site; from: string | null; to: string | null; previousFrom: string | null; previousTo: string | null;
+  towns: TownRank[]; drops: RankMove[]; gains: RankMove[]; problem: string | null;
+}
+
+export interface SeoIssue {
+  kind: string; path: string; otherPath: string | null; label: string | null; plain: string; action: string; impressions: number; priority: number;
+}
+
+export interface Uptime { up: boolean; lastCheck: string | null; lastMs: number; upPercent: number | null; outages: number; lastOutageAt: string | null; lastOutageMinutes: number | null }
+
+export interface Vital {
+  path: string; label: string | null; lcpMs: number | null; inpMs: number | null; cls: number | null; category: string | null; source: string | null;
+  score: number | null; plain: string; good: boolean; checkedAt: string; error: string | null;
+}
+
+export interface IndexNow {
+  enabled: boolean; keyUrl: string | null; lastSentAt: string | null; lastStatus: number | null; lastCount: number | null;
+  lastError: string | null; plain: string; total: number; waiting: number;
+}
+
+export interface SiteHealth {
+  indexNow: IndexNow;
+  site: Site; sitemapPages: number; pagesRead: number; oldestRead: string | null; uptime: Uptime; vitals: Vital[]; issues: SeoIssue[];
+  counts: Record<string, number>;
+}
+
+export interface AiCrawler { bot: string; owner: string; use: string; allowed: boolean; group: string }
+export interface AiVisits { engine: string; sessions: number; previousSessions: number }
+export interface AiCheck {
+  checkId: string; question: string; engine: string; mentioned: boolean; cited: boolean; citedUrl: string | null; others: string | null;
+  note: string | null; checkedBy: string; viaClaude: boolean; checkedAt: string;
+}
+export interface AiCheckSave { site: Site; question: string; engine: string; mentioned: boolean; cited: boolean; citedUrl?: string; others?: string; note?: string }
+export interface AiQuestion { question: string; why: string; lastChecked: string | null; lastMentioned: boolean | null }
+
+export interface AiSearch {
+  site: Site; crawlers: AiCrawler[]; robotsError: string | null; llmsTxt: boolean; llmsTxtStatus: number; visits: AiVisits[]; visitsProblem: string | null;
+  questions: AiQuestion[]; checks: AiCheck[]; checked: number; mentioned: number; cited: number;
+}
+
+export interface SeoReport { reportId: string; site: Site; weekEnd: string; text: string; createdAt: string }
+
+export interface ConditionName {
+  slug: string; name: string; hindi: string | null; hinglish: string | null; builtIn: boolean; impressions: number; pages: number;
+  updatedBy: string | null; updatedAt: string | null;
+}

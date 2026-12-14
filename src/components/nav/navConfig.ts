@@ -1,7 +1,7 @@
 import type { LucideIcon } from 'lucide-react';
 import {
     Home, Building2, ScanLine, Stethoscope, LayoutDashboard, Sun, UserPlus, CreditCard, Tag, KeyRound, Calculator,
-    BarChart3, TrendingUp, MessageSquare, History, BookOpen, Siren, Bot, Route, FlaskConical, UploadCloud, Moon, Users, UserCircle, ListChecks, MessageCircle, Share2, LineChart, Search,
+    BarChart3, TrendingUp, MessageSquare, History, BookOpen, Siren, Bot, Route, FlaskConical, UploadCloud, Moon, Users, UserCircle, ListChecks, MessageCircle, Share2, LineChart, Search, Globe, Megaphone, BadgeCheck, PenSquare,
 } from 'lucide-react';
 import { canUseHealthWiki } from '../../features/healthWiki/access';
 import { canViewWork } from '../../features/work/access';
@@ -9,6 +9,10 @@ import { canViewWhatsApp } from '../../features/whatsapp/access';
 import { canViewSocial } from '../../features/social/access';
 import { canViewGoogle } from '../../features/google/access';
 import { canViewKeywords } from '../../features/keywords/access';
+import { canViewWebsite } from '../../features/website/access';
+import { canViewProfiles } from '../../features/profiles/access';
+import { canViewStudio } from '../../features/studio/access';
+import { canOpenMarketing } from '../../features/marketingHub/access';
 
 /**
  * The CMS menu, grouped by job. One list drives the side menu, the phone menu
@@ -21,7 +25,7 @@ import { canViewKeywords } from '../../features/keywords/access';
  * `allowed` mirrors the route gates in App.tsx (RequirePermission) — the menu
  * only hides what the route would refuse anyway.
  */
-export type BadgeKey = 'today' | 'approvals' | 'chat' | 'ddwork';
+export type BadgeKey = 'today' | 'approvals' | 'chat' | 'ddwork' | 'whatsapp' | 'social' | 'google';
 
 export interface NavItem {
     key: string;
@@ -88,12 +92,18 @@ export const NAV_GROUPS: NavGroup[] = [
         ],
     },
     {
-        // The CMS's own WhatsApp marketing number (not the Doctor Dekho bot's), the Facebook Page + Instagram, Google, and Keywords.
+        // Marketing (Dec 2026): a home page, then the five sections — Manage Website (Doctor Dekho and nexeagle.com search, with
+        // Keywords and the Health Wiki), WhatsApp (the CMS's own marketing number), Facebook & Instagram, Brand Studio and Google.
         key: 'marketing', label: 'Marketing', items: [
-            { key: 'whatsapp', label: 'WhatsApp', to: '/whatsapp', icon: MessageCircle, allowed: canViewWhatsApp, keywords: 'whatsapp marketing broadcast templates inbox chats messages contacts opt-in campaign billing spend profile' },
-            { key: 'social', label: 'Social', to: '/social', icon: Share2, allowed: canViewSocial, keywords: 'facebook instagram meta page posts reels stories schedule calendar comments messenger dm inbox lead ads cost per lead' },
-            { key: 'google', label: 'Google', to: '/google', icon: LineChart, allowed: canViewGoogle, keywords: 'google analytics ga4 ads adwords search console seo visitors visits traffic pages campaigns keywords lead forms cost per lead conversions tag' },
+            { key: 'marketing-home', label: 'Marketing home', short: 'Marketing', to: '/marketing', icon: Megaphone, allowed: canOpenMarketing, exact: true, keywords: 'marketing hub overview today seo leads' },
+            { key: 'profile', label: 'Business profile', short: 'Profile', to: '/marketing/profile', icon: BadgeCheck, allowed: canViewProfiles, keywords: 'business profile google business profile gbp my business facebook page instagram bio whatsapp profile hours timings address phone about description' },
+            { key: 'website', label: 'Manage Website', short: 'Website', to: '/website', icon: Globe, allowed: canViewWebsite, keywords: 'website doctor dekho nexeagle seo hyperlocal local town purnia kishanganj araria katihar pages page text title description coverage places sitemap check' },
             { key: 'keywords', label: 'Keywords', to: '/keywords', icon: Search, allowed: canViewKeywords, keywords: 'keywords seo search terms search console keyword planner topics content plan blog articles hindi hinglish bengali ranking position' },
+            { key: 'wiki', label: 'Health Wiki', to: '/health-wiki', icon: BookOpen, allowed: canUseHealthWiki, keywords: 'articles topics contributors blog' },
+            { key: 'whatsapp', label: 'WhatsApp', to: '/whatsapp', icon: MessageCircle, allowed: canViewWhatsApp, badge: 'whatsapp', keywords: 'whatsapp marketing broadcast templates inbox chats messages contacts opt-in campaign billing spend profile enquiries leads auto-replies' },
+            { key: 'social', label: 'Facebook & Instagram', short: 'Social', to: '/social', icon: Share2, allowed: canViewSocial, badge: 'social', keywords: 'facebook instagram meta page posts reels stories schedule calendar comments messenger dm inbox lead ads cost per lead social enquiries auto-replies' },
+            { key: 'studio', label: 'Brand Studio', short: 'Studio', to: '/marketing/studio', icon: PenSquare, allowed: canViewStudio, keywords: 'brand studio questions answers content reddit quora linkedin substack youtube script google ads headlines business profile post facebook instagram caption approve review' },
+            { key: 'google', label: 'Google', to: '/google', icon: LineChart, allowed: canViewGoogle, badge: 'google', keywords: 'google reviews business profile reply indexing index search console sitemap negative keywords analytics ga4 ads adwords search console seo visitors visits traffic pages campaigns keywords lead forms cost per lead conversions tag' },
         ],
     },
     {
@@ -105,12 +115,11 @@ export const NAV_GROUPS: NavGroup[] = [
     {
         key: 'reports', label: 'Reports', items: [
             { key: 'growth', label: 'Platform growth', short: 'Growth', to: '/growth', icon: TrendingUp, allowed: has('dashboard.view'), keywords: 'dashboard charts hospitals doctors patients users onboarded totals analytics' },
-            { key: 'demo', label: 'Demo logins', short: 'Demo logins', to: '/demo-logins', icon: KeyRound, allowed: has('marketing.view'), keywords: 'marketing qr demo', alsoActive: ['/marketing'] },
+            { key: 'demo', label: 'Demo logins', short: 'Demo logins', to: '/demo-logins', icon: KeyRound, allowed: has('marketing.view'), keywords: 'qr demo logins' },
         ],
     },
     {
         key: 'content', label: 'Content', items: [
-            { key: 'wiki', label: 'Health Wiki', to: '/health-wiki', icon: BookOpen, allowed: canUseHealthWiki, keywords: 'articles topics contributors' },
             { key: 'emergency', label: 'Emergency places', short: 'Emergency', to: '/emergency', icon: Siren, allowed: has('emergency.manage'), keywords: 'ambulance emergency takeover' },
         ],
     },

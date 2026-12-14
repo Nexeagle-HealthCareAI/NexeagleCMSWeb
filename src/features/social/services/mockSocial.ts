@@ -3,6 +3,7 @@ import type {
   SocialConversation, SocialDraft, SocialDraftSave, SocialKeysSave, SocialLead, SocialLeadForm, SocialLeadPage, SocialLeadQuery,
   SocialMakeLead, SocialMediaRef, SocialMessage, SocialNote, SocialPerson, SocialPost, SocialPostDetail, SocialPostPage, SocialPostQuery,
   SocialSetup, SocialSlot, SocialThread,
+  EnquiryView, SetKind, SocialAutoLog, SocialAutoSwitch, SocialEnquiries, SocialEnquiry, SocialEnquiryCounts,
 } from '../types';
 import { checkPost } from '../socialUtils';
 
@@ -68,6 +69,9 @@ const comments: SocialComment[] = [
   comment(posts[0], 'Example follower', 'Useful, thank you.', 300, { status: 'Done', repliedBy: 'Example teammate' }),
   comment(posts[1], 'Example Person', 'What time does the camp start?', 60 * 20),
 ];
+// Who waits for a person (example): a question no rule covers, and timings asked while private replies are off.
+Object.assign(comments[0], { needsPerson: true, needsPersonReason: 'A question on a post' });
+Object.assign(comments[2], { needsPerson: true, needsPersonReason: 'Asked about timings in a comment.' });
 comments[1].replies.push(comment(posts[0], '[Page name]', 'Glad it helped!', 290, { fromUs: true, status: 'Done', canPrivateReply: false }));
 
 type Contact = SocialConversation & { messages: SocialMessage[]; notes: SocialNote[] };
@@ -81,14 +85,25 @@ const contacts: Contact[] = [
     windowClosesAt: ahead(24 * 60 - 25), humanAgentUntil: ahead(7 * 1440 - 25), preview: 'Can you send the price list?',
     messages: [msg('In', 'Hi, saw your reel. Do you have a Hindi demo?', 40), msg('In', 'Can you send the price list?', 25)],
     notes: [{ noteId: id(), author: 'Example teammate', text: 'Asked for the 30-bed price list. Send the PDF.', createdAt: ago(20) }],
+    stage: 'New', needsPerson: true, needsPersonReason: 'Asked about price or money: price',
   },
   {
     kind: 'dm', id: id(), channel: 'messenger', name: 'Example Hospital Admin', lastAt: ago(60 * 30), unread: 0, status: 'Open', assignedUserId: 'u-2',
     assignedName: 'Example teammate', windowClosesAt: null, humanAgentUntil: ahead(5 * 1440), preview: 'Thanks, we will discuss and come back.', leadId: 'lead-1',
     messages: [msg('In', 'We run a 50-bed hospital. What does the software cost?', 60 * 31), msg('Out', 'Hello! I have sent the plans by email. Can we call tomorrow?', 60 * 30.5), msg('In', 'Thanks, we will discuss and come back.', 60 * 30)],
-    notes: [],
+    notes: [], stage: 'Talking',
   },
 ];
+
+let autoState: SocialAutoSwitch = { autoOn: false, commentRepliesOn: false };
+const autoLog: SocialAutoLog[] = [
+  { logId: id(), channel: 'instagram', who: 'Example Clinic Owner', intent: 'price', action: 'HandedOver', reason: 'Asked about price or money: price. Auto-replies are off.', createdAt: ago(25) },
+  { logId: id(), channel: 'facebook', who: 'Example Person', intent: 'hours', action: 'HandedOver', reason: 'Asked about timings in a comment.', createdAt: ago(60 * 20) },
+];
+const SET_TEXT: Record<SetKind, string | null> = {
+  welcome: 'Welcome to NexEagle (example).', hours: 'We are open 9 to 6, Monday to Saturday (example).', address: null,
+  booking: 'Book a demo here: https://example.com/demo (example).', followup: null,
+};
 const conv = (c: Contact): SocialConversation => {
   const out: Partial<Contact> = { ...c };
   delete out.messages;
@@ -98,6 +113,7 @@ const conv = (c: Contact): SocialConversation => {
 const commentConv = (c: SocialComment): SocialConversation => ({
   kind: 'comment', id: c.commentId, channel: c.channel, name: c.authorName ?? 'Someone', preview: c.text, lastAt: c.createdAt,
   unread: c.status === 'Open' ? 1 : 0, status: c.status === 'Done' ? 'Closed' : 'Open', leadId: c.leadId,
+  needsPerson: !!c.needsPerson && c.status === 'Open', needsPersonReason: c.needsPersonReason ?? null, needsPersonUrgent: false,
 });
 
 // ── compose ──────────────────────────────────────────────────────────────────
@@ -349,6 +365,7 @@ export const mockSocial = {
       .filter(c => view !== 'mine' || c.assignedUserId === ME.userId)
       .filter(c => view !== 'unassigned' || !c.assignedUserId)
       .filter(c => view !== 'unread' || c.unread > 0)
+      .filter(c => view !== 'person' || !!c.needsPerson)
       .filter(c => !q.search || `${c.name} ${c.preview ?? ''}`.toLowerCase().includes(q.search.toLowerCase()))
       .sort((a, b) => (b.lastAt ?? '').localeCompare(a.lastAt ?? ''));
   },
@@ -369,6 +386,8 @@ export const mockSocial = {
     if (!(c.windowClosesAt && c.windowClosesAt > now) && !(c.humanAgentUntil && c.humanAgentUntil > now)) throw fail(409, 'More than 7 days since their last message: Meta does not allow a reply now.');
     const m = msg('Out', text ?? '', 0, { sentBy: ME.fullName, status: 'sent', humanAgent: !(c.windowClosesAt && c.windowClosesAt > now), attachments: file ? [{ type: file.type.startsWith('image/') ? 'image' : 'file', name: file.name }] : [] });
     c.messages.push(m); c.lastAt = m.createdAt; c.preview = text || file?.name;
+    c.needsPerson = false; c.needsPersonUrgent = false;
+    if (!c.stage || c.stage === 'New') c.stage = 'Talking';
     return m;
   },
   note: async (contactId: string, text: string): Promise<SocialNote> => {
@@ -413,7 +432,7 @@ export const mockSocial = {
     } else {
       c.replies.push({ ...comment(posts[0], '[Page name]', text, 0, { fromUs: true, status: 'Done', canPrivateReply: false }), channel: c.channel });
     }
-    c.status = 'Done'; c.repliedBy = ME.fullName;
+    c.status = 'Done'; c.repliedBy = ME.fullName; c.needsPerson = false;
     return { ...c, replies: [...c.replies] };
   },
   hideComment: async (commentId: string, hidden: boolean): Promise<SocialComment> => {
@@ -437,6 +456,64 @@ export const mockSocial = {
     leads.unshift(l); c.leadId = l.leadId;
     return l;
   },
+
+  enquiries: async (view: EnquiryView): Promise<SocialEnquiries> => {
+    await pause();
+    const dms: SocialEnquiry[] = contacts.filter(c => c.stage).map(c => ({
+      kind: 'dm', id: c.id, accountId: 'acc-1', channel: c.channel, who: c.name, handle: c.handle, text: [...c.messages].reverse().find(m => m.direction === 'In')?.text ?? c.preview,
+      at: c.lastAt ?? '', stage: c.stage, needsPerson: !!c.needsPerson, reason: c.needsPerson ? c.needsPersonReason : null, urgent: !!c.needsPersonUrgent, windowClosesAt: c.windowClosesAt, leadId: c.leadId,
+    }));
+    const cms: SocialEnquiry[] = comments.filter(c => c.needsPerson && c.status === 'Open').map(c => ({
+      kind: 'comment', id: c.commentId, accountId: 'acc-1', channel: c.channel, who: c.authorName ?? 'Someone', text: c.text, at: c.createdAt,
+      needsPerson: true, reason: c.needsPersonReason, urgent: false, postPermalink: c.postPermalink,
+    }));
+    const forms: SocialEnquiry[] = leads.filter(l => l.source === 'form' && l.stage === 'New').map(l => ({
+      kind: 'form', id: l.socialLeadId, accountId: 'acc-1', channel: l.platform === 'ig' ? 'instagram' : 'facebook', who: l.name, phone: l.phone, text: l.formName,
+      at: l.receivedAt, stage: 'New', needsPerson: true, reason: 'New lead from a form: call them.', urgent: false, leadId: l.leadId,
+    }));
+    let items: SocialEnquiry[];
+    switch (view) {
+      case 'person': items = [...dms.filter(d => d.needsPerson), ...cms, ...forms]; break;
+      case 'forms': items = forms; break;
+      case 'new': items = dms.filter(d => d.stage === 'New'); break;
+      case 'talking': items = dms.filter(d => d.stage === 'Talking'); break;
+      case 'converted': items = dms.filter(d => d.stage === 'Converted'); break;
+      default: items = [...dms, ...cms, ...forms];
+    }
+    items.sort((a, b) => Number(b.urgent) - Number(a.urgent) || b.at.localeCompare(a.at));
+    return { counts: await mockSocial.enquiryCounts(), items, ...autoState, ready: (Object.keys(SET_TEXT) as SetKind[]).filter(k => SET_TEXT[k]), canSwitch: true };
+  },
+  enquiryCounts: async (): Promise<SocialEnquiryCounts> => ({
+    needsPerson: contacts.filter(c => c.needsPerson).length + comments.filter(c => c.needsPerson && c.status === 'Open').length,
+    urgent: contacts.filter(c => c.needsPerson && c.needsPersonUrgent).length,
+    toCall: leads.filter(l => l.source === 'form' && l.stage === 'New').length,
+    new: contacts.filter(c => c.stage === 'New').length, talking: contacts.filter(c => c.stage === 'Talking').length,
+  }),
+  setStage: async (contactId: string, stage: 'New' | 'Talking' | 'Converted' | 'Closed'): Promise<SocialConversation> => {
+    const c = contacts.find(x => x.id === contactId)!;
+    c.stage = stage;
+    if (stage === 'Converted' || stage === 'Closed') { c.needsPerson = false; c.needsPersonUrgent = false; }
+    return conv(c);
+  },
+  handled: async (kind: 'dm' | 'comment', itemId: string): Promise<boolean> => {
+    if (kind === 'dm') { const c = contacts.find(x => x.id === itemId)!; c.needsPerson = false; c.needsPersonUrgent = false; }
+    else { const c = comments.find(x => x.commentId === itemId)!; c.needsPerson = false; c.status = 'Done'; }
+    return true;
+  },
+  sendSetAnswer: async (contactId: string, kind: SetKind): Promise<SocialMessage> => {
+    await pause();
+    const text = SET_TEXT[kind];
+    if (!text) throw fail(409, 'No text is written for this yet: add it in WhatsApp → Auto-replies.');
+    const c = contacts.find(x => x.id === contactId)!;
+    const now = new Date().toISOString();
+    if (!(c.windowClosesAt && c.windowClosesAt > now)) throw fail(409, 'More than 24 hours since they last wrote: write to them yourself from the inbox.');
+    const m = msg('Out', text, 0, { sentBy: ME.fullName, status: 'sent' });
+    c.messages.push(m); c.lastAt = m.createdAt; c.preview = text;
+    if (!c.stage || c.stage === 'New') c.stage = 'Talking';
+    return m;
+  },
+  autoSwitch: async (p: SocialAutoSwitch): Promise<SocialAutoSwitch> => { await pause(); autoState = { ...p }; return { ...autoState }; },
+  autoLog: async (): Promise<SocialAutoLog[]> => [...autoLog],
 
   leads: async (q: SocialLeadQuery): Promise<SocialLeadPage> => {
     await pause();

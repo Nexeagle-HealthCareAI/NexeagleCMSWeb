@@ -47,6 +47,14 @@ import GooglePage from './features/google/GooglePage';
 import { canViewGoogle } from './features/google/access';
 import KeywordsPage from './features/keywords/KeywordsPage';
 import { canViewKeywords } from './features/keywords/access';
+import WebsitePage from './features/website/WebsitePage';
+import { canViewWebsite } from './features/website/access';
+import ProfilesPage from './features/profiles/ProfilesPage';
+import { canViewProfiles } from './features/profiles/access';
+import StudioPage from './features/studio/StudioPage';
+import { canViewStudio } from './features/studio/access';
+import MarketingHome from './features/marketingHub/MarketingHome';
+import { canOpenMarketing } from './features/marketingHub/access';
 import { canViewWork } from './features/work/access';
 import RequirePermission from './components/RequirePermission';
 import EmergencyPage from './features/emergency/EmergencyPage';
@@ -103,6 +111,24 @@ const RequireGoogle = ({ children }: { children: React.ReactElement }) => {
 const RequireKeywords = ({ children }: { children: React.ReactElement }) => {
   const permissions = useAuthStore((st) => st.permissions) || [];
   return canViewKeywords(permissions) ? children : <Navigate to="/no-access" replace />;
+};
+
+// Manage Website (places, page text, coverage) is gated by `website.view` (or VITE_WEBSITE_MOCK); the Marketing home by any Marketing section.
+const RequireWebsite = ({ children }: { children: React.ReactElement }) => {
+  const permissions = useAuthStore((st) => st.permissions) || [];
+  return canViewWebsite(permissions) ? children : <Navigate to="/no-access" replace />;
+};
+const RequireProfiles = ({ children }: { children: React.ReactElement }) => {
+  const permissions = useAuthStore((st) => st.permissions) || [];
+  return canViewProfiles(permissions) ? children : <Navigate to="/no-access" replace />;
+};
+const RequireStudio = ({ children }: { children: React.ReactElement }) => {
+  const permissions = useAuthStore((st) => st.permissions) || [];
+  return canViewStudio(permissions) ? children : <Navigate to="/no-access" replace />;
+};
+const RequireMarketing = ({ children }: { children: React.ReactElement }) => {
+  const permissions = useAuthStore((st) => st.permissions) || [];
+  return canOpenMarketing(permissions) ? children : <Navigate to="/no-access" replace />;
 };
 
 // Health Wiki is gated by `health-wiki.manage` (or the local mock flag while the backend is not wired).
@@ -220,7 +246,11 @@ function App() {
             <Route path="health-wiki/:slug" element={<RequireHealthWiki><ArticleEditorPage key="edit" /></RequireHealthWiki>} />
             {/* What is left of Marketing: the demo logins log. */}
             <Route path="demo-logins" element={<RequirePermission perm="marketing.view"><MarketingPage key="demo" section="demo" /></RequirePermission>} />
-            <Route path="marketing" element={<Navigate to="/demo-logins" replace />} />
+            <Route path="marketing" element={<RequireMarketing><MarketingHome /></RequireMarketing>} />
+            <Route path="marketing/profile" element={<RequireProfiles><ProfilesPage /></RequireProfiles>} />
+            <Route path="marketing/studio" element={<RequireStudio><StudioPage /></RequireStudio>} />
+            <Route path="website" element={<RequireWebsite><WebsitePage /></RequireWebsite>} />
+            <Route path="website/:tab" element={<RequireWebsite><WebsitePage /></RequireWebsite>} />
             <Route path="vita-agents" element={<RequirePermission perm="dashboard.view"><VitaAgentsPage /></RequirePermission>} />
             <Route path="vita" element={<RequirePermission perm="vita.view"><VitaLayout /></RequirePermission>}>
               <Route index element={<VitaOverviewPage />} />

@@ -1,0 +1,180 @@
+/* Marketing → Manage Website. Builds on the Health Wiki, WhatsApp, Google and Keywords styles. */
+
+.ws-tasks { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 8px; }
+.ws-task { display: flex; gap: 12px; align-items: flex-start; justify-content: space-between; padding: 10px 12px; border: 1px solid var(--hw-border, #e5e7eb); border-radius: 10px; border-left-width: 4px; }
+.ws-task.ws-p1 { border-left-color: #dc2626; }
+.ws-task.ws-p2 { border-left-color: #d97706; }
+.ws-task.ws-p3 { border-left-color: #94a3b8; }
+.ws-task-main { display: flex; flex-direction: column; gap: 3px; min-width: 0; }
+.ws-task-main b { overflow-wrap: anywhere; }
+.ws-kind { align-self: flex-start; font-size: 11px; font-weight: 600; padding: 1px 7px; border-radius: 999px; background: #eef2ff; color: #3730a3; }
+.ws-k-duplicate-doctor, .ws-k-draft-waiting { background: #fee2e2; color: #991b1b; }
+.ws-k-page-two, .ws-k-low-clicks { background: #fef3c7; color: #92400e; }
+
+.ws-scroll { overflow-x: auto; }
+.ws-cov td, .ws-cov th { white-space: nowrap; }
+.ws-cov .ws-area td:first-child { padding-left: 22px; }
+.ws-off { opacity: .55; }
+.ws-open { display: inline-flex; align-items: center; gap: 4px; background: none; border: 0; padding: 0; cursor: pointer; color: inherit; font: inherit; }
+.ws-detail td { white-space: normal; background: #f8fafc; }
+.ws-cells { display: grid; grid-template-columns: repeat(auto-fill, minmax(170px, 1fr)); gap: 8px; margin-top: 6px; }
+.ws-cell { display: flex; flex-direction: column; gap: 2px; padding: 8px; border: 1px dashed #cbd5e1; border-radius: 8px; }
+.ws-cell.on { border-style: solid; background: #fff; }
+
+.ws-st { display: inline-block; font-size: 12px; font-weight: 600; padding: 1px 8px; border-radius: 999px; }
+.ws-bad { background: #fee2e2; color: #991b1b; }
+.ws-warn { background: #fef3c7; color: #92400e; }
+.ws-ok { background: #dcfce7; color: #166534; }
+.ws-muted { background: #f1f5f9; color: #475569; }
+
+.ws-grow { flex: 1 1 260px; }
+.ws-link, .ws-linkbtn { background: none; border: 0; padding: 0; cursor: pointer; color: var(--hw-accent, #4f46e5); font: inherit; text-align: left; overflow-wrap: anywhere; }
+.ws-link[aria-pressed="true"] { font-weight: 700; }
+.ws-break { overflow-wrap: anywhere; }
+.ws-editor { min-width: 0; }
+.ws-over { color: #b91c1c; font-style: normal; font-weight: 600; }
+.ws-faq { display: grid; grid-template-columns: 1fr auto; gap: 6px; margin-bottom: 8px; }
+.ws-faq textarea { grid-column: 1 / 2; }
+.ws-faq button { grid-row: 1 / 3; grid-column: 2; align-self: start; }
+
+.ws-serp { display: flex; flex-direction: column; gap: 2px; padding: 10px 12px; border: 1px solid #e5e7eb; border-radius: 10px; margin: 8px 0 12px; background: #fff; }
+.ws-serp-url { font-size: 12px; color: #4b5563; overflow-wrap: anywhere; }
+.ws-serp-title { color: #1a0dab; font-size: 17px; line-height: 1.3; }
+.ws-serp-desc { font-size: 13px; color: #4b5563; }
+
+.ws-places { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 10px; }
+.ws-places > li { padding: 10px 12px; border: 1px solid #e5e7eb; border-radius: 10px; }
+.ws-areas { list-style: none; margin: 6px 0 0; padding: 0 0 0 14px; display: flex; flex-direction: column; gap: 4px; }
+.ws-areas li { display: flex; justify-content: space-between; gap: 8px; font-size: 14px; }
+
+.ws-checkform { align-items: flex-end; }
+.ws-dl { display: grid; grid-template-columns: max-content 1fr; gap: 4px 12px; margin: 8px 0 12px; font-size: 14px; }
+.ws-dl dt { color: #64748b; }
+.ws-dl dd { margin: 0; overflow-wrap: anywhere; }
+.ws-checks { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 6px; }
+.ws-checks li { display: flex; gap: 8px; align-items: flex-start; }
+.ws-bad-ic { color: #dc2626; flex: none; margin-top: 2px; }
+
+@media (prefers-color-scheme: dark) {
+  .ws-detail td { background: transparent; }
+  .ws-serp, .ws-cell.on { background: transparent; }
+  .ws-serp-title { color: #8ab4f8; }
+}
+
+@media (max-width: 640px) {
+  .ws-task { flex-direction: column; }
+}
+
+/* ── Least-work pass: compact figures, act inside cards, drawer editor, town cards ───────────── */
+.ws-tiles { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 8px; margin-bottom: 12px; }
+.ws-tile { display: flex; flex-direction: column; gap: 1px; padding: 8px 10px; border: 1px solid #e5e7eb; border-radius: 10px; min-width: 0; }
+.ws-tile span { font-size: 12px; color: #64748b; }
+.ws-tile b { font-size: 20px; line-height: 1.2; }
+.ws-tile em { font-style: normal; font-size: 12px; color: #64748b; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.ws-task-acts { display: flex; gap: 6px; flex-wrap: wrap; justify-content: flex-end; flex: none; }
+.ws-serp-sm { margin: 4px 0 0; padding: 8px 10px; }
+.ws-serp-sm .ws-serp-title { font-size: 15px; }
+.ws-sugg { display: inline-flex; gap: 4px; align-items: center; color: #6d28d9; }
+.ws-actions { margin: 0 0 10px; }
+.ws-ed-head { align-items: flex-start; gap: 8px; }
+.ws-ed-title { display: flex; flex-direction: column; min-width: 0; }
+.ws-more { margin-top: 4px; }
+.ws-more summary { cursor: pointer; font-size: 14px; color: var(--hw-accent, #4f46e5); margin-bottom: 8px; }
+.ws-backdrop { position: fixed; inset: 0; background: rgba(15, 23, 42, .35); z-index: 999; }
+.ws-drawer { position: fixed; top: 0; right: 0; bottom: 0; width: min(480px, 100vw); max-height: none; margin: 0; border-radius: 0; overflow-y: auto; z-index: 1000; background: var(--hw-card, #fff); box-shadow: -8px 0 24px rgba(15, 23, 42, .18); padding: 16px; }
+
+.ws-search { display: flex; align-items: center; gap: 6px; border: 1px solid #d1d5db; border-radius: 10px; padding: 0 10px; background: #fff; }
+.ws-search input { border: 0; outline: 0; padding: 9px 0; width: 100%; background: transparent; font: inherit; }
+.ws-pages { list-style: none; margin: 10px 0 0; padding: 0; display: flex; flex-direction: column; gap: 6px; }
+.ws-pageitem { width: 100%; display: flex; justify-content: space-between; gap: 10px; align-items: center; text-align: left; padding: 10px 12px; border: 1px solid #e5e7eb; border-radius: 10px; background: transparent; cursor: pointer; font: inherit; color: inherit; }
+.ws-pageitem.on, .ws-pageitem:hover { border-color: var(--hw-accent, #4f46e5); }
+.ws-page-main { display: flex; flex-direction: column; gap: 2px; min-width: 0; }
+.ws-page-main b { overflow-wrap: anywhere; }
+.ws-page-tags { display: flex; gap: 4px; flex-wrap: wrap; justify-content: flex-end; }
+
+.ws-towns { list-style: none; margin: 8px 0 0; padding: 0; display: flex; flex-direction: column; gap: 10px; }
+.ws-town { border: 1px solid #e5e7eb; border-radius: 12px; padding: 10px 12px; }
+.ws-town-head { display: flex; gap: 8px; align-items: center; background: none; border: 0; padding: 0; cursor: pointer; font: inherit; color: inherit; width: 100%; text-align: left; }
+.ws-town-name { font-size: 16px; }
+.ws-figs { display: flex; flex-wrap: wrap; gap: 4px 14px; margin: 6px 0 0 24px; font-size: 13px; color: #475569; }
+.ws-figs b { color: inherit; font-weight: 700; color: #0f172a; }
+.ws-advice { margin: 6px 0 0 24px; }
+.ws-town > a { margin-left: 24px; }
+.ws-town .ws-cells { margin: 8px 0 0 24px; }
+.ws-cell { text-align: left; font: inherit; color: inherit; cursor: pointer; }
+.ws-cell:disabled { cursor: default; }
+.ws-cell-act { color: var(--hw-accent, #4f46e5); }
+.ws-areas2 { list-style: none; margin: 8px 0 0 24px; padding: 0; display: flex; flex-direction: column; gap: 4px; }
+.ws-areas2 li { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; font-size: 14px; }
+.ws-quiet { margin: 6px 0 0 24px; }
+
+@media (prefers-color-scheme: dark) {
+  .ws-search { background: transparent; border-color: #334155; }
+  .ws-figs b { color: #f1f5f9; }
+}
+
+@media (prefers-color-scheme: dark) { .ws-drawer { background: #0f172a; } }
+@media (max-width: 640px) {
+  .ws-sub { display: none; }
+  .ws-hdr-link { display: none; }
+  .ws-town .ws-cells { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .ws-tiles { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .ws-tile b { font-size: 18px; }
+  .ws-task-acts { justify-content: flex-start; }
+  .ws-figs, .ws-advice, .ws-town > a, .ws-town .ws-cells, .ws-areas2, .ws-quiet { margin-left: 0; }
+  .ws-pageitem { flex-direction: column; align-items: flex-start; }
+  .ws-page-tags { justify-content: flex-start; }
+}
+.ws-wide { max-width: 1100px; }
+
+/* Doctors */
+.ws-doc-intro { margin: 0 0 12px; max-width: 900px; }
+.ws-docs { list-style: none; margin: 12px 0 0; padding: 0; display: flex; flex-direction: column; gap: 10px; }
+.ws-doc { border: 1px solid #eaecf0; border-radius: 12px; padding: 12px 14px; background: #fff; display: flex; flex-direction: column; gap: 8px; }
+.ws-doc-name { font-weight: 700; color: inherit; display: inline-flex; align-items: center; gap: 4px; text-decoration: none; }
+.ws-doc-name:hover { color: var(--primary); }
+.ws-doc-status { display: flex; flex-direction: column; gap: 2px; font-weight: 600; }
+.ws-doc-status select { border: 1px solid #d0d5dd; border-radius: 8px; padding: 5px 8px; font: inherit; font-size: 13px; background: #fff; }
+.ws-doc-chips { gap: 6px; align-items: center; }
+.ws-gap { background: #fffaeb !important; color: #93370d !important; }
+.ws-doc .hw-btn { display: inline-flex; align-items: center; gap: 5px; text-decoration: none; }
+.ws-doc-search { display: inline-flex; align-items: center; gap: 6px; border: 1px solid #d0d5dd; border-radius: 8px; padding: 0 10px; background: #fff; color: #667085; }
+.ws-doc-search input { border: 0; outline: 0; padding: 7px 0; font: inherit; font-size: 14px; width: 200px; background: transparent; }
+
+/* SEO monitor: Ranks, Health, AI search, Hindi names */
+.ws-act { color: #334155; }
+.ws-up { color: #047857; }
+.ws-down { color: #b91c1c; }
+.ws-block { margin-top: 18px; display: flex; flex-direction: column; gap: 8px; }
+.ws-h3 { display: flex; align-items: center; gap: 6px; font-size: 15px; font-weight: 700; margin: 0; }
+.ws-table-wrap { overflow-x: auto; border: 1px solid #e5e7eb; border-radius: 10px; }
+.ws-table { width: 100%; border-collapse: collapse; font-size: 13px; }
+.ws-table th, .ws-table td { padding: 8px 10px; text-align: left; border-bottom: 1px solid #f1f5f9; white-space: nowrap; }
+.ws-table thead th { font-size: 12px; color: #64748b; font-weight: 600; background: #f8fafc; }
+.ws-table tbody th { font-weight: 700; }
+.ws-moves, .ws-issues, .ws-crawlers { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 6px; }
+.ws-move, .ws-issue { display: flex; flex-direction: column; gap: 3px; padding: 9px 12px; border: 1px solid #e5e7eb; border-left-width: 4px; border-radius: 10px; background: #fff; }
+.ws-move.ws-p1, .ws-issue.ws-p1 { border-left-color: #dc2626; }
+.ws-move.ws-p2, .ws-issue.ws-p2 { border-left-color: #d97706; }
+.ws-move.ws-p3, .ws-issue.ws-p3 { border-left-color: #94a3b8; }
+.ws-issue.ws-ok { border-left-color: #10b981; }
+.ws-move-head { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+.ws-report { white-space: pre-wrap; font-family: inherit; font-size: 13px; line-height: 1.5; background: #f8fafc; border: 1px solid #e5e7eb; border-radius: 10px; padding: 12px; margin: 0; }
+.ws-tile-bad { border-color: #fecaca; background: #fef2f2; }
+.ws-tile-warn { border-color: #fde68a; background: #fffbeb; }
+.ws-ai-record, .ws-names { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; margin-top: 4px; }
+.ws-ai-record select, .ws-ai-record input, .ws-names input { border: 1px solid #d0d5dd; border-radius: 8px; padding: 6px 8px; font: inherit; font-size: 13px; }
+.ws-names label { display: flex; align-items: center; gap: 6px; font-size: 13px; }
+.ws-names input { width: 220px; max-width: 100%; }
+.ws-small-btn { align-self: flex-start; }
+.ws-crawlers li { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; font-size: 13px; }
+@media (max-width: 640px) { .ws-names input { width: 100%; } }
+
+/* Doctors → Listings on other sites */
+.ws-listings { border-top: 1px dashed #e5e7eb; padding-top: 8px; display: flex; flex-direction: column; gap: 6px; }
+.ws-listings ul { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 6px; }
+.ws-listings li { display: flex; flex-direction: column; gap: 4px; padding: 7px 10px; border: 1px solid #e5e7eb; border-left-width: 4px; border-radius: 8px; }
+.ws-listings li.ws-listing-ok { border-left-color: #10b981; }
+.ws-listings li.ws-listing-bad { border-left-color: #d97706; }
+.ws-listing-form { display: flex; flex-wrap: wrap; gap: 6px; }
+.ws-listing-form input { flex: 1 1 180px; border: 1px solid #d0d5dd; border-radius: 8px; padding: 6px 8px; font: inherit; font-size: 13px; }

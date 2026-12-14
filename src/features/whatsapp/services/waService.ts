@@ -4,6 +4,7 @@ import type {
   ChatView, WaAgent, WaBroadcast, WaBroadcastPreview, WaBroadcastRequest, WaChat, WaContact, WaContactPage, WaContactQuery,
   WaImportCommon, WaImportResult, WaImportRow, WaMessage, WaMetaSpendDay, WaNote, WaNumber, WaProfile, WaRate, WaRecipient,
   WaSaveContact, WaSaveTemplate, WaSettings, WaSetup, WaSetupChecks, WaSetupSave, WaSpend, WaTemplate, WaThread,
+  EnquiryView, SetKind, Stage, WaAutoLog, WaAutoRules, WaAutoRulesSave, WaEnquiries, WaEnquiryCounts,
 } from '../types';
 import { mockWa } from './mockWa';
 
@@ -30,6 +31,15 @@ const real = {
   /** A picture/video/document in a message, as a blob for showing or saving. */
   media: async (messageId: string) => (await api.get(`/whatsapp/messages/${enc(messageId)}/media`, { responseType: 'blob', timeout: 120_000 })).data as Blob,
   unread: async () => d<number>(await api.get('/whatsapp/unread')),
+
+  enquiries: async (view: EnquiryView, search?: string) => d<WaEnquiries>(await api.get('/whatsapp/enquiries', { params: { view, search } })),
+  enquiryCounts: async () => d<WaEnquiryCounts>(await api.get('/whatsapp/enquiries/counts')),
+  setStage: async (contactId: string, stage: Stage) => d<WaChat>(await api.put(`/whatsapp/chats/${enc(contactId)}/stage`, { stage })),
+  handled: async (contactId: string) => d<WaChat>(await api.post(`/whatsapp/chats/${enc(contactId)}/handled`)),
+  sendSetAnswer: async (contactId: string, kind: SetKind) => d<WaMessage>(await api.post(`/whatsapp/chats/${enc(contactId)}/set-answer`, { kind })),
+  autoRules: async () => d<WaAutoRules>(await api.get('/whatsapp/auto')),
+  saveAutoRules: async (p: WaAutoRulesSave) => d<WaAutoRules>(await api.put('/whatsapp/auto', p)),
+  autoLog: async (contactId?: string) => d<WaAutoLog[]>(await api.get('/whatsapp/auto/log', { params: contactId ? { contactId, take: 20 } : { take: 50 } })),
   agents: async () => d<WaAgent[]>(await api.get('/whatsapp/agents')),
 
   contacts: async (q: WaContactQuery) => d<WaContactPage>(await api.get('/whatsapp/contacts', { params: q })),

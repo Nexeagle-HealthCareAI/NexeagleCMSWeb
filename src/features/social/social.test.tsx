@@ -1,4 +1,4 @@
-import { beforeAll, describe, expect, it, vi } from 'vitest';
+import { beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
 import { render, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { MemoryRouter, Route, Routes } from 'react-router-dom';
@@ -211,5 +211,46 @@ describe('Social → Ads and Setup', () => {
     await user.selectOptions(screen.getByRole('combobox', { name: 'Account' }), 'Doctor Dekho');
     expect(await screen.findByText('Doctor Dekho: not fully connected yet')).toBeInTheDocument();
     expect(screen.getByText('Choose the Page first.')).toBeInTheDocument();
+  });
+});
+
+describe('Social → Enquiries', () => {
+  beforeEach(() => localStorage.clear());   // the first (connected) example account
+  it('lists comments and form leads that wait for a person, with one-tap actions and the two switches', async () => {
+    const user = userEvent.setup();
+    open('/social/enquiries');
+    const camp = (await screen.findByText('“What time does the camp start?”')).closest('li')!;
+    expect(within(camp).getByText('Asked about timings in a comment.')).toBeInTheDocument();
+    const form = screen.getByText('Example Hospital Owner').closest('li')!;
+    expect(within(form).getByRole('link', { name: /Call/ })).toHaveAttribute('href', expect.stringMatching(/^tel:\+91/));
+
+    await user.click(within(camp).getByRole('button', { name: /Handled/ }));
+    await waitFor(() => expect(screen.queryByText('“What time does the camp start?”')).not.toBeInTheDocument());
+
+    const sw = screen.getByRole('switch', { name: 'Message auto-replies' });
+    expect(sw).toHaveAttribute('aria-checked', 'false');
+    await user.click(sw);
+    await waitFor(() => expect(screen.getByRole('switch', { name: 'Message auto-replies' })).toHaveAttribute('aria-checked', 'true'));
+    expect(screen.getByRole('switch', { name: 'Private replies to comments' })).toHaveAttribute('aria-checked', 'false');
+  });
+
+  it('opens a thread from Enquiries straight into the inbox', async () => {
+    const user = userEvent.setup();
+    open('/social/enquiries');
+    await user.click(await screen.findByRole('tab', { name: /^All/ }));
+    const row = (await screen.findByText('Example Hospital Admin')).closest('li')!;
+    await user.click(within(row).getByRole('link', { name: /Open/ }));
+    expect(await screen.findByLabelText('Enquiry stage')).toHaveValue('Talking');
+    expect(await screen.findByText('Thanks, we will discuss and come back.', { selector: '.wa-b-text' })).toBeInTheDocument();
+  });
+
+  it('offers the team’s set texts as one-tap answers inside the 24-hour window', async () => {
+    const user = userEvent.setup();
+    open('/social/inbox');
+    await user.click((await screen.findAllByText('Example Clinic Owner'))[0]);
+    const quick = await screen.findByLabelText('One-tap answers');
+    expect(within(quick).queryByRole('button', { name: 'Address' })).not.toBeInTheDocument();
+    await user.click(within(quick).getByRole('button', { name: 'Timings' }));
+    expect(await screen.findByText('We are open 9 to 6, Monday to Saturday (example).', { selector: '.wa-b-text' })).toBeInTheDocument();
   });
 });

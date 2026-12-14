@@ -1,9 +1,11 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { useSearchParams } from 'react-router-dom';
 import { toast } from 'sonner';
-import { ArrowLeft, Check, CheckCheck, Clock, Lock, Paperclip, Send, StickyNote, AlertCircle, FileSignature, Search } from 'lucide-react';
+import { ArrowLeft, Bot, Check, CheckCheck, Clock, Lock, Paperclip, Send, StickyNote, AlertCircle, AlertTriangle, FileSignature, Search, UserCheck, Zap } from 'lucide-react';
 import type { WaCan } from '../access';
 import { waService, waError } from '../services/waService';
-import type { ChatView, WaAgent, WaChat, WaMessage, WaNote, WaThread } from '../types';
+import type { ChatView, SetKind, Stage, WaAgent, WaChat, WaMessage, WaNote, WaThread } from '../types';
+import { useCountsStore } from '../../../store/useCountsStore';
 import { LIMITS, OPTIN_LABEL, money, shortWhen, when, windowLeft } from '../waUtils';
 import MediaView from './MediaView';
 import TemplateSendForm from './TemplateSendForm';
@@ -13,6 +15,7 @@ import TemplateSendForm from './TemplateSendForm';
 
 const VIEWS: { id: ChatView; label: string }[] = [
   { id: 'open', label: 'Open' },
+  { id: 'person', label: 'Needs a person' },
   { id: 'mine', label: 'Mine' },
   { id: 'unassigned', label: 'Unassigned' },
   { id: 'unread', label: 'Unread' },
@@ -22,6 +25,12 @@ const VIEWS: { id: ChatView; label: string }[] = [
 
 const CHAT_POLL_MS = 10_000;
 const THREAD_POLL_MS = 4_000;
+
+/** One-tap answers: the team's set texts (WhatsApp → Auto-replies). */
+const SET_LABEL: Record<SetKind, string> = { hours: 'Timings', address: 'Address', booking: 'Booking', welcome: 'Welcome', followup: 'Follow-up' };
+const STAGES: { id: Stage; label: string }[] = [
+  { id: 'New', label: 'New' }, { id: 'Talking', label: 'Talking' }, { id: 'Converted', label: 'Converted' }, { id: 'Closed', label: 'Not now' },
+];
 
 type Entry = { kind: 'msg'; at: string; m: WaMessage } | { kind: 'note'; at: string; n: WaNote };
 
@@ -39,12 +48,19 @@ const latest = (t: WaThread): string =>
   [...t.messages.map(m => m.statusAt ?? m.createdAt), ...t.messages.map(m => m.createdAt), ...t.notes.map(n => n.createdAt)].sort().pop() ?? new Date(0).toISOString();
 
 export default function InboxTab({ can }: { can: WaCan }) {
+  const [params, setParams] = useSearchParams();
   const [view, setView] = useState<ChatView>('open');
   const [search, setSearch] = useState('');
   const [chats, setChats] = useState<WaChat[] | null>(null);
   const [listError, setListError] = useState<string | null>(null);
-  const [openId, setOpenId] = useState<string | null>(null);
+  // A chat opened from Enquiries or the auto-reply log comes as ?chat=<id>.
+  const [openId, setOpenIdState] = useState<string | null>(() => params.get('chat'));
   const [agents, setAgents] = useState<WaAgent[]>([]);
+  const [ready, setReady] = useState<SetKind[]>([]);
+  const setOpenId = (id: string | null) => {
+    setOpenIdState(id);
+    if (params.get('chat')) { params.delete('chat'); setParams(params, { replace: true }); }
+  };
 
   const loadChats = useCallback(() => waService.chats({ view, search: search.trim() || undefined })
     .then(list => { setChats(list); setListError(null); })
@@ -57,6 +73,7 @@ export default function InboxTab({ can }: { can: WaCan }) {
   }, [loadChats]);
 
   useEffect(() => { waService.agents().then(setAgents).catch(() => setAgents([])); }, []);
+  useEffect(() => { waService.autoRules().then(r => setReady(r.ready)).catch(() => setReady([])); }, []);
 
   return (
     <div className={`wa-inbox${openId ? ' has-open' : ''}`}>
@@ -93,6 +110,11 @@ export default function InboxTab({ can }: { can: WaCan }) {
                     <span className="wa-chat-prev">{c.lastMessagePreview}</span>
                     {c.unreadCount > 0 && <span className="wa-unread" aria-label={`${c.unreadCount} unread`}>{c.unreadCount}</span>}
                   </span>
+                  {c.needsPerson && (
+                    <span className={`wa-chat-flag${c.needsPersonUrgent ? ' urgent' : ''}`} title={c.needsPersonReason ?? undefined}>
+                      {c.needsPersonUrgent ? <AlertTriangle size={11} /> : <UserCheck size={11} />} {c.needsPersonUrgent ? 'Urgent' : 'Needs a person'}
+                    </span>
+                  )}
                   <span className="wa-chat-meta">
                     {c.assignedName ? <>→ {c.assignedName}</> : 'Unassigned'}
                     {c.windowClosesAt && windowLeft(c.windowClosesAt) ? <span className="wa-open-dot" title="Can reply freely">● reply window open</span> : null}
@@ -105,16 +127,18 @@ export default function InboxTab({ can }: { can: WaCan }) {
       </aside>
       <section className="wa-thread-wrap">
         {openId
-          ? <ThreadPane key={openId} contactId={openId} can={can} agents={agents} onBack={() => setOpenId(null)} onChanged={loadChats} />
+          ? <ThreadPane key={openId} contactId={openId} can={can} agents={agents} ready={ready} onBack={() => setOpenId(null)} onChanged={loadChats} />
           : <div className="hw-empty wa-thread-empty"><b>Choose a chat</b><span>Replies go out from the marketing number.</span></div>}
       </section>
     </div>
   );
 }
 
-function ThreadPane({ contactId, can, agents, onBack, onChanged }: {
-  contactId: string; can: WaCan; agents: WaAgent[]; onBack: () => void; onChanged: () => void;
+function ThreadPane({ contactId, can, agents, ready, onBack, onChanged }: {
+  contactId: string; can: WaCan; agents: WaAgent[]; ready: SetKind[]; onBack: () => void; onChanged: () => void;
 }) {
+  const setBadge = useCountsStore(s => s.setWhatsApp);
+  const refreshBadge = () => waService.enquiryCounts().then(n => setBadge(n.needsPerson, n.urgent > 0)).catch(() => { /* the menu catches up within a minute */ });
   const [thread, setThread] = useState<WaThread | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [text, setText] = useState('');
@@ -229,6 +253,36 @@ function ThreadPane({ contactId, can, agents, onBack, onChanged }: {
     } catch (e) { toast.error(waError(e)); }
   };
 
+  const quick = async (kind: SetKind) => {
+    setBusy(true);
+    try {
+      addLocal(await waService.sendSetAnswer(contactId, kind));
+      onChanged();
+    } catch (e) {
+      toast.error(waError(e));
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  const handled = async () => {
+    try {
+      await waService.handled(contactId);
+      await loadAll();
+      onChanged();
+      void refreshBadge();
+    } catch (e) { toast.error(waError(e)); }
+  };
+
+  const stage = async (next: Stage) => {
+    try {
+      await waService.setStage(contactId, next);
+      await loadAll();
+      onChanged();
+      void refreshBadge();
+    } catch (e) { toast.error(waError(e)); }
+  };
+
   const toggleStatus = async () => {
     try {
       await waService.setStatus(contactId, c.chatStatus === 'Open' ? 'Closed' : 'Open');
@@ -249,6 +303,11 @@ function ThreadPane({ contactId, can, agents, onBack, onChanged }: {
           </span>
         </div>
         <div className="wa-thread-actions">
+          {can.reply && c.stage && (
+            <select aria-label="Enquiry stage" value={c.stage} onChange={e => stage(e.target.value as Stage)}>
+              {STAGES.map(st => <option key={st.id} value={st.id}>{st.label}</option>)}
+            </select>
+          )}
           {can.reply && (
             <select aria-label="Assigned to" value={c.assignedUserId ?? ''} onChange={e => assign(e.target.value)}>
               <option value="">Unassigned</option>
@@ -258,6 +317,14 @@ function ThreadPane({ contactId, can, agents, onBack, onChanged }: {
           {can.reply && <button type="button" className="hw-btn" onClick={toggleStatus}>{c.chatStatus === 'Open' ? 'Close chat' : 'Reopen'}</button>}
         </div>
       </header>
+
+      {c.needsPerson && (
+        <div className={`wa-person${c.needsPersonUrgent ? ' urgent' : ''}`} role="status">
+          {c.needsPersonUrgent ? <AlertTriangle size={15} /> : <UserCheck size={15} />}
+          <span className="wa-grow"><b>{c.needsPersonUrgent ? 'Urgent: waiting for a person.' : 'Waiting for a person.'}</b> {c.needsPersonReason}</span>
+          {can.reply && <button type="button" className="hw-btn" onClick={handled}><Check size={14} /> Handled</button>}
+        </div>
+      )}
 
       <div className="wa-msgs" aria-live="polite">
         {entries.length === 0 && <p className="hw-muted wa-pad">No messages yet.</p>}
@@ -276,7 +343,8 @@ function ThreadPane({ contactId, can, agents, onBack, onChanged }: {
               {!e.m.body && !e.m.hasMedia && <div className="wa-b-text hw-muted">({e.m.type} message)</div>}
               {e.m.errorText && <div className="wa-b-err">{e.m.errorText}</div>}
               <div className="wa-b-meta">
-                {e.m.direction === 'Out' && e.m.sentBy && <span>{e.m.sentBy} · </span>}
+                {e.m.direction === 'Out' && e.m.isAuto && <span className="wa-auto-tag"><Bot size={11} /> Auto-reply · </span>}
+                {e.m.direction === 'Out' && e.m.sentBy && !e.m.isAuto && <span>{e.m.sentBy} · </span>}
                 {e.m.cost > 0 && <span title="Charged by Meta">{money(e.m.cost)} · </span>}
                 <span title={when(e.m.createdAt)}>{shortWhen(e.m.createdAt)}</span> <Tick m={e.m} />
               </div>
@@ -298,6 +366,16 @@ function ThreadPane({ contactId, can, agents, onBack, onChanged }: {
                       ? <><Clock size={13} /> Reply window open · {left}. Replies inside it are free.</>
                       : <><Lock size={13} /> More than 24 hours since their last message: WhatsApp allows only an approved template. <button type="button" className="wa-link" onClick={() => setTemplateOpen(true)}>Send a template</button></>}
                 </div>
+                {left && !optedOut && !noteMode && ready.length > 0 && (
+                  <div className="wa-quick" aria-label="One-tap answers">
+                    <Zap size={13} aria-hidden />
+                    {ready.map(k => (
+                      <button key={k} type="button" className="wa-pill" disabled={busy} onClick={() => quick(k)} title="Sends the text written in Auto-replies">
+                        {SET_LABEL[k]}
+                      </button>
+                    ))}
+                  </div>
+                )}
                 <div className="wa-compose-row">
                   <button type="button" className={`hw-btn${noteMode ? ' wa-note-on' : ''}`} onClick={() => setNoteMode(n => !n)} aria-pressed={noteMode} title="Private note for the team">
                     <StickyNote size={15} /> Note

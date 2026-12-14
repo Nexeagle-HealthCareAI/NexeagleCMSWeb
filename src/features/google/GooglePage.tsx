@@ -2,6 +2,7 @@ import { useCallback, useEffect, useState } from 'react';
 import { Link, NavLink, Navigate, useParams } from 'react-router-dom';
 import { LineChart } from 'lucide-react';
 import { useAuthStore } from '../../store/useAuthStore';
+import { useCountsStore } from '../../store/useCountsStore';
 import '../healthWiki/healthWiki.css';
 import '../whatsapp/whatsapp.css';
 import '../social/social.css';
@@ -15,6 +16,8 @@ import PagesTab from './components/PagesTab';
 import AdsTab from './components/AdsTab';
 import LeadsTab from './components/LeadsTab';
 import SetupTab from './components/SetupTab';
+import ReviewsTab from './components/ReviewsTab';
+import IndexingTab from './components/IndexingTab';
 
 // Google: Google Analytics, Google Ads, Search Console and Google lead forms, one account per website (nexeagle.com,
 // Doctor Dekho). Numbers are read live from Google; leads land in the CRM; CRM results go back to Google Ads.
@@ -24,6 +27,8 @@ export const GOOGLE_TABS = [
   { id: 'overview', label: 'Overview' },
   { id: 'pages', label: 'Pages' },
   { id: 'ads', label: 'Ads' },
+  { id: 'reviews', label: 'Reviews' },
+  { id: 'indexing', label: 'Indexing' },
   { id: 'leads', label: 'Leads' },
   { id: 'setup', label: 'Setup' },
 ] as const;
@@ -37,6 +42,8 @@ export default function GooglePage() {
   const { tab } = useParams<{ tab?: string }>();
   const perms = useAuthStore(s => s.permissions) || [];
   const can = googleCan(perms);
+  const reviewsWaiting = useCountsStore(s => s.googleReviews);
+  const reviewsUrgent = useCountsStore(s => s.googleUrgent);
   const [accounts, setAccounts] = useState<GoogleAccount[] | null>(null);
   const [accountId, setAccountId] = useState<string | null>(remembered());
   const [error, setError] = useState<string | null>(null);
@@ -75,7 +82,7 @@ export default function GooglePage() {
             {site && <span>Website · {site}</span>}
             {account?.ga4PropertyName && <span><i className="sc-dot gg-ga" />Analytics · {account.ga4PropertyName}</span>}
             {account?.adsAccountName && can.ads && <span><i className="sc-dot gg-ads" />Google Ads · {account.adsAccountName}</span>}
-            {!account?.ga4PropertyName && 'Google Analytics, Google Ads, Search Console and Google lead forms for each website.'}
+            {!account?.ga4PropertyName && 'Google Analytics, Google Ads, Search Console, Business Profile reviews and Google lead forms for each website.'}
             {GOOGLE_MOCK && <span className="hw-tag">Example data</span>}
           </p>
         </div>
@@ -99,7 +106,9 @@ export default function GooglePage() {
       <div className="hw-panel">
         <nav className="hw-tabs" aria-label="Google">
           {visible.map(t => (
-            <NavLink key={t.id} to={t.id === 'overview' ? '/google' : `/google/${t.id}`} end className={() => `hw-tab${current === t.id ? ' on' : ''}`}>{t.label}</NavLink>
+            <NavLink key={t.id} to={t.id === 'overview' ? '/google' : `/google/${t.id}`} end className={() => `hw-tab${current === t.id ? ' on' : ''}`}>
+              {t.label}{t.id === 'reviews' && reviewsWaiting > 0 && <span className={`wa-tab-n${reviewsUrgent ? ' urgent' : ''}`} aria-label={`${reviewsWaiting} reviews waiting for a reply`}>{reviewsWaiting}</span>}
+            </NavLink>
           ))}
         </nav>
         <div className="wa-body">
@@ -116,6 +125,8 @@ export default function GooglePage() {
               {current === 'pages' && account && <PagesTab key={account.accountId} account={account} />}
               {current === 'ads' && account && <AdsTab key={account.accountId} account={account} />}
               {current === 'leads' && account && <LeadsTab key={account.accountId} account={account} />}
+              {current === 'reviews' && account && <ReviewsTab key={account.accountId} account={account} can={can} />}
+              {current === 'indexing' && account && <IndexingTab key={account.accountId} account={account} can={can} />}
               {current === 'setup' && <SetupTab key={account?.accountId ?? 'none'} account={account} can={can} onChanged={refresh} onCreated={id => { pick(id); refresh(); }} />}
             </>
           )}

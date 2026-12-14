@@ -3,8 +3,10 @@ import { GOOGLE_MOCK } from '../access';
 import type {
   AdsLevel, GoogleAccount, GoogleAds, GoogleChecks, GoogleChoice, GoogleClientSave, GoogleDiscovery, GoogleLeadPage, GoogleLeadQuery,
   GoogleOutcome, GoogleOverview, GooglePageDetail, GooglePages, GoogleRange, GoogleSetup, GoogleTagSave,
+  GoogleAdsAdvice, GoogleIndex, GoogleIndexItem, GoogleReview, GoogleReviewCounts, GoogleReviews, GoogleReviewSettings, ReviewView,
 } from '../types';
 import { mockGoogle } from './mockGoogle';
+import { mockGoogleMore } from './mockGoogleMore';
 
 // Google calls (CMS API: GoogleController, /api/v1/google). Every answer is { success, data, message }.
 // Numbers are read live from Google (kept 10 minutes by the API), so the first open of a period can take a few seconds.
@@ -33,10 +35,26 @@ const real = {
   page: async (q: GoogleRange, path: string) => d<GooglePageDetail>(await api.get(`${G}/pages/detail`, { params: { ...q, path }, ...SLOW })),
   ads: async (q: GoogleRange & { level: AdsLevel }) => d<GoogleAds>(await api.get(`${G}/ads`, { params: q, ...SLOW })),
   leads: async (q: GoogleLeadQuery) => d<GoogleLeadPage>(await api.get(`${G}/leads`, { params: q })),
+
+  reviews: async (brand: string | undefined, view: ReviewView) => d<GoogleReviews>(await api.get(`${G}/reviews`, { params: { brand, view } })),
+  reviewCounts: async () => d<GoogleReviewCounts>(await api.get(`${G}/reviews/counts`)),
+  saveReviewSettings: async (s: GoogleReviewSettings) => d<GoogleReviewSettings>(await api.put(`${G}/reviews/settings`, s)),
+  saveReviewDraft: async (id: string, text: string) => d<GoogleReview>(await api.put(`${G}/reviews/${enc(id)}/draft`, { text })),
+  postReviewReply: async (id: string, text: string) => d<GoogleReview>(await api.post(`${G}/reviews/${enc(id)}/reply`, { text })),
+  skipReview: async (id: string) => d<GoogleReview>(await api.post(`${G}/reviews/${enc(id)}/skip`)),
+  refreshReviews: async () => (await api.post(`${G}/reviews/refresh`, undefined, SLOW)).data.message as string,
+
+  index: async (accountId: string, view: string) => d<GoogleIndex>(await api.get(`${G}/index`, { params: { accountId, view } })),
+  inspect: async (accountId: string, url: string) => d<GoogleIndexItem>(await api.post(`${G}/index/inspect`, { url }, { params: { accountId }, ...SLOW })),
+  submitSitemap: async (accountId: string, url?: string) => d<GoogleIndex>(await api.post(`${G}/index/sitemap`, { url }, { params: { accountId }, ...SLOW })),
+
+  adsAdvice: async (accountId: string) => d<GoogleAdsAdvice>(await api.get(`${G}/ads/advice`, { params: { accountId }, ...SLOW })),
 };
 
 export type GoogleApi = typeof real;
-export const googleService: GoogleApi = GOOGLE_MOCK ? mockGoogle : real;
+/** Reviews, indexing and Ads suggestions (script 47); their example data lives in mockGoogleMore. */
+export type GoogleMoreApi = Pick<GoogleApi, 'reviews' | 'reviewCounts' | 'saveReviewSettings' | 'saveReviewDraft' | 'postReviewReply' | 'skipReview' | 'refreshReviews' | 'index' | 'inspect' | 'submitSitemap' | 'adsAdvice'>;
+export const googleService: GoogleApi = GOOGLE_MOCK ? { ...mockGoogle, ...mockGoogleMore } : real;
 
 /** The API's reason, in its own words. */
 export function googleError(err: unknown): string {
