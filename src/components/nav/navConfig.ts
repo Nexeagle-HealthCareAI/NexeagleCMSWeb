@@ -1,7 +1,7 @@
 import type { LucideIcon } from 'lucide-react';
 import {
     Home, Building2, ScanLine, Stethoscope, LayoutDashboard, Sun, UserPlus, CreditCard, Tag, KeyRound, Calculator,
-    BarChart3, TrendingUp, MessageSquare, History, BookOpen, Siren, Bot, Route, FlaskConical, UploadCloud, Moon, Users, UserCircle, ListChecks, MessageCircle, Share2, LineChart, Search, Globe, Megaphone,
+    BarChart3, TrendingUp, MessageSquare, History, BookOpen, Siren, Bot, Route, FlaskConical, UploadCloud, Moon, Users, UserCircle, ListChecks, MessageCircle, Share2, LineChart, Search, Globe, Megaphone, BadgeCheck,
 } from 'lucide-react';
 import { canUseHealthWiki } from '../../features/healthWiki/access';
 import { canViewWork } from '../../features/work/access';
@@ -10,6 +10,7 @@ import { canViewSocial } from '../../features/social/access';
 import { canViewGoogle } from '../../features/google/access';
 import { canViewKeywords } from '../../features/keywords/access';
 import { canViewWebsite } from '../../features/website/access';
+import { canViewProfiles } from '../../features/profiles/access';
 import { canOpenMarketing } from '../../features/marketingHub/access';
 
 /**
@@ -94,6 +95,7 @@ export const NAV_GROUPS: NavGroup[] = [
         // Keywords and the Health Wiki), WhatsApp (the CMS's own marketing number), Facebook & Instagram, Brand Studio (next) and Google.
         key: 'marketing', label: 'Marketing', items: [
             { key: 'marketing-home', label: 'Marketing home', short: 'Marketing', to: '/marketing', icon: Megaphone, allowed: canOpenMarketing, exact: true, keywords: 'marketing hub overview today seo leads' },
+            { key: 'profile', label: 'Business profile', short: 'Profile', to: '/marketing/profile', icon: BadgeCheck, allowed: canViewProfiles, keywords: 'business profile google business profile gbp my business facebook page instagram bio whatsapp profile hours timings address phone about description' },
             { key: 'website', label: 'Manage Website', short: 'Website', to: '/website', icon: Globe, allowed: canViewWebsite, keywords: 'website doctor dekho nexeagle seo hyperlocal local town purnia kishanganj araria katihar pages page text title description coverage places sitemap check' },
             { key: 'keywords', label: 'Keywords', to: '/keywords', icon: Search, allowed: canViewKeywords, keywords: 'keywords seo search terms search console keyword planner topics content plan blog articles hindi hinglish bengali ranking position' },
             { key: 'wiki', label: 'Health Wiki', to: '/health-wiki', icon: BookOpen, allowed: canUseHealthWiki, keywords: 'articles topics contributors blog' },

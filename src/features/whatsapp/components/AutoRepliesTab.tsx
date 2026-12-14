@@ -1,7 +1,10 @@
 import { useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { toast } from 'sonner';
-import { Bot, ShieldCheck } from 'lucide-react';
+import { BadgeCheck, Bot, ShieldCheck } from 'lucide-react';
+import { useAuthStore } from '../../../store/useAuthStore';
+import { canViewProfiles } from '../../profiles/access';
+import { profileError, profileService } from '../../profiles/services/profileService';
 import type { WaCan } from '../access';
 import { waService, waError } from '../services/waService';
 import type { WaAutoLog, WaAutoRules, WaAutoRulesSave } from '../types';
@@ -41,6 +44,8 @@ export default function AutoRepliesTab({ can }: { can: WaCan }) {
   const [log, setLog] = useState<WaAutoLog[]>([]);
   const [error, setError] = useState<string | null>(null);
   const [saving, setSaving] = useState(false);
+  const perms = useAuthStore(s => s.permissions) || [];
+  const fromProfile = canViewProfiles(perms);
 
   useEffect(() => {
     let live = true;
@@ -68,6 +73,26 @@ export default function AutoRepliesTab({ can }: { can: WaCan }) {
       toast.error(waError(e));
     } finally {
       setSaving(false);
+    }
+  };
+
+  // The timings, address and booking texts, made by the API from Marketing → Business profile.
+  const fill = async () => {
+    try {
+      const o = await profileService.overview();
+      const brand = o.channels.find(c => c.channel === 'whatsapp')?.brand;
+      const p = o.profiles.find(x => x.brand === brand);
+      if (!p) { toast.error('Choose which brand WhatsApp shows in Marketing → Business profile first.'); return; }
+      const t = p.texts;
+      const filled = [t.hoursReply && 'timings', t.addressReply && 'address', t.bookingReply && 'booking'].filter(Boolean);
+      if (filled.length === 0) { toast.error(`The ${p.name} profile has no hours, address or booking link yet.`); return; }
+      setForm(f => (f ? {
+        ...f,
+        hoursText: t.hoursReply ?? f.hoursText, addressText: t.addressReply ?? f.addressText, bookingText: t.bookingReply ?? f.bookingText,
+      } : f));
+      toast.success(`Filled ${filled.join(', ')} from the ${p.name} profile. Check them, then save.`);
+    } catch (e) {
+      toast.error(profileError(e));
     }
   };
 
@@ -105,6 +130,13 @@ export default function AutoRepliesTab({ can }: { can: WaCan }) {
           and quiet for 2 hours after someone on the team replies. An empty text means that case goes to a person.
         </div>
       </section>
+
+      {editable && fromProfile && (
+        <div className="wa-row">
+          <button type="button" className="hw-btn" onClick={fill}><BadgeCheck size={14} /> Fill timings, address and booking from the business profile</button>
+          <Link className="wa-small" to="/marketing/profile">Edit the business profile</Link>
+        </div>
+      )}
 
       <div className="wa-auto-grid">
         {TEXTS.map(t => {

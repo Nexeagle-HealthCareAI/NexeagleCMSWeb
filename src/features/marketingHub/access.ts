@@ -1,3 +1,4 @@
+import { canViewProfiles } from '../profiles/access';
 import { canViewWebsite } from '../website/access';
 import { canViewWhatsApp } from '../whatsapp/access';
 import { canViewSocial } from '../social/access';
@@ -5,4 +6,4 @@ import { canViewGoogle } from '../google/access';
 
 /** Anyone who can open at least one Marketing section may open the Marketing home. */
 export const canOpenMarketing = (perms: string[]): boolean =>
-  canViewWebsite(perms) || canViewWhatsApp(perms) || canViewSocial(perms) || canViewGoogle(perms);
+  canViewWebsite(perms) || canViewProfiles(perms) || canViewWhatsApp(perms) || canViewSocial(perms) || canViewGoogle(perms);

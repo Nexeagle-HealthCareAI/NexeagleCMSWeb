@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
-import { Globe, LineChart, Megaphone, MessageCircle, PenSquare, Share2 } from 'lucide-react';
+import { BadgeCheck, Globe, LineChart, Megaphone, MessageCircle, PenSquare, Share2 } from 'lucide-react';
 import type { LucideIcon } from 'lucide-react';
 import { useAuthStore } from '../../store/useAuthStore';
 import '../healthWiki/healthWiki.css';
@@ -14,6 +14,7 @@ import { canViewGoogle } from '../google/access';
 import { websiteService } from '../website/services/websiteService';
 import type { WebsiteToday } from '../website/types';
 import { waService } from '../whatsapp/services/waService';
+import { canViewProfiles } from '../profiles/access';
 import type { WaEnquiryCounts } from '../whatsapp/types';
 import { short } from '../keywords/keywordUtils';
 
@@ -45,6 +46,8 @@ export default function MarketingHome() {
   }, [website]);
 
   const sections: Section[] = [
+    { key: 'profile', title: 'Business profile', to: '/marketing/profile', icon: BadgeCheck, allowed: canViewProfiles(perms),
+      text: 'Name, hours, address and links written once, then sent to WhatsApp, Google and Facebook with one tap each.' },
     { key: 'website', title: 'Manage Website', to: '/website', icon: Globe, allowed: website,
       text: web ? `${short(web.impressions)} showings in Google (28 days) · ${web.tasks.length} things to do today${web.draftsWaiting ? ` · ${web.draftsWaiting} page text waiting` : ''}`
         : 'Hyperlocal search for Doctor Dekho and nexeagle.com: towns, pages, page text, Keywords and the Health Wiki.' },
