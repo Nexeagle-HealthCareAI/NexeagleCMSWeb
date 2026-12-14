@@ -1,0 +1,35 @@
+import { api } from '../../../services/api';
+import { WEBSITE_MOCK } from '../access';
+import type { Coverage, FixItem, PageCheck, PageText, PageTextSave, Place, PlaceSave, Site, WebsiteToday } from '../types';
+import { mockWebsite } from './mockWebsite';
+
+// Manage Website calls (CMS API: WebsiteController, /api/v1/website). Every answer is { success, data, message }.
+const d = <T,>(r: { data: { data: T } }) => r.data.data;
+const W = '/website';
+
+const real = {
+  today: async (site: Site) => d<WebsiteToday>(await api.get(`${W}/today`, { params: { site } })),
+  coverage: async (site: Site) => d<Coverage>(await api.get(`${W}/coverage`, { params: { site } })),
+  fixes: async (site: Site) => d<FixItem[]>(await api.get(`${W}/fixes`, { params: { site } })),
+  places: async (site: Site) => d<Place[]>(await api.get(`${W}/places`, { params: { site } })),
+  addPlace: async (p: PlaceSave) => d<Place>(await api.post(`${W}/places`, p)),
+  updatePlace: async (id: string, p: PlaceSave) => d<Place>(await api.put(`${W}/places/${encodeURIComponent(id)}`, p)),
+  pages: async (site: Site) => d<PageText[]>(await api.get(`${W}/pages`, { params: { site } })),
+  page: async (site: Site, path: string) => d<PageText>(await api.get(`${W}/page`, { params: { site, path } })),
+  saveDraft: async (p: PageTextSave) => d<PageText>(await api.put(`${W}/page`, p)),
+  apply: async (site: Site, path: string) => d<PageText>(await api.post(`${W}/page/apply`, { site, path })),
+  discard: async (site: Site, path: string) => d<PageText>(await api.post(`${W}/page/discard`, { site, path })),
+  check: async (url: string, keyword?: string) => d<PageCheck>(await api.post(`${W}/check`, { url, keyword: keyword || undefined })),
+};
+
+export type WebsiteService = typeof real;
+
+export const websiteService: WebsiteService = WEBSITE_MOCK ? mockWebsite : real;
+
+export function websiteError(err: unknown): string {
+  const r = (err as { response?: { status?: number; data?: { message?: string } } })?.response;
+  if (r?.data && typeof r.data === 'object' && r.data.message) return r.data.message;
+  if (r?.status === 403) return 'You do not have permission for this.';
+  if (err instanceof Error && err.message && !r) return err.message;
+  return 'Something went wrong. Please try again.';
+}

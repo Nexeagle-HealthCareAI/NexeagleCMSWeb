@@ -1,0 +1,125 @@
+import type { Coverage, CoverageRow, FixItem, PageCheck, PageText, PageTextSave, Place, PlaceSave, Site, WebsiteToday } from '../types';
+
+// Example data for Manage Website (VITE_WEBSITE_MOCK=true and the tests). Figures are made up.
+const now = () => new Date().toISOString();
+const slug = (s: string) => s.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/(^-|-$)/g, '');
+const wait = <T,>(v: T) => new Promise<T>(r => setTimeout(() => r(structuredClone(v)), 10));
+
+let places: Place[] = [
+  ['Purnea', null, 'Purnia', 10], ['Purnea', 'Line Bazar', null, 11], ['Purnea', 'Bhatta Bazar', null, 12], ['Purnea', 'Khazanchi Haat', null, 13],
+  ['Purnea', 'Madhubani', null, 14], ['Purnea', 'Gulabbagh', 'Gulab Bagh', 15], ['Kishanganj', null, null, 20], ['Kishanganj', 'Thana Chowk', null, 21],
+  ['Kishanganj', 'Bahadurganj', null, 22], ['Kishanganj', 'Thakurganj', null, 23], ['Araria', null, null, 30], ['Forbesganj', null, 'Farbisganj', 40], ['Katihar', null, null, 50],
+].map(([city, area, aka, order], i) => ({
+  placeId: `p-${i + 1}`, site: 'doctordekho' as Site, city: city as string, state: 'Bihar', area: area as string | null, alsoKnownAs: aka as string | null,
+  isActive: true, sortOrder: order as number, cityId: `${slug(city as string)}-bihar`, areaSlug: area ? slug(area as string) : null, updatedByName: 'Set up', updatedAt: now(),
+}));
+
+let pages: PageText[] = [
+  {
+    site: 'doctordekho', path: '/specialties/urology/purnea-bihar', url: 'https://doctordekho.nexeagle.com/specialties/urology/purnea-bihar',
+    mainKeyword: 'urologist in purnia', title: null, description: null, intro: null, faq: [],
+    draft: {
+      title: 'Best Urologist in Purnia: Book a Visit Today', description: 'Find a urologist in Purnia for kidney stones, prostate and urine problems. See timings and book online on Doctor Dekho.',
+      intro: 'Looking for a urologist in Purnia? Doctor Dekho lists urologists in Line Bazar and across the town, with timings and online booking.',
+      faq: [{ q: 'Where can I see a urologist in Purnia?', a: 'Urologists on Doctor Dekho practise in Line Bazar and nearby. Open a doctor to see the clinic and timings.' }],
+      note: '27 urology searches for Purnia sit on page two (position about 18).', byName: 'Tasquil Noori (via Claude)', at: now(),
+    },
+  },
+];
+
+const SPECS = ['urology', 'neurology', 'pediatrics', 'orthopedics', 'gynecology'];
+
+const row = (p: Place, figures: Partial<CoverageRow>): CoverageRow => ({
+  city: p.city, state: p.state, area: p.area, path: p.areaSlug ? `${p.cityId}/${p.areaSlug}` : p.cityId, served: p.isActive,
+  doctors: p.area ? null : 0, pages: 0, conditionPages: 0, impressions: 0, clicks: 0, position: null, status: 'good', advice: '', cells: SPECS.map(s => ({
+    specialty: s, path: `/specialties/${s}/${p.areaSlug ? `${p.cityId}/${p.areaSlug}` : p.cityId}`, exists: false, impressions: 0, clicks: 0, position: null,
+    hasPageText: false,
+  })), ...figures,
+});
+
+const coverage = (): Coverage => {
+  const rows = places.map(p => {
+    if (p.city === 'Purnea' && !p.area) {
+      const r = row(p, { doctors: 9, pages: 4, conditionPages: 3, impressions: 1180, clicks: 9, position: 17.4, status: 'page-two', advice: 'Shown 1180 times at position 17.4: on page two. Add page text (intro and questions) to the busiest pages.' });
+      r.cells[0] = { ...r.cells[0], exists: true, impressions: 320, clicks: 1, position: 18.3 };
+      r.cells[1] = { ...r.cells[1], exists: true, impressions: 40, clicks: 2, position: 9.1 };
+      r.cells[2] = { ...r.cells[2], exists: true };
+      r.cells[4] = { ...r.cells[4], exists: true, impressions: 12, clicks: 0, position: 21 };
+      return r;
+    }
+    if (p.city === 'Kishanganj' && !p.area) return row(p, { doctors: 6, pages: 3, conditionPages: 2, impressions: 210, clicks: 6, position: 7.5, status: 'good', advice: 'Doing well. Keep adding doctors and reviews.' });
+    if (p.area === 'Line Bazar') return row(p, { pages: 1, status: 'not-shown', advice: 'Pages exist but Google has not shown them in 28 days. Link to them from doctor pages and articles, and check they are indexed.' });
+    if (p.area) return row(p, { status: 'no-pages', advice: `No doctor's address names ${p.area} yet. Add the area to the addresses of doctors who practise there.` });
+    return row(p, { status: 'no-doctors', advice: `No doctors are listed in ${p.city} yet. Add the town's doctors in Unclaimed doctors; Doctor Dekho makes the pages once a doctor is there.` });
+  });
+  return { site: 'doctordekho', specialties: SPECS, rows, sitemapPages: 412, sitemapRead: true, from: '2026-11-16', to: '2026-12-13' };
+};
+
+const fixes = (): FixItem[] => [
+  ...pages.filter(p => p.draft).map(p => ({ kind: 'draft-waiting', priority: 1, path: p.path, impressions: 0, title: `Page text waiting to go live: ${p.path}`, detail: `Drafted by ${p.draft!.byName}.`, action: 'Read it in Page text, then apply or discard it.' })),
+  { kind: 'duplicate-doctor', priority: 1, path: '/doctors/dr-asif-iqbal-neurology-purnea--9b82c587', otherPath: '/doctors/dr-asif-iqbal-neurology-purnea', impressions: 114, title: 'Two pages for Dr Asif Iqbal Neurology Purnea', detail: 'Google sees 2 addresses for the same doctor and splits the ranking between them.', action: 'In Unclaimed doctors, link the listing to the doctor’s hospital profile.' },
+  { kind: 'page-two', priority: 2, path: '/doctors/dr-md-taquedis-noori-urology-purnea--f7445125', impressions: 926, position: 18.3, title: 'On page two: /doctors/dr-md-taquedis-noori-urology-purnea--f7445125', detail: 'Shown 926 times in 28 days at position 18.3, with 3 clicks.', action: 'Write page text for it: a title with the search phrase and the town, an intro and the questions people ask.' },
+  { kind: 'no-doctors', priority: 3, path: 'katihar-bihar', impressions: 0, title: 'No doctors listed in Katihar', detail: 'No doctors are listed in Katihar yet.', action: 'Add the town’s doctors in Unclaimed doctors.' },
+];
+
+const findPage = (site: Site, path: string): PageText =>
+  pages.find(p => p.site === site && p.path === path) ?? { site, path, url: `https://doctordekho.nexeagle.com${path}`, faq: [] };
+
+export const mockWebsite = {
+  today: (site: Site): Promise<WebsiteToday> => wait({
+    site, impressions: 1995, previousImpressions: 948, clicks: 20, position: 23, draftsWaiting: pages.filter(p => p.draft).length,
+    placesServed: places.filter(p => !p.area && p.isActive).length, placesWithoutPages: 3, tasks: fixes(),
+  }),
+  coverage: () => wait(coverage()),
+  fixes: () => wait(fixes()),
+  places: (site: Site) => wait(places.filter(p => p.site === site).sort((a, b) => a.sortOrder - b.sortOrder)),
+  addPlace: async (p: PlaceSave): Promise<Place> => {
+    const city = (p.city ?? '').trim();
+    const area = p.area?.trim() || null;
+    if (!city || !p.state) throw Object.assign(new Error('Give the town and its state.'), { response: { status: 400, data: { message: 'Give the town and its state.' } } });
+    if (places.some(x => x.city === city && (x.area ?? null) === area)) throw Object.assign(new Error('dup'), { response: { status: 409, data: { message: 'That place is already on the list.' } } });
+    const added: Place = { placeId: `p-${places.length + 1}`, site: p.site ?? 'doctordekho', city, state: p.state, area, alsoKnownAs: p.alsoKnownAs ?? null, isActive: true, sortOrder: p.sortOrder ?? 100, cityId: `${slug(city)}-${slug(p.state)}`, areaSlug: area ? slug(area) : null, updatedByName: 'You', updatedAt: now() };
+    places = [...places, added];
+    return wait(added);
+  },
+  updatePlace: async (id: string, p: PlaceSave) => {
+    places = places.map(x => (x.placeId === id ? { ...x, ...(p.isActive != null ? { isActive: p.isActive } : {}), ...(p.alsoKnownAs !== undefined ? { alsoKnownAs: p.alsoKnownAs } : {}), updatedAt: now() } : x));
+    return wait(places.find(x => x.placeId === id)!);
+  },
+  pages: (site: Site) => wait(pages.filter(p => p.site === site)),
+  page: (site: Site, path: string) => wait(findPage(site, path)),
+  saveDraft: async (s: PageTextSave) => {
+    const cur = findPage(s.site, s.path);
+    const next: PageText = { ...cur, mainKeyword: s.mainKeyword ?? cur.mainKeyword, draft: { title: s.title, description: s.description, intro: s.intro, faq: s.faq ?? [], note: s.note, byName: 'You', at: now() } };
+    pages = [next, ...pages.filter(p => !(p.site === s.site && p.path === s.path))];
+    return wait(next);
+  },
+  apply: async (site: Site, path: string) => {
+    const cur = findPage(site, path);
+    const next: PageText = { ...cur, title: cur.draft?.title, description: cur.draft?.description, intro: cur.draft?.intro, faq: cur.draft?.faq ?? [], liveAt: now(), liveByName: 'You', draft: null };
+    pages = pages.map(p => (p.site === site && p.path === path ? next : p));
+    return wait(next);
+  },
+  discard: async (site: Site, path: string) => {
+    const cur = findPage(site, path);
+    const next: PageText = { ...cur, draft: null };
+    pages = cur.liveAt ? pages.map(p => (p.site === site && p.path === path ? next : p)) : pages.filter(p => !(p.site === site && p.path === path));
+    return wait(next);
+  },
+  check: (url: string, keyword?: string): Promise<PageCheck> => wait({
+    url: url.startsWith('/') ? `https://doctordekho.nexeagle.com${url}` : url, status: 200, milliseconds: 840, bytes: 182_000,
+    title: 'Urology doctors in Purnea, Bihar | Doctor Dekho', description: 'Find urology doctors in Purnea, Bihar. Book appointments online.',
+    canonical: url, headings: ['H1: Urology doctors in Purnea'], schemaTypes: ['ItemList', 'BreadcrumbList'], words: 180, internalLinks: 24, noIndex: false, passed: 7,
+    checks: [
+      { name: 'Page answers', pass: true, advice: 'The page answers normally.' },
+      { name: 'Indexable', pass: true, advice: 'Google is allowed to index it.' },
+      { name: 'Title length', pass: true, advice: 'The title is 48 characters. 30 to 60 shows in full on Google.' },
+      { name: 'Description length', pass: false, advice: 'The description is 66 characters. 120 to 160 is what Google shows.' },
+      ...(keyword ? [{ name: 'Keyword in the title', pass: false, advice: `Use "${keyword}" in the title.` }] : []),
+      { name: 'One main heading', pass: true, advice: 'One H1 heading.' },
+      { name: 'Structured data', pass: true, advice: 'Found: ItemList, BreadcrumbList.' },
+      { name: 'Enough text', pass: false, advice: 'About 180 words. Local pages rank better with a short intro and answers to common questions (300 or more words).' },
+      { name: 'Loads quickly', pass: true, advice: 'The server answered in 840 ms.' },
+    ],
+  }),
+};

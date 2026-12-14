@@ -1,0 +1,66 @@
+/* Marketing → Manage Website. Builds on the Health Wiki, WhatsApp, Google and Keywords styles. */
+
+.ws-tasks { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 8px; }
+.ws-task { display: flex; gap: 12px; align-items: flex-start; justify-content: space-between; padding: 10px 12px; border: 1px solid var(--hw-border, #e5e7eb); border-radius: 10px; border-left-width: 4px; }
+.ws-task.ws-p1 { border-left-color: #dc2626; }
+.ws-task.ws-p2 { border-left-color: #d97706; }
+.ws-task.ws-p3 { border-left-color: #94a3b8; }
+.ws-task-main { display: flex; flex-direction: column; gap: 3px; min-width: 0; }
+.ws-task-main b { overflow-wrap: anywhere; }
+.ws-kind { align-self: flex-start; font-size: 11px; font-weight: 600; padding: 1px 7px; border-radius: 999px; background: #eef2ff; color: #3730a3; }
+.ws-k-duplicate-doctor, .ws-k-draft-waiting { background: #fee2e2; color: #991b1b; }
+.ws-k-page-two, .ws-k-low-clicks { background: #fef3c7; color: #92400e; }
+
+.ws-scroll { overflow-x: auto; }
+.ws-cov td, .ws-cov th { white-space: nowrap; }
+.ws-cov .ws-area td:first-child { padding-left: 22px; }
+.ws-off { opacity: .55; }
+.ws-open { display: inline-flex; align-items: center; gap: 4px; background: none; border: 0; padding: 0; cursor: pointer; color: inherit; font: inherit; }
+.ws-detail td { white-space: normal; background: #f8fafc; }
+.ws-cells { display: grid; grid-template-columns: repeat(auto-fill, minmax(170px, 1fr)); gap: 8px; margin-top: 6px; }
+.ws-cell { display: flex; flex-direction: column; gap: 2px; padding: 8px; border: 1px dashed #cbd5e1; border-radius: 8px; }
+.ws-cell.on { border-style: solid; background: #fff; }
+
+.ws-st { display: inline-block; font-size: 12px; font-weight: 600; padding: 1px 8px; border-radius: 999px; }
+.ws-bad { background: #fee2e2; color: #991b1b; }
+.ws-warn { background: #fef3c7; color: #92400e; }
+.ws-ok { background: #dcfce7; color: #166534; }
+.ws-muted { background: #f1f5f9; color: #475569; }
+
+.ws-grow { flex: 1 1 260px; }
+.ws-link, .ws-linkbtn { background: none; border: 0; padding: 0; cursor: pointer; color: var(--hw-accent, #4f46e5); font: inherit; text-align: left; overflow-wrap: anywhere; }
+.ws-link[aria-pressed="true"] { font-weight: 700; }
+.ws-break { overflow-wrap: anywhere; }
+.ws-editor { min-width: 0; }
+.ws-over { color: #b91c1c; font-style: normal; font-weight: 600; }
+.ws-faq { display: grid; grid-template-columns: 1fr auto; gap: 6px; margin-bottom: 8px; }
+.ws-faq textarea { grid-column: 1 / 2; }
+.ws-faq button { grid-row: 1 / 3; grid-column: 2; align-self: start; }
+
+.ws-serp { display: flex; flex-direction: column; gap: 2px; padding: 10px 12px; border: 1px solid #e5e7eb; border-radius: 10px; margin: 8px 0 12px; background: #fff; }
+.ws-serp-url { font-size: 12px; color: #4b5563; overflow-wrap: anywhere; }
+.ws-serp-title { color: #1a0dab; font-size: 17px; line-height: 1.3; }
+.ws-serp-desc { font-size: 13px; color: #4b5563; }
+
+.ws-places { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 10px; }
+.ws-places > li { padding: 10px 12px; border: 1px solid #e5e7eb; border-radius: 10px; }
+.ws-areas { list-style: none; margin: 6px 0 0; padding: 0 0 0 14px; display: flex; flex-direction: column; gap: 4px; }
+.ws-areas li { display: flex; justify-content: space-between; gap: 8px; font-size: 14px; }
+
+.ws-checkform { align-items: flex-end; }
+.ws-dl { display: grid; grid-template-columns: max-content 1fr; gap: 4px 12px; margin: 8px 0 12px; font-size: 14px; }
+.ws-dl dt { color: #64748b; }
+.ws-dl dd { margin: 0; overflow-wrap: anywhere; }
+.ws-checks { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 6px; }
+.ws-checks li { display: flex; gap: 8px; align-items: flex-start; }
+.ws-bad-ic { color: #dc2626; flex: none; margin-top: 2px; }
+
+@media (prefers-color-scheme: dark) {
+  .ws-detail td { background: transparent; }
+  .ws-serp, .ws-cell.on { background: transparent; }
+  .ws-serp-title { color: #8ab4f8; }
+}
+
+@media (max-width: 640px) {
+  .ws-task { flex-direction: column; }
+}

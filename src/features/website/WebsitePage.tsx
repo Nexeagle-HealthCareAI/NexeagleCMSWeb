@@ -1,0 +1,83 @@
+import { useState } from 'react';
+import { Link, NavLink, Navigate, useParams } from 'react-router-dom';
+import { BookOpen, Globe, Search } from 'lucide-react';
+import { useAuthStore } from '../../store/useAuthStore';
+import '../healthWiki/healthWiki.css';
+import '../whatsapp/whatsapp.css';
+import '../social/social.css';
+import '../google/google.css';
+import '../keywords/keywords.css';
+import './website.css';
+import { WEBSITE_MOCK, websiteCan } from './access';
+import type { Site } from './types';
+import TodayTab from './components/TodayTab';
+import CoverageTab from './components/CoverageTab';
+import PagesTab from './components/PagesTab';
+import PlacesTab from './components/PlacesTab';
+import CheckTab from './components/CheckTab';
+
+// Marketing → Manage Website: everything for Doctor Dekho and nexeagle.com search in one place. Today's work, how each
+// town and market is covered, the text of each page (drafted by the team or Claude, applied by a person), the places
+// served and a page check. Keywords and the Health Wiki stay where they are, one click away.
+// Plan: project doc claude/cms-marketing-tab-plan.md.
+
+export const WEBSITE_TABS = [
+  { id: 'today', label: 'Today' },
+  { id: 'coverage', label: 'Local coverage' },
+  { id: 'pages', label: 'Page text' },
+  { id: 'places', label: 'Places' },
+  { id: 'check', label: 'Check a page' },
+] as const;
+type TabId = (typeof WEBSITE_TABS)[number]['id'];
+
+const KEY = 'cms.website.site';
+const remembered = (): Site => { try { return localStorage.getItem(KEY) === 'nexeagle' ? 'nexeagle' : 'doctordekho'; } catch { return 'doctordekho'; } };
+
+export default function WebsitePage() {
+  const { tab } = useParams<{ tab?: string }>();
+  const perms = useAuthStore(s => s.permissions) || [];
+  const can = websiteCan(perms);
+  const [site, setSite] = useState<Site>(remembered());
+  const pick = (s: Site) => { setSite(s); try { localStorage.setItem(KEY, s); } catch { /* private window */ } };
+
+  if (tab && !WEBSITE_TABS.some(t => t.id === tab)) return <Navigate to="/website" replace />;
+  const current: TabId = (tab as TabId) || 'today';
+
+  return (
+    <div className="hw-page wa-page sc-page gg-page kw-page ws-page">
+      <div className="hw-top">
+        <div>
+          <h1 className="hw-h1"><Globe size={24} /> Manage Website</h1>
+          <p className="hw-sub">
+            Hyperlocal search for Doctor Dekho and nexeagle.com: what to do today, each town’s pages, page text and the places served.
+            {WEBSITE_MOCK && <span className="hw-tag">Example data</span>}
+          </p>
+        </div>
+        <div className="wa-row kw-gap6 gg-wrap">
+          <div className="sc-seg" role="group" aria-label="Website">
+            {(['doctordekho', 'nexeagle'] as Site[]).map(s => (
+              <button key={s} type="button" className={site === s ? 'on' : ''} aria-pressed={site === s} onClick={() => pick(s)}>{s === 'doctordekho' ? 'Doctor Dekho' : 'nexeagle.com'}</button>
+            ))}
+          </div>
+          <Link className="hw-btn" to="/keywords"><Search size={14} /> Keywords</Link>
+          <Link className="hw-btn" to="/health-wiki"><BookOpen size={14} /> Health Wiki</Link>
+        </div>
+      </div>
+
+      <div className="hw-panel">
+        <nav className="hw-tabs" aria-label="Manage Website">
+          {WEBSITE_TABS.map(t => (
+            <NavLink key={t.id} to={t.id === 'today' ? '/website' : `/website/${t.id}`} end className={() => `hw-tab${current === t.id ? ' on' : ''}`}>{t.label}</NavLink>
+          ))}
+        </nav>
+        <div className="wa-body">
+          {current === 'today' && <TodayTab key={site} site={site} />}
+          {current === 'coverage' && <CoverageTab key={site} site={site} />}
+          {current === 'pages' && <PagesTab key={site} site={site} can={can} />}
+          {current === 'places' && <PlacesTab key={site} site={site} can={can} />}
+          {current === 'check' && <CheckTab />}
+        </div>
+      </div>
+    </div>
+  );
+}
