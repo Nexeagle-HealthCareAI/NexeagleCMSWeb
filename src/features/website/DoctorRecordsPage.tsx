@@ -109,6 +109,7 @@ export default function DoctorRecordsPage() {
   const [town, setTown] = useState('');
   const [speciality, setSpeciality] = useState('');
   const [gapsOnly, setGapsOnly] = useState(false);
+  const [archived, setArchived] = useState(false);
   const [sort, setSort] = useState<{ key: SortKey; up: boolean }>({ key: 'town', up: true });
   const [panel, setPanel] = useState<'add' | 'import' | null>(null);
   const [fromPlace, setFromPlace] = useState<DoctorRecordRow | null>(null);
@@ -130,16 +131,18 @@ export default function DoctorRecordsPage() {
     const digits = words.replace(/\D/g, '');
     const list = rows.filter(r =>
       (sources.length === 0 || sources.includes(r.source)) && (!town || r.town === town) && (!speciality || r.speciality === speciality) &&
+      (archived || r.status !== 'Archived') &&
       (!gapsOnly || r.gaps.length > 0 || SHEET_COLUMNS.slice(0, 4).some(c => r.source !== 'Google' && !r[c.key])) &&
       (!words || [r.name, r.qualifications, r.speciality, r.clinic, r.address, r.town, r.pincode, r.note].some(v => v?.toLowerCase().includes(words)) ||
         (digits.length >= 4 && (r.phone ?? '').replace(/\D/g, '').includes(digits))));
-    const val = (r: DoctorRecordRow) => (r[sort.key] ?? '').toString().toLowerCase();
+    // Names sort by the name itself, not by how "Dr" was written.
+    const val = (r: DoctorRecordRow) => { const v = (r[sort.key] ?? '').toString().toLowerCase(); return sort.key === 'name' ? v.replace(/^dr\.?\s*/, '') : v; };
     return [...list].sort((a, b) => {
       const x = val(a); const y = val(b);
       if (!x && y) return 1; if (x && !y) return -1;
       return (sort.up ? 1 : -1) * x.localeCompare(y, 'en', { numeric: true });
     });
-  }, [rows, tile, town, speciality, gapsOnly, q, sort]);
+  }, [rows, tile, town, speciality, gapsOnly, archived, q, sort]);
 
   const hospitals = useMemo(() => {
     const map = new Map<string, { name: string; town: string | null; address: string | null; phone: string | null; doctors: number; specialities: Set<string> }>();
@@ -249,6 +252,7 @@ export default function DoctorRecordsPage() {
           <select aria-label="Town" value={town} onChange={e => setTown(e.target.value)}><option value="">Town: all</option>{towns.map(t => <option key={t}>{t}</option>)}</select>
           <select aria-label="Speciality" value={speciality} onChange={e => setSpeciality(e.target.value)}><option value="">Speciality: all</option>{specialities.map(t => <option key={t}>{t}</option>)}</select>
           <button type="button" className={`hw-btn${gapsOnly ? ' dr-gaps-on' : ''}`} aria-pressed={gapsOnly} onClick={() => setGapsOnly(g => !g)}>Only rows with gaps</button>
+          {rows.some(r => r.status === 'Archived') && <button type="button" className="hw-btn" aria-pressed={archived} onClick={() => setArchived(a => !a)}>{archived ? 'Hide archived' : 'Show archived'}</button>}
           <button className="hw-btn" onClick={() => void load()} aria-label="Refresh"><RefreshCw size={14} /></button>
         </div>
         {error && <p className="hw-err">{error}</p>}
