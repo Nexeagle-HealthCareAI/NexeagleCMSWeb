@@ -103,7 +103,10 @@ export default function ProgressTab({ site }: { site: Site; can: WebsiteCan }) {
   if (error && !data) return <p className="hw-err wa-pad">{error}</p>;
   if (!data) return <p className="hw-muted wa-pad">Loading…</p>;
   const h = data.headline;
-  const chartTowns = data.weeks.length ? [...new Set(data.weeks.flatMap(w => w.towns.map(t => t.town)))].slice(0, COLOURS.length) : [];
+  // The towns with the most impressions across the weeks shown; towns never shown on Google are left out.
+  const shownByTown = new Map<string, number>();
+  for (const w of data.weeks) for (const t of w.towns) shownByTown.set(t.town, (shownByTown.get(t.town) ?? 0) + t.impressions);
+  const chartTowns = [...shownByTown].filter(([, v]) => v > 0).sort((a, b) => b[1] - a[1]).map(([t]) => t).slice(0, COLOURS.length);
 
   return (
     <div className="wa-pad pg">
@@ -132,7 +135,7 @@ export default function ProgressTab({ site }: { site: Site; can: WebsiteCan }) {
             <div className="pg-aside">
               <b>Health week by week</b>
               {data.weeks.filter(w => w.pagesInGoogle != null || w.healthProblems != null).map(w => (
-                <span key={w.to}>{day(w.to)}: {w.pagesInGoogle != null ? `${w.pagesInGoogle} in Google` : ''}{w.pagesInGoogle != null && w.healthProblems != null ? ', ' : ''}{w.healthProblems != null ? `${w.healthProblems} problems` : ''}</span>
+                <span key={w.to}>{day(w.healthDay ?? w.to)}:{w.pagesInGoogle != null ? `${w.pagesInGoogle} in Google` : ''}{w.pagesInGoogle != null && w.healthProblems != null ? ', ' : ''}{w.healthProblems != null ? `${w.healthProblems} problems` : ''}</span>
               ))}
               <span className="hw-muted">A fix shows up as more pages in Google and fewer problems.</span>
             </div>

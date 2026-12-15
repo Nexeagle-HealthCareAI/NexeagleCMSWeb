@@ -290,7 +290,7 @@ export interface GoogleDoctorSearch { town: string; searches: number; found: num
 
 // ── Progress (CMS script 54): is the SEO work paying off, week by week ──────────────────────────
 export interface ProgressTownWeek { town: string; impressions: number; clicks: number; pageOne: number; position: number | null; }
-export interface ProgressWeek { from: string; to: string; towns: ProgressTownWeek[]; pagesInGoogle: number | null; healthProblems: number | null; }
+export interface ProgressWeek { from: string; to: string; towns: ProgressTownWeek[]; pagesInGoogle: number | null; healthProblems: number | null; healthDay?: string | null; }
 export interface ProgressHeadline {
   clicks: number; previousClicks: number; impressions: number; previousImpressions: number; pageOne: number; previousPageOne: number; top3: number;
   appointments: number | null; appointmentsNote: string | null;
