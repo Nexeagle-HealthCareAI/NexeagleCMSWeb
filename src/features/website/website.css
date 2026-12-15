@@ -234,3 +234,33 @@ button.wa-tile { text-align: left; cursor: pointer; font: inherit; }
 .pg-note { background: #fffbeb; border: 1px solid #fde68a; border-radius: 10px; padding: 10px 12px; font-size: 13px; color: #78350f; display: flex; flex-direction: column; gap: 4px; }
 .pg-gaps { display: grid; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); gap: 12px; }
 .pg-gap { border: 1px solid #e5e7eb; border-radius: 10px; padding: 12px; display: flex; flex-direction: column; gap: 4px; }
+
+/* Doctor Dekho → Doctor records: a sheet like Excel. The header row and the first column stay in view while scrolling. */
+.dr-wrap { overflow: auto; max-height: 70vh; border: 1px solid var(--hw-border, #d1d5db); border-radius: 10px; margin: 12px 0; background: var(--hw-card, #fff); }
+.dr-sheet { border-collapse: separate; border-spacing: 0; width: 100%; min-width: 1380px; font-size: 13px; }
+.dr-sheet td:nth-child(7), .dr-sheet td:nth-child(8) { white-space: nowrap; }
+.dr-sheet td:last-child { min-width: 200px; }
+.dr-sheet select { max-width: 100%; }
+.dr-sheet th, .dr-sheet td { padding: 6px 8px; border-right: 1px solid var(--hw-border, #e5e7eb); border-bottom: 1px solid var(--hw-border, #e5e7eb); text-align: left; vertical-align: top; }
+.dr-sheet thead th { position: sticky; top: 0; z-index: 2; background: #f3f4f6; font-size: 12px; white-space: nowrap; padding: 0; }
+.dr-sheet tbody th { position: sticky; left: 0; z-index: 1; background: var(--hw-card, #fff); font-weight: 600; min-width: 170px; }
+.dr-sheet thead th:first-child { left: 0; z-index: 3; }
+.dr-sheet tbody tr:hover td, .dr-sheet tbody tr:hover th { background: #f8fafc; }
+.dr-sort { display: flex; align-items: center; gap: 4px; width: 100%; min-height: 34px; padding: 6px 8px; border: 0; background: none; font: 600 12px inherit; color: #374151; cursor: pointer; text-align: left; }
+.dr-cell { display: block; width: 100%; min-height: 24px; border: 0; background: none; padding: 0; font: inherit; color: inherit; text-align: left; cursor: text; }
+.dr-cell:hover { outline: 1px dashed #a5b4fc; }
+.dr-input { width: 100%; box-sizing: border-box; font: inherit; padding: 3px 4px; border: 0; outline: 2px solid var(--hw-accent, #4f46e5); border-radius: 2px; }
+.dr-blank { color: #6b7280; }
+.dr-missing { background: #fffbeb; color: #92400e; }
+.dr-gap { color: #92400e; }
+.dr-google th, .dr-google td { color: #4b5563; }
+.dr-from-google { font-style: italic; color: #4b5563; }
+.dr-mini { min-height: 28px; padding: 2px 8px; font-size: 12px; margin-top: 4px; }
+.dr-gaps-on { background: #fffbeb; border-color: #fcd34d; color: #92400e; }
+.dr-src { display: inline-block; padding: 1px 8px; border-radius: 999px; font-size: 12px; font-weight: 600; background: #f3f4f6; color: #374151; white-space: nowrap; }
+.dr-src-DoctorDekho, .dr-src-Unclaimed { background: #e0e7ff; color: #3730a3; }
+.dr-src-Call, .dr-src-Import, .dr-src-Manual { background: #dcfce7; color: #166534; }
+.dr-form { border: 1px solid var(--hw-border, #e5e7eb); border-radius: 12px; padding: 12px 14px; margin-bottom: 12px; display: flex; flex-direction: column; gap: 8px; }
+.dr-form-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(200px, 1fr)); gap: 0 12px; }
+.dr-form textarea { width: 100%; box-sizing: border-box; font: 13px ui-monospace, monospace; }
+.dr-wide { grid-column: 1 / -1; }

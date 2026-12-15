@@ -14,6 +14,7 @@ import RadCentreDetails from './features/radCenters/pages/RadCentreDetails';
 import DoctorsPage from './features/doctors/pages/DoctorsPage';
 import UnclaimedListPage from './features/unclaimed/UnclaimedListPage';
 import GoogleDoctorsPage from './features/website/GoogleDoctorsPage';
+import DoctorRecordsPage from './features/website/DoctorRecordsPage';
 import UnclaimedDoctorPage from './features/unclaimed/UnclaimedDoctorPage';
 import DoctorDekhoTodayPage from './features/unclaimed/TodayPage';
 import AddDoctorPage from './features/unclaimed/AddDoctorPage';
@@ -205,6 +206,7 @@ function App() {
             <Route path="doctors/add" element={<RequirePermission perm="unclaimed.edit"><><UnclaimedListPage /><AddDoctorPage /></></RequirePermission>} />
             <Route path="doctors/unclaimed/:id" element={<RequirePermission perm="unclaimed.view"><UnclaimedDoctorPage /></RequirePermission>} />
             <Route path="doctors/google" element={<RequirePermission perm="website.view"><GoogleDoctorsPage /></RequirePermission>} />
+            <Route path="doctors/records" element={<RequirePermission perm="website.view"><DoctorRecordsPage /></RequirePermission>} />
             <Route path="doctors/requests" element={<RequirePermission perm="unclaimed.view"><RequestsPage /></RequirePermission>} />
             <Route path="doctors/help-calls" element={<RequirePermission perm="unclaimed.view"><HelpCallsPage /></RequirePermission>} />
             <Route path="doctors/follow-ups" element={<RequirePermission perm="unclaimed.view"><FollowUpsPage /></RequirePermission>} />

@@ -3,6 +3,7 @@ import type {
   IndexNow, Place, PlaceSave, Ranks, SeoReport, Site, SiteHealth, WebsiteToday, WorkPage,
   GoogleDoctorLead, GoogleDoctorLeadSave, GoogleDoctorLeads, GoogleDoctorSearch, GoogleLeadStatus,
   Progress,
+  DoctorRecords, DoctorRecordRow, DoctorRecordSave,
 } from '../types';
 
 // Example data for Manage Website (VITE_WEBSITE_MOCK=true and the tests). Figures are made up.
@@ -316,8 +317,53 @@ const progressFor = (site: Site, town: string | null): Progress => {
   };
 };
 
+// Doctor records: example rows only (made-up names and numbers).
+const REC_STATUSES: Record<string, string> = { Confirmed: 'Confirmed on call', ToCheck: 'To check', Added: 'On Doctor Dekho', NotListing: 'Does not want to be listed', Archived: 'Archived' };
+const REC_SOURCES: Record<string, string> = { DoctorDekho: 'Doctor Dekho', Unclaimed: 'Unclaimed', Call: 'Confirmed on call', Import: 'Imported', Manual: 'Added by hand', Google: 'Google, to call' };
+const recRow = (r: Partial<DoctorRecordRow> & { id: string; source: DoctorRecordRow['source'] }): DoctorRecordRow => ({
+  kind: 'Doctor', name: null, qualifications: null, speciality: null, clinic: null, address: null, town: null, pincode: null, phone: null,
+  status: 'Added', statusLabel: 'On Doctor Dekho', gaps: [], note: null, placeId: null, pageUrl: null, editable: false, updatedByName: null, updatedAt: '2026-12-15T07:00:00Z',
+  sourceLabel: REC_SOURCES[r.source], ...r,
+});
+const RECORD_SEED: DoctorRecordRow[] = [
+  recRow({ id: 'dd:d1', source: 'DoctorDekho', name: 'Dr Example One (example)', qualifications: 'MBBS, MCh Urology', speciality: 'Urology', clinic: 'Example Hospital (example)', address: 'Line Bazar', town: 'Purnia', pincode: '854301', phone: '90000 00001', pageUrl: 'https://doctordekho.nexeagle.com/doctors/dr-example-one' }),
+  recRow({ id: 'dd:d2', source: 'DoctorDekho', name: 'Dr Example Two (example)', qualifications: 'MBBS, DCH', speciality: 'Paediatrics', clinic: 'Example Child Clinic (example)', address: 'Lehra Chowk', town: 'Kishanganj', pincode: '855107', phone: '90000 00002', gaps: ['Photo', 'About'], pageUrl: 'https://doctordekho.nexeagle.com/doctors/dr-example-two' }),
+  recRow({ id: 'rec:00000000-0000-0000-0000-000000000001', source: 'Call', name: 'Dr Example Three (example)', qualifications: 'MBBS, MS', speciality: 'Gynaecology', clinic: 'Example Nursing Home (example)', town: 'Purnia', phone: '90000 00003', status: 'Confirmed', statusLabel: 'Confirmed on call', editable: true, updatedByName: 'You (example)' }),
+  recRow({ id: 'g:place-1', source: 'Google', kind: 'Hospital', speciality: 'Hospital', town: 'Katihar', placeId: 'place-1', status: 'ToCall', statusLabel: 'To call' }),
+];
+const recordsData = (): DoctorRecords => {
+  const counts: Record<string, number> = { All: records.length };
+  for (const r of records) counts[r.source] = (counts[r.source] ?? 0) + 1;
+  return { rows: records, counts, statuses: REC_STATUSES, sources: REC_SOURCES, placesConfigured: true };
+};
+const recFrom = (id: string, s: DoctorRecordSave, source: DoctorRecordRow['source']): DoctorRecordRow => recRow({
+  id, source, kind: s.kind ?? 'Doctor', name: s.name, qualifications: s.qualifications ?? null, speciality: s.speciality ?? null, clinic: s.clinic ?? null,
+  address: s.address ?? null, town: s.town ?? null, pincode: s.pincode ?? null, phone: s.phone ?? null, placeId: s.placeId ?? null, note: s.note ?? null,
+  status: s.status ?? 'Confirmed', statusLabel: REC_STATUSES[s.status ?? 'Confirmed'], editable: true, updatedByName: 'You (example)', updatedAt: new Date().toISOString(),
+});
+let records: DoctorRecordRow[] = structuredClone(RECORD_SEED);
+export const resetMockRecords = () => { records = structuredClone(RECORD_SEED); };
+
 export const mockWebsite = {
   ...seoMock,
+  doctorRecords: (): Promise<DoctorRecords> => wait(recordsData()),
+  addDoctorRecord: (save: DoctorRecordSave): Promise<DoctorRecordRow> => {
+    if (!save.name?.trim()) return Promise.reject(Object.assign(new Error('no'), { response: { status: 400, data: { message: "Give the doctor's or hospital's name." } } }));
+    const row = recFrom(`rec:x${records.length}`, save, save.placeId ? 'Call' : 'Manual');
+    records = [...records.filter(r => !(save.placeId && r.placeId === save.placeId && r.source === 'Google')), row];
+    return wait(row);
+  },
+  saveDoctorRecord: (id: string, save: DoctorRecordSave): Promise<DoctorRecordRow> => {
+    const old = records.find(r => r.id === `rec:${id}`)!;
+    const row = recFrom(old.id, save, old.source);
+    records = records.map(r => (r.id === old.id ? row : r));
+    return wait(row);
+  },
+  importDoctorRecords: (rows: DoctorRecordSave[]) => {
+    rows.forEach((r, i) => { records = [...records, recFrom(`rec:x${records.length + i}`, r, 'Import')]; });
+    return wait({ result: { added: rows.length, same: 0, problems: [] }, message: `Added ${rows.length} row(s).` });
+  },
+  googlePlace: (placeId: string) => wait(placeId ? { name: 'Example Hospital, Katihar (example)', address: 'Station Road, Katihar (example)', phone: '090000 00099', mapsUrl: null, website: null, hours: [], closedForGood: false } : null),
   progress: (site: Site, town: string | null): Promise<Progress> => wait(progressFor(site, town)),
   googleDoctors: (town: string, status: string, page: number): Promise<GoogleDoctorLeads> => {
     const t = LEAD_TOWNS.find(x => x[0] === town)?.[1];
