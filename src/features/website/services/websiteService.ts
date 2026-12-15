@@ -3,6 +3,7 @@ import { WEBSITE_MOCK } from '../access';
 import type {
   AiCheck, AiCheckSave, DoctorListingSave, AiSearch, ConditionName, Coverage, DoctorPresence, DoctorPresenceList, FixItem, ListingStatus, PageCheck, PageText, PageTextSave, Place, PlaceSave,
   IndexNow, Ranks, SeoReport, Site, SiteHealth, WebsiteToday, WorkPage, GoogleDoctorLeads, GoogleDoctorLead, GoogleDoctorLeadSave, GoogleDoctorSearch, Progress,
+  DoctorRecords, DoctorRecordRow, DoctorRecordSave, DoctorRecordImportResult, GooglePlaceNow,
 } from '../types';
 import { mockWebsite } from './mockWebsite';
 
@@ -38,6 +39,15 @@ const real = {
     return { result: r.data.data as GoogleDoctorSearch, message: r.data.message as string };
   },
   saveGoogleDoctor: async (placeId: string, save: GoogleDoctorLeadSave) => d<GoogleDoctorLead>(await api.put(`${W}/google-doctors/${encodeURIComponent(placeId)}`, save)),
+  doctorRecords: async () => d<DoctorRecords>(await api.get(`${W}/doctor-records`, { timeout: 60_000 })),
+  addDoctorRecord: async (save: DoctorRecordSave) => d<DoctorRecordRow>(await api.post(`${W}/doctor-records`, save)),
+  /** id is the row's id without "rec:". */
+  saveDoctorRecord: async (id: string, save: DoctorRecordSave) => d<DoctorRecordRow>(await api.put(`${W}/doctor-records/${encodeURIComponent(id)}`, save)),
+  importDoctorRecords: async (rows: DoctorRecordSave[]) => {
+    const r = await api.post(`${W}/doctor-records/import`, { rows }, { timeout: 120_000 });
+    return { result: r.data.data as DoctorRecordImportResult, message: r.data.message as string };
+  },
+  googlePlace: async (placeId: string) => d<GooglePlaceNow | null>(await api.get(`${W}/doctor-records/google/${encodeURIComponent(placeId)}`)),
   ranks: async (site: Site) => d<Ranks>(await api.get(`${W}/seo/ranks`, { params: { site } })),
   progress: async (site: Site, town: string | null) => d<Progress>(await api.get(`${W}/seo/progress`, { params: { site, town: town || undefined }, timeout: 60_000 })),
   health: async (site: Site) => d<SiteHealth>(await api.get(`${W}/seo/health`, { params: { site } })),

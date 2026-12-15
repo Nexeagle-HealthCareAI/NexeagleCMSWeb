@@ -304,3 +304,20 @@ export interface Progress {
   headline: ProgressHeadline; weeks: ProgressWeek[]; towns: TownRank[]; townNames: string[]; drops: RankMove[]; dropNote: string | null;
   health: HealthArea[]; notInGoogle: number | null; notInGoogleWhy: { label: string; count: number }[]; work: ProgressWork[]; gaps: ProgressGap[];
 }
+
+// ── Doctor records (CMS script 55): every doctor and hospital the team knows, in one sheet ────────
+export type DoctorRecordSource = 'DoctorDekho' | 'Unclaimed' | 'Call' | 'Import' | 'Manual' | 'Google';
+export interface DoctorRecordRow {
+  /** dd:… a Doctor Dekho or unclaimed doctor, rec:… a row the team typed, g:… a Google place to call. */
+  id: string; source: DoctorRecordSource; sourceLabel: string; kind: 'Doctor' | 'Hospital';
+  /** Null for a Google place: its name is Google's, shown only on request and never saved. */
+  name: string | null; qualifications: string | null; speciality: string | null; clinic: string | null; address: string | null;
+  town: string | null; pincode: string | null; phone: string | null; status: string; statusLabel: string; gaps: string[];
+  note: string | null; placeId: string | null; pageUrl: string | null; editable: boolean; updatedByName: string | null; updatedAt: string | null;
+}
+export interface DoctorRecords { rows: DoctorRecordRow[]; counts: Record<string, number>; statuses: Record<string, string>; sources: Record<string, string>; placesConfigured: boolean; }
+export interface DoctorRecordSave {
+  kind?: 'Doctor' | 'Hospital'; name: string; qualifications?: string | null; speciality?: string | null; clinic?: string | null; address?: string | null;
+  town?: string | null; pincode?: string | null; phone?: string | null; placeId?: string | null; status?: string | null; note?: string | null;
+}
+export interface DoctorRecordImportResult { added: number; same: number; problems: string[]; }
