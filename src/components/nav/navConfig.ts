@@ -2,6 +2,7 @@ import type { LucideIcon } from 'lucide-react';
 import {
     Home, Building2, ScanLine, Stethoscope, LayoutDashboard, Sun, UserPlus, CreditCard, Tag, KeyRound, Calculator,
     BarChart3, TrendingUp, MessageSquare, History, BookOpen, Siren, Bot, Route, FlaskConical, UploadCloud, Moon, Users, UserCircle, ListChecks, MessageCircle, Share2, LineChart, Search, Globe, Megaphone, BadgeCheck, PenSquare,
+  MapPin,
 } from 'lucide-react';
 import { canUseHealthWiki } from '../../features/healthWiki/access';
 import { canViewWork } from '../../features/work/access';
@@ -72,6 +73,7 @@ export const NAV_GROUPS: NavGroup[] = [
             { key: 'dd-overview', label: 'Overview', to: '/doctor-dekho', icon: LayoutDashboard, allowed: has('unclaimed.view'), keywords: 'doctor dekho overview numbers requests visits funnel coverage specialty town clinics ready 1hms' },
             { key: 'dd-work', label: 'Work today', short: 'Work today', to: '/doctors/today', icon: Sun, allowed: has('unclaimed.view'), badge: 'ddwork', keywords: 'doctor dekho requests help calls follow-ups claims rechecks queue', alsoActive: ['/doctors/requests', '/doctors/help-calls', '/doctors/follow-ups', '/doctors/claims'] },
             { key: 'dd-doctors', label: 'Doctors', to: '/doctors/unclaimed', icon: Stethoscope, allowed: has('unclaimed.view'), keywords: 'doctor dekho unclaimed doctors listing profiles recheck', alsoActive: ['/doctors/unclaimed/'] },
+            { key: 'dd-google', label: 'Found on Google', short: 'On Google', to: '/doctors/google', icon: MapPin, allowed: has('website.view'), keywords: 'doctor dekho google maps call list find doctors clinics hospitals purnia kishanganj katihar onboard' },
             { key: 'dd-add', label: 'Add a doctor', short: 'Add', to: '/doctors/add', icon: UserPlus, allowed: has('unclaimed.edit'), keywords: 'doctor dekho quick add photo signboard excel import' },
             { key: 'dd-partners', label: 'Doctors on 1HMS', short: '1HMS doctors', to: '/doctors', icon: Stethoscope, allowed: anyone, exact: true, keywords: 'doctor dekho listing featured discount delist 1hms doctors' },
             { key: 'insights', label: 'Site insights', short: 'Insights', to: '/insights', icon: BarChart3, allowed: anyone, keywords: 'doctor dekho patient app site visits logins funnel searches appointments analytics' },

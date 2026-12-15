@@ -45,13 +45,15 @@ beforeEach(() => {
 describe('Doctor Dekho section', () => {
   it('is its own menu group, apart from the 1HMS and 1Rad customers', () => {
     const dd = NAV_GROUPS.find((g) => g.key === 'doctordekho')!;
-    expect(dd.items.map((i) => i.label)).toEqual(['Overview', 'Work today', 'Doctors', 'Add a doctor', 'Doctors on 1HMS', 'Site insights']);
+    expect(dd.items.map((i) => i.label)).toEqual(['Overview', 'Work today', 'Doctors', 'Found on Google', 'Add a doctor', 'Doctors on 1HMS', 'Site insights']);
     expect(dd.items.find((i) => i.key === 'dd-work')!.badge).toBe('ddwork');
     expect(NAV_GROUPS.find((g) => g.key === 'customers')!.items.map((i) => i.key)).toEqual(['hospitals', 'centres']);
     const partners = allItems(['unclaimed.view']).find((i) => i.key === 'dd-partners')!;
     expect(isItemActive(partners, '/doctors')).toBe(true);
     expect(isItemActive(partners, '/doctors/today')).toBe(false);
     expect(isItemActive(allItems(['unclaimed.view']).find((i) => i.key === 'dd-work')!, '/doctors/claims')).toBe(true);
+    expect(isItemActive(allItems(['website.view']).find((i) => i.key === 'dd-google')!, '/doctors/google')).toBe(true);
+    expect(isItemActive(partners, '/doctors/google')).toBe(false);
   });
 
   it('shows the numbers, the biggest drop, and opens Add a doctor from an empty square', async () => {

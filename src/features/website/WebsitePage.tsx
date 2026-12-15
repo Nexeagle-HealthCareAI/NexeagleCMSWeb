@@ -20,6 +20,7 @@ import RanksTab from './components/RanksTab';
 import HealthTab from './components/HealthTab';
 import AiSearchTab from './components/AiSearchTab';
 import HindiNamesTab from './components/HindiNamesTab';
+import ProgressTab from './components/ProgressTab';
 
 // Marketing → Manage Website: everything for Doctor Dekho and nexeagle.com search in one place. Today's work, how each
 // town and market is covered, the text of each page (drafted by the team or Claude, applied by a person), the places
@@ -28,6 +29,7 @@ import HindiNamesTab from './components/HindiNamesTab';
 
 export const WEBSITE_TABS = [
   { id: 'today', label: 'Today' },
+  { id: 'progress', label: 'Progress' },
   { id: 'coverage', label: 'Towns' },
   { id: 'ranks', label: 'Ranks' },
   { id: 'pages', label: 'Pages' },
@@ -82,6 +84,7 @@ export default function WebsitePage() {
         </nav>
         <div className="wa-body">
           {current === 'today' && <TodayTab key={site} site={site} can={can} />}
+          {current === 'progress' && <ProgressTab key={site} site={site} can={can} />}
           {current === 'coverage' && <CoverageTab key={site} site={site} can={can} />}
           {current === 'pages' && <PagesTab key={site} site={site} can={can} />}
           {current === 'doctors' && <DoctorsTab key={site} site={site} can={can} />}

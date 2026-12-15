@@ -2,7 +2,7 @@ import { api } from '../../../services/api';
 import { WEBSITE_MOCK } from '../access';
 import type {
   AiCheck, AiCheckSave, DoctorListingSave, AiSearch, ConditionName, Coverage, DoctorPresence, DoctorPresenceList, FixItem, ListingStatus, PageCheck, PageText, PageTextSave, Place, PlaceSave,
-  IndexNow, Ranks, SeoReport, Site, SiteHealth, WebsiteToday, WorkPage,
+  IndexNow, Ranks, SeoReport, Site, SiteHealth, WebsiteToday, WorkPage, GoogleDoctorLeads, GoogleDoctorLead, GoogleDoctorLeadSave, GoogleDoctorSearch, Progress,
 } from '../types';
 import { mockWebsite } from './mockWebsite';
 
@@ -31,7 +31,15 @@ const real = {
   saveDirectory: async (key: string, directory: string, save: DoctorListingSave) =>
     d<DoctorPresence>(await api.put(`${W}/doctors/${encodeURIComponent(key)}/listings/${encodeURIComponent(directory)}`, save)),
   refreshDoctors: async () => (await api.post(`${W}/doctors/refresh`, undefined, { timeout: 60_000 })).data.message as string,
+  googleDoctors: async (town: string, status: string, page: number) =>
+    d<GoogleDoctorLeads>(await api.get(`${W}/google-doctors`, { params: { town: town || undefined, status: status || undefined, page }, timeout: 60_000 })),
+  searchGoogleDoctors: async (town: string) => {
+    const r = await api.post(`${W}/google-doctors/search`, { town }, { timeout: 180_000 });
+    return { result: r.data.data as GoogleDoctorSearch, message: r.data.message as string };
+  },
+  saveGoogleDoctor: async (placeId: string, save: GoogleDoctorLeadSave) => d<GoogleDoctorLead>(await api.put(`${W}/google-doctors/${encodeURIComponent(placeId)}`, save)),
   ranks: async (site: Site) => d<Ranks>(await api.get(`${W}/seo/ranks`, { params: { site } })),
+  progress: async (site: Site, town: string | null) => d<Progress>(await api.get(`${W}/seo/progress`, { params: { site, town: town || undefined }, timeout: 60_000 })),
   health: async (site: Site) => d<SiteHealth>(await api.get(`${W}/seo/health`, { params: { site } })),
   readPages: async (site: Site) => (await api.post(`${W}/seo/health/read`, undefined, { params: { site }, timeout: 120_000 })).data.message as string,
   sendIndexNow: async (site: Site) => d<IndexNow>(await api.post(`${W}/seo/indexnow`, undefined, { params: { site }, timeout: 60_000 })),

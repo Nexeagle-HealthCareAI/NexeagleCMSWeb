@@ -1,6 +1,8 @@
 import type {
   AiCheck, AiCheckSave, DoctorListing, DoctorListingSave, AiSearch, ConditionName, Coverage, CoverageRow, DoctorPresence, DoctorPresenceList, FixItem, ListingStatus, PageCheck, PageText, PageTextSave,
   IndexNow, Place, PlaceSave, Ranks, SeoReport, Site, SiteHealth, WebsiteToday, WorkPage,
+  GoogleDoctorLead, GoogleDoctorLeadSave, GoogleDoctorLeads, GoogleDoctorSearch, GoogleLeadStatus,
+  Progress,
 } from '../types';
 
 // Example data for Manage Website (VITE_WEBSITE_MOCK=true and the tests). Figures are made up.
@@ -244,8 +246,99 @@ const seoMock = {
   },
 };
 
+const LEAD_STATUSES: Record<GoogleLeadStatus, string> = {
+  ToCall: 'To call', NoAnswer: 'No answer', CallBack: 'Call back', Added: 'Added to Doctor Dekho',
+  Declined: 'Did not want to be listed', NotADoctor: 'Not a doctor or clinic', Closed: 'Closed down',
+};
+const LEAD_TOWNS = [['purnia', 'Purnia'], ['kishanganj', 'Kishanganj'], ['katihar', 'Katihar'], ['araria', 'Araria'], ['forbesganj', 'Forbesganj']] as const;
+const lead = (n: number, town: string, speciality: string, name: string, phone: string | null): GoogleDoctorLead => ({
+  placeId: `ChIJexample${n}`, town, speciality, status: 'ToCall', statusLabel: 'To call', note: null, doctorsAdded: 0, updatedByName: null, updatedAt: null,
+  foundAt: new Date().toISOString(),
+  google: { name, address: `Line Bazar, ${town}, Bihar (example)`, phone, mapsUrl: 'https://maps.google.com/?cid=1', website: null, hours: ['Monday: 10:00 AM – 6:00 PM'], closedForGood: false },
+});
+let leads: GoogleDoctorLead[] = [];
+export const resetMockLeads = () => {
+  leads = [
+    lead(1, 'Purnia', 'Hospital', 'Example City Hospital (example)', '090000 00011'),
+    lead(2, 'Purnia', 'Gynaecologist', 'Dr A. Sharma, Women’s Clinic (example)', '090000 00012'),
+    lead(3, 'Kishanganj', 'Dentist', 'Example Dental Care (example)', null),
+  ];
+};
+resetMockLeads();
+
+const progressFor = (site: Site, town: string | null): Progress => {
+  if (site === 'nexeagle') {
+    return {
+      site, town, since: '2026-12-14', from: null, to: null, searchProblem: 'No Search Console figures yet. Keywords reads them every day once Google → Setup has a Search Console site.',
+      headline: { clicks: 0, previousClicks: 0, impressions: 0, previousImpressions: 0, pageOne: 0, previousPageOne: 0, top3: 0, appointments: null, appointmentsNote: null },
+      weeks: [], towns: [], townNames: [], drops: [], dropNote: null,
+      health: [{ key: 'uptime', title: 'Site up', state: 'good', big: '100%', lines: ['No outages this week'], link: '/website/health', linkLabel: 'Open Health' }],
+      notInGoogle: null, notInGoogleWhy: [], work: [{ key: 'bing', label: 'Pages sent to Bing', done: 27, of: null }],
+      gaps: [{ title: 'nexeagle.com on Google', detail: 'Search Console is not connected for this site, so search figures and indexing are empty.', link: '/google/setup', linkLabel: 'Open Google setup' }],
+    };
+  }
+  const allTowns = [
+    { town: 'Example Town A', searches: 40, impressions: 250, previousImpressions: 312, clicks: 2, position: 20.9, previousPosition: 17.5, top3: 1, top10: 7, pageTwo: 5, drops: 3, gains: 0 },
+    { town: 'Example Town B', searches: 16, impressions: 30, previousImpressions: 42, clicks: 1, position: 8.3, previousPosition: 8.2, top3: 0, top10: 6, pageTwo: 4, drops: 0, gains: 0 },
+  ];
+  const towns = town ? allTowns.filter(t => t.town === town) : allTowns;
+  const week = (from: string, to: string, a: number, b: number) => ({
+    from, to, pagesInGoogle: to === '2026-12-12' ? 63 : null, healthProblems: to === '2026-12-12' ? 26 : null,
+    towns: [{ town: 'Example Town A', impressions: a, clicks: 1, pageOne: 6, position: 18 }, { town: 'Example Town B', impressions: b, clicks: 1, pageOne: 6, position: 8 }]
+      .filter(t => !town || t.town === town),
+  });
+  const weeks = [week('2026-11-29', '2026-12-05', 312, 42), week('2026-12-06', '2026-12-12', 250, 30)];
+  const drops = ['urologist example town a', 'best urology example town a', 'urology doctor example town a'].map(q => ({
+    query: q, town: 'Example Town A', page: '/doctors/dr-example-urology', pageLabel: 'Dr Example (example) · Urology', position: 20, previousPosition: 16,
+    impressions: 30, previousImpressions: 40, kind: 'dropped', priority: 2, plain: 'Dropped from 16 to 20.',
+  }));
+  return {
+    site, town, since: '2026-12-14', from: '2026-12-06', to: '2026-12-12', searchProblem: null,
+    headline: { clicks: 3, previousClicks: 2, impressions: 280, previousImpressions: 354, pageOne: 13, previousPageOne: 12, top3: 1, appointments: null,
+      appointmentsNote: 'Doctor Dekho bookings do not record yet whether the patient came from a Google search.' },
+    weeks, towns, townNames: allTowns.map(t => t.town), drops: town === 'Example Town B' ? [] : drops,
+    dropNote: town === 'Example Town B' ? null : 'All 3 drops are searches that lead to one page: Dr Example (example) · Urology. Look at what changed on that page this week (its address, text or doctor details).',
+    health: [
+      { key: 'uptime', title: 'Site up', state: 'good', big: '100%', lines: ['No outages this week', 'Home page answers in 0.2 s'], link: '/website/health', linkLabel: 'Open Health' },
+      { key: 'read', title: 'Google can read every page', state: 'good', big: '92 of 92', lines: ['0 page error(s)', '0 broken link(s)'], link: '/website/health', linkLabel: 'Open Health' },
+      { key: 'index', title: 'In Google’s index', state: 'work', big: '63 pages', lines: ['47 not indexed (reasons below)'], link: '/google/indexing', linkLabel: 'Open Indexing' },
+      { key: 'links', title: 'Links between pages', state: 'work', big: '26 to fix', lines: ['20 page(s) no other page links to', '6 page(s) that read almost the same as another'], link: '/website/health', linkLabel: 'Open Health' },
+      { key: 'speed', title: 'Page speed on phones', state: 'none', big: '—', lines: ['Google’s free daily checks ran out'], link: '/website/health', linkLabel: 'Open Health' },
+      { key: 'bing-ai', title: 'Bing and AI search', state: 'good', big: '92 sent', lines: ['Every page told to Bing (IndexNow)'], link: '/website/ai', linkLabel: 'Open AI search' },
+    ],
+    notInGoogle: 47,
+    notInGoogleWhy: [{ label: 'The page tells Google not to index it (noindex)', count: 13 }, { label: 'Google has not found this page', count: 10 }, { label: 'The address redirects', count: 7 }],
+    work: [
+      { key: 'bing', label: 'Pages sent to Bing', done: 92, of: null }, { key: 'called', label: 'Places on Google called', done: 0, of: 235 },
+      { key: 'complete', label: 'Doctor pages complete', done: 1, of: 16 }, { key: 'problems', label: 'Site problems left to fix', done: 26, of: null },
+    ],
+    gaps: [{ title: 'Appointments from Google', detail: 'Needs Doctor Dekho to record where each booking came from.', link: null, linkLabel: null }],
+  };
+};
+
 export const mockWebsite = {
   ...seoMock,
+  progress: (site: Site, town: string | null): Promise<Progress> => wait(progressFor(site, town)),
+  googleDoctors: (town: string, status: string, page: number): Promise<GoogleDoctorLeads> => {
+    const t = LEAD_TOWNS.find(x => x[0] === town)?.[1];
+    const open = (l: GoogleDoctorLead) => ['ToCall', 'NoAnswer', 'CallBack'].includes(l.status);
+    const items = leads.filter(l => (!t || l.town === t) && (status === 'open' ? open(l) : !status || status === 'all' ? true : l.status === status));
+    return wait({
+      configured: true, total: items.length, page, pageSize: 20, items: items.slice((page - 1) * 20, page * 20), statuses: LEAD_STATUSES,
+      towns: LEAD_TOWNS.map(([key, name]) => ({ key, name, found: leads.filter(l => l.town === name).length, toCall: leads.filter(l => l.town === name && open(l)).length,
+        added: leads.filter(l => l.town === name && l.status === 'Added').length, doctorsAdded: leads.filter(l => l.town === name).reduce((a, l) => a + l.doctorsAdded, 0) })),
+    });
+  },
+  searchGoogleDoctors: (town: string): Promise<{ result: GoogleDoctorSearch; message: string }> => {
+    const name = LEAD_TOWNS.find(x => x[0] === town)?.[1] ?? town;
+    leads = [...leads, lead(leads.length + 10, name, 'Child specialist', `Example Child Clinic, ${name} (example)`, '090000 00019')];
+    return wait({ result: { town: name, searches: 66, found: 4, new: 1, error: null }, message: `${name}: 4 place(s) on Google, 1 new to the call list.` });
+  },
+  saveGoogleDoctor: (placeId: string, save: GoogleDoctorLeadSave): Promise<GoogleDoctorLead> => {
+    leads = leads.map(l => l.placeId === placeId ? { ...l, status: save.status, statusLabel: LEAD_STATUSES[save.status], note: save.note ?? null,
+      doctorsAdded: save.doctorsAdded ?? (save.status === 'Added' && l.doctorsAdded === 0 ? 1 : l.doctorsAdded), updatedByName: 'You (example)', updatedAt: new Date().toISOString() } : l);
+    return wait({ ...leads.find(l => l.placeId === placeId)!, google: null });
+  },
   doctors: (view: string, search?: string): Promise<DoctorPresenceList> => {
     let items = doctorList.filter(d => view === 'gaps' ? d.gaps.length > 0 : view === 'nolink' ? d.listingStatus === 'Unknown' || d.listingStatus === 'Asked' : view === 'linked' ? d.listingStatus === 'Linked' || d.badgePages.length > 0 : view === 'listings' ? d.listingProblems > 0 : true);
     if (search) items = items.filter(d => `${d.name} ${d.city} ${d.specialty}`.toLowerCase().includes(search.toLowerCase()));

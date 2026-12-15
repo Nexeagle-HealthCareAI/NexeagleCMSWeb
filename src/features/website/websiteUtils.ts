@@ -40,6 +40,7 @@ export const KIND_LABEL: Record<string, string> = {
   'listing-wrong': 'Listings',
   'listing-check': 'Listings',
   'google-setup': 'Google',
+  'google-doctors': 'Call',
 };
 
 export const specialtyLabel = (s: string) => s.charAt(0).toUpperCase() + s.slice(1).replace(/-/g, ' ');
@@ -71,6 +72,7 @@ export function taskLink(t: FixItem): { to: string; label: string } {
     case 'ai-check': return { to: '/website/ai', label: 'Open AI search' };
     case 'review-waiting': return { to: '/google/reviews', label: 'Open Reviews' };
     case 'google-setup': return { to: '/google/setup', label: 'Open Google setup' };
+    case 'google-doctors': return { to: '/doctors/google', label: 'Open Found on Google' };
     case 'not-indexed': return { to: '/google/indexing', label: 'Open Indexing' };
     case 'doctor-gaps':
     case 'listing-wrong':
