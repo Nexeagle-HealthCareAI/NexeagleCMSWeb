@@ -287,3 +287,20 @@ export interface GoogleDoctorTown { key: string; name: string; found: number; to
 export interface GoogleDoctorLeads { configured: boolean; towns: GoogleDoctorTown[]; items: GoogleDoctorLead[]; total: number; page: number; pageSize: number; statuses: Record<string, string>; }
 export interface GoogleDoctorLeadSave { status: GoogleLeadStatus; note?: string | null; doctorsAdded?: number | null; }
 export interface GoogleDoctorSearch { town: string; searches: number; found: number; new: number; error: string | null; }
+
+// ── Progress (CMS script 54): is the SEO work paying off, week by week ──────────────────────────
+export interface ProgressTownWeek { town: string; impressions: number; clicks: number; pageOne: number; position: number | null; }
+export interface ProgressWeek { from: string; to: string; towns: ProgressTownWeek[]; pagesInGoogle: number | null; healthProblems: number | null; }
+export interface ProgressHeadline {
+  clicks: number; previousClicks: number; impressions: number; previousImpressions: number; pageOne: number; previousPageOne: number; top3: number;
+  appointments: number | null; appointmentsNote: string | null;
+}
+/** One area of site health, judged on its own. */
+export interface HealthArea { key: string; title: string; state: 'good' | 'work' | 'none'; big: string; lines: string[]; link: string | null; linkLabel: string | null; }
+export interface ProgressWork { key: string; label: string; done: number; of: number | null; }
+export interface ProgressGap { title: string; detail: string; link: string | null; linkLabel: string | null; }
+export interface Progress {
+  site: Site; town: string | null; since: string; from: string | null; to: string | null; searchProblem: string | null;
+  headline: ProgressHeadline; weeks: ProgressWeek[]; towns: TownRank[]; townNames: string[]; drops: RankMove[]; dropNote: string | null;
+  health: HealthArea[]; notInGoogle: number | null; notInGoogleWhy: { label: string; count: number }[]; work: ProgressWork[]; gaps: ProgressGap[];
+}
