@@ -1,5 +1,5 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
-import { render, screen, within } from '@testing-library/react';
+import { render, screen, waitForElementToBeRemoved, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { MemoryRouter } from 'react-router-dom';
 
@@ -66,6 +66,22 @@ describe('Doctor Dekho → Doctor records', () => {
     await user.click(screen.getByRole('button', { name: 'Hospitals and clinics' }));
     const hospital = screen.getByRole('rowheader', { name: 'Example Hospital (example)' }).closest('tr')!;
     expect(within(hospital).getByText('Purnia')).toBeInTheDocument();
+  });
+
+  it('hides archived rows until asked, and sorts names without the "Dr"', async () => {
+    const user = userEvent.setup();
+    open();
+    await screen.findByText(/Dr Example Three/);
+    await user.selectOptions(screen.getByRole('combobox', { name: 'Status of Dr Example Three (example)' }), 'Archived');
+    await waitForElementToBeRemoved(() => screen.queryByRole('button', { name: /Dr Example Three \(example\): name/ }));
+    await user.click(screen.getByRole('button', { name: 'Show archived' }));
+    expect(screen.getByRole('button', { name: /Dr Example Three \(example\): name/ })).toBeInTheDocument();
+
+    await user.click(screen.getByRole('button', { name: /^Doctor$/ }));
+    const names = screen.getAllByRole('rowheader').map(h => h.textContent ?? '').filter(Boolean);
+    const at = (n: string) => names.findIndex(x => x.includes(n));
+    expect(at('Dr Example One')).toBeGreaterThanOrEqual(0);
+    expect(at('Dr Example One')).toBeLessThan(at('Dr Example Two'));
   });
 
   it('is read-only without website.edit', async () => {
