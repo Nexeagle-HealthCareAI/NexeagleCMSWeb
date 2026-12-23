@@ -144,7 +144,7 @@ function CustomersEdit({ v, set }: { v: SiteCustomers; set: Set<SiteCustomers> }
                 <td><input value={c.state ?? ''} onChange={e => put(i, { state: e.target.value || null })} aria-label="State" className="stc-short" /></td>
                 <td><input value={c.type} onChange={e => put(i, { type: e.target.value })} aria-label="Kind" list="sc-kinds" /></td>
                 <td><input value={c.url ?? ''} onChange={e => put(i, { url: e.target.value || null })} aria-label="Link" placeholder="https://" /></td>
-                <td><input value={c.logo ?? ''} onChange={e => put(i, { logo: e.target.value || null })} aria-label="Logo" placeholder="Initials if empty" /></td>
+                <td><input value={c.logo ?? ''} onChange={e => put(i, { logo: e.target.value || null })} aria-label="Logo" placeholder="/assets/… or empty for initials" /></td>
                 <td><input type="checkbox" checked={c.shown} onChange={e => put(i, { shown: e.target.checked })} aria-label={`Show ${c.name}`} /></td>
                 <td className="stc-order">
                   <button type="button" className="ws-linkbtn" aria-label="Move up" onClick={() => set({ items: move(items, i, -1) })}><ArrowUp size={13} /></button>
@@ -158,7 +158,7 @@ function CustomersEdit({ v, set }: { v: SiteCustomers; set: Set<SiteCustomers> }
       </div>
       <datalist id="sc-kinds"><option value="Hospital" /><option value="Multispeciality hospital" /><option value="Super speciality hospital" /><option value="Nursing home" /><option value="Diagnostics and imaging" /><option value="Clinic" /></datalist>
       <button type="button" className="ws-linkbtn" onClick={() => set({ items: [...items, blank] })}><Plus size={13} /> Add a customer</button>
-      <p className="hw-muted wa-small">A kind with “diagnos” in it counts as a diagnostic centre; the rest count as hospitals. Untick Shown to take a name off without losing it.</p>
+      <p className="hw-muted wa-small">A kind with “diagnos” in it counts as a diagnostic centre; the rest count as hospitals. Untick Shown to take a name off without losing it. A logo must already be on the site (/assets/…); leave it empty to show initials.</p>
     </>
   );
 }

@@ -62,6 +62,12 @@ interface SupportState {
 export const guestLabel = (s: Pick<Session, 'guestName' | 'guestEmail' | 'guestId'>): string =>
     s.guestName?.trim() || s.guestEmail?.trim() || `Visitor ${s.guestId.substring(0, 6)}`;
 
+/** A reply sent as Vita (AI) through Claude and the CMS connector: senderId is "claude:<team member>". */
+export const vitaLabel = (senderId?: string | null): string => {
+    const by = senderId?.startsWith('claude:') ? senderId.slice(7).trim() : '';
+    return by ? `Vita (AI) · sent through Claude by ${by}` : 'Vita (AI)';
+};
+
 // Most recent activity first.
 const byActivity = (a: Session, b: Session) =>
     new Date(b.lastMessageAt ?? b.startedAt).getTime() - new Date(a.lastMessageAt ?? a.startedAt).getTime();

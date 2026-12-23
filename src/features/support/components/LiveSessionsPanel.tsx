@@ -1,6 +1,6 @@
 import React, { useEffect, useRef, useState } from 'react';
 import { MessageSquare, Send, CheckCircle2, ChevronLeft, Mail, Search } from 'lucide-react';
-import { useSupportStore, guestLabel, MAX_MESSAGE_LENGTH, type Session } from '../../../store/useSupportStore';
+import { useSupportStore, guestLabel, vitaLabel, MAX_MESSAGE_LENGTH, type Session } from '../../../store/useSupportStore';
 import '../pages/LiveSupport.css';
 
 const initials = (s: Session) =>
@@ -190,10 +190,10 @@ const LiveSessionsPanel: React.FC = () => {
                             {messages.map((msg, i) => {
                                 const first = i === 0 || messages[i - 1].senderType !== msg.senderType;
                                 return (
-                                    <div key={msg.messageId} className={`message-wrapper ${msg.senderType === 'Agent' ? 'agent' : 'guest'}`}>
+                                    <div key={msg.messageId} className={`message-wrapper ${msg.senderType === 'Agent' || msg.senderType === 'Vita' ? 'agent' : 'guest'}`}>
                                         <div className="message-stack">
                                             {first && (
-                                                <span className="sender-label">{msg.senderType === 'Agent' ? (msg.senderId ?? 'Support') : guestLabel(current)}</span>
+                                                <span className="sender-label">{msg.senderType === 'Agent' ? (msg.senderId ?? 'Support') : msg.senderType === 'Vita' ? vitaLabel(msg.senderId) : guestLabel(current)}</span>
                                             )}
                                             <div className="message-bubble">
                                                 <p>{msg.messageText}</p>
