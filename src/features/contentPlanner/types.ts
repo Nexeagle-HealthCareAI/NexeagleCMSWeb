@@ -113,3 +113,36 @@ export interface PlannerMix {
 }
 
 export interface WeekSave { theme?: string | null; recordingAt?: string | null; recordingNote?: string | null }
+
+// ── Publishing, results and consent (script 61) ──
+
+export interface Checks { must: string[]; should: string[] }
+
+export interface DuePost {
+  channelId: string; contentId: string; title: string; platform: string; label: string;
+  when: string; overdue: boolean; action: 'hand' | 'compose'; status: ChannelStatus; mainText?: string | null;
+}
+
+export interface ResultRow {
+  channelId: string; contentId: string; title: string; pillar?: Pillar | null; series?: string | null; platform: string; label: string;
+  postedAt?: string | null; postUrl?: string | null; views?: number | null; likes?: number | null; comments?: number | null;
+  shares?: number | null; clicks?: number | null; doctorComments?: number | null; source: 'social' | 'typed' | 'none';
+}
+
+export interface ResultTotal { key: string; label: string; posts: number; views: number; engagement: number; doctorComments: number; clicks: number; joined: number }
+
+export interface Results { month: string; posts: ResultRow[]; byPlatform: ResultTotal[]; byPillar: ResultTotal[]; bySeries: ResultTotal[]; missing: number }
+
+export interface ResultSave { views?: number | null; likes?: number | null; comments?: number | null; shares?: number | null; clicks?: number | null; doctorComments?: number | null }
+
+export type ConsentKind = 'hospital' | 'centre' | 'doctor' | 'person';
+export type ConsentStatus = 'asked' | 'agreed' | 'refused' | 'withdrawn';
+
+export interface Consent {
+  consentId: string; name: string; otherNames: string[]; kind: ConsentKind; covers: string[]; status: ConsentStatus;
+  until?: string | null; letterDocId?: string | null; notes?: string | null; updatedBy?: string | null; updatedAt: string; mayName: boolean;
+}
+
+export interface ConsentSave {
+  name: string; otherNames?: string[]; kind: ConsentKind; covers?: string[]; status: ConsentStatus; until?: string | null; letterDocId?: string | null; notes?: string | null;
+}

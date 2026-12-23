@@ -1,12 +1,13 @@
 import { useCallback, useEffect, useState } from 'react';
 import { useSearchParams } from 'react-router-dom';
-import { CalendarDays, ChevronLeft, ChevronRight, PieChart, Plus } from 'lucide-react';
+import { BarChart3, CalendarDays, ChevronLeft, ChevronRight, PieChart, Plus, ShieldCheck } from 'lucide-react';
 import { contentPlannerService, plannerError } from './services/contentPlannerService';
 import { PILLARS, VOICES, addDays, indiaToday, weekLabel } from './plannerRules';
 import type { PlannerWeek } from './types';
 import WeekGrid from './WeekGrid';
 import PieceEditor from './PieceEditor';
 import MixView from './MixView';
+import { ConsentsView, DueStrip, ResultsView } from './OpsViews';
 import './contentPlanner.css';
 
 // Marketing → Content Planner: the Content Playbook's pieces by week, platform and pillar. The weekly rhythm shows as
@@ -15,7 +16,8 @@ import './contentPlanner.css';
 
 export default function ContentPlannerPage() {
   const [params, setParams] = useSearchParams();
-  const view = params.get('view') === 'mix' ? 'mix' : 'week';
+  const v = params.get('view');
+  const view = v === 'mix' || v === 'results' || v === 'consents' ? v : 'week';
   const date = params.get('date') ?? indiaToday();
   const voice = params.get('voice') ?? '';
   const pillar = params.get('pillar') ?? '';
@@ -56,12 +58,17 @@ export default function ContentPlannerPage() {
           <div role="group" aria-label="View" className="cp-seg">
             <button type="button" aria-pressed={view === 'week'} className={view === 'week' ? 'on' : ''} onClick={() => go({ view: null })}>Week</button>
             <button type="button" aria-pressed={view === 'mix'} className={view === 'mix' ? 'on' : ''} onClick={() => go({ view: 'mix', piece: null, new: null })}><PieChart size={14} aria-hidden="true" /> Pillar mix</button>
+            <button type="button" aria-pressed={view === 'results'} className={view === 'results' ? 'on' : ''} onClick={() => go({ view: 'results', piece: null, new: null })}><BarChart3 size={14} aria-hidden="true" /> Results</button>
+            <button type="button" aria-pressed={view === 'consents'} className={view === 'consents' ? 'on' : ''} onClick={() => go({ view: 'consents', piece: null, new: null })}><ShieldCheck size={14} aria-hidden="true" /> Consent</button>
           </div>
           {canEdit && view === 'week' && <button type="button" className="cp-btn cp-primary" onClick={() => go({ new: '1', piece: null, platform: null, when: null })}><Plus size={16} aria-hidden="true" /> New piece</button>}
         </div>
       </div>
 
-      {view === 'mix' ? <MixView date={date} /> : (
+      {view === 'mix' ? <MixView date={date} />
+        : view === 'results' ? <ResultsView month={params.get('month') ?? indiaToday().slice(0, 7)} onMonth={m => go({ month: m })} onOpen={id => go({ view: null, piece: id, date: null })} />
+        : view === 'consents' ? <ConsentsView />
+        : (
         <>
           <div className="cp-tools">
             <div className="cp-row">
@@ -90,6 +97,7 @@ export default function ContentPlannerPage() {
           {!week && !error && <p className="cp-muted">Loading…</p>}
           {week && (
             <>
+              <DueStrip version={version} onOpen={id => go({ piece: id, new: null })} />
               <ThemeBar key={`${week.weekStart}|${week.theme ?? ''}|${week.recordingAt ?? ''}|${week.recordingNote ?? ''}`} week={week} canEdit={canEdit} onSaved={() => setVersion(v => v + 1)} />
               <div className="cp-legend">
                 {PILLARS.map(p => <span key={p.id}><i style={{ background: p.color }} aria-hidden="true" />{p.label}</span>)}
