@@ -101,3 +101,19 @@
   .bs-pieces { grid-template-columns: 1fr; }
   .bs-search input { width: 130px; }
 }
+
+/* Ideas and the Content Playbook (script 59) */
+.bs-idea { background: #fdede6; color: #b93815; }
+.bs-add-plan { flex-direction: column; align-items: stretch; gap: 10px; padding: 10px 12px; }
+.bs-add-line { display: flex; gap: 8px; align-items: center; }
+.bs-add-line input { flex: 1; min-width: 0; border: 0; outline: 0; background: transparent; font: inherit; font-size: 14px; color: #101828; }
+.bs-kind { display: inline-flex; gap: 4px; }
+.bs-kind-b, .bs-show-b { border: 1px solid #d0d5dd; background: #fff; color: #344054; border-radius: 999px; padding: 5px 12px; font-size: 13px; font-weight: 600; cursor: pointer; }
+.bs-kind-b.on, .bs-show-b.on { border-color: #444ce7; background: #eef0ff; color: #3538cd; }
+.bs-show { display: inline-flex; gap: 4px; }
+.bs-show-b { border-radius: 8px; }
+.bs-plan { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 8px; }
+.bs-plan select, .bs-plan input { width: 100%; box-sizing: border-box; border: 1px solid #d0d5dd; border-radius: 8px; padding: 7px 8px; font: inherit; font-size: 13.5px; background: #fff; }
+.bs-playbook { display: flex; flex-direction: column; gap: 8px; }
+.bs-playbook .bs-plan { grid-template-columns: 1fr 1fr; }
+.bs-playbook a { color: #3538cd; }

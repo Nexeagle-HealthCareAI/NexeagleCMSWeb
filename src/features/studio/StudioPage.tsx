@@ -2,12 +2,14 @@ import { useCallback, useEffect, useState } from 'react';
 import { Link, useSearchParams } from 'react-router-dom';
 import { toast } from 'sonner';
 import {
-  AlertCircle, ArrowLeft, Bot, Check, CheckCircle2, Copy, ExternalLink, EyeOff, HeartPulse, MessageCircleQuestion, PenSquare, Plus, RefreshCw, Search, Send, Undo2, X,
+  AlertCircle, ArrowLeft, Bot, CalendarDays, Check, CheckCircle2, Copy, ExternalLink, EyeOff, HeartPulse, Lightbulb, MessageCircleQuestion, PenSquare, Plus, RefreshCw, Search, Send, Undo2, X,
 } from 'lucide-react';
 import { useAuthStore } from '../../store/useAuthStore';
 import { BRAND_MOCK, BRAND_WRITE } from './access';
 import { studioError, studioService } from './services/studioService';
-import type { Brand, PieceSave, PostedItem, QuestionStatus, StudioDetail, StudioList, StudioPiece, StudioQuestion } from './types';
+import type { Brand, PieceSave, PlanFields, PostedItem, QuestionKind, QuestionStatus, SeriesOption, StudioDetail, StudioList, StudioPiece, StudioQuestion } from './types';
+import { PILLARS, VOICES, pillarOf, voiceLabel, weekLabel } from '../contentPlanner/plannerRules';
+import { KEYWORDS_EDIT } from '../keywords/access';
 import './studio.css';
 
 // Marketing → Brand Studio: the questions people search for and ask, one answer each (checked, then approved by a
@@ -48,15 +50,68 @@ function Checks({ must, should }: { must: string[]; should: string[] }) {
 }
 
 function Chips({ q }: { q: StudioQuestion }) {
+  const idea = q.kind === 'idea';
+  const pillar = pillarOf(q.pillar);
   return (
     <span className="bs-chips">
+      {idea && <span className="bs-chip bs-idea"><Lightbulb size={12} /> Idea</span>}
       {q.isHealth && <span className="bs-chip bs-health"><HeartPulse size={12} /> Health</span>}
-      <span className="bs-chip">{q.searches == null ? 'Searches not known' : `${n(q.searches)} searches a month`}</span>
+      {pillar && <span className="bs-chip" style={{ background: pillar.tint, color: pillar.color }}>{pillar.label}</span>}
+      {q.seriesName && <span className="bs-chip">{q.seriesName}</span>}
+      {q.weekStart && <span className="bs-chip"><CalendarDays size={12} /> {weekLabel(q.weekStart)}</span>}
+      {(!idea || q.searches != null) && <span className="bs-chip">{q.searches == null ? 'Searches not known' : `${n(q.searches)} searches a month`}</span>}
       {q.asked > 0 && <span className="bs-chip bs-asked"><MessageCircleQuestion size={12} /> Asked {q.asked} {q.asked === 1 ? 'time' : 'times'} in 30 days</span>}
       {q.pieces > 0 && <span className="bs-chip">{q.posted}/{q.pieces} posts out</span>}
     </span>
   );
 }
+
+// ── Pillar, series, voice and week (the Content Planner's values) ──────────
+
+const EMPTY_PLAN: PlanFields = { pillar: null, seriesId: null, voice: null, weekStart: null };
+
+function PlanPicker({ plan, set, series, disabled }: { plan: PlanFields; set: (p: PlanFields) => void; series: SeriesOption[]; disabled?: boolean }) {
+  const v = (x?: string | null) => x ?? '';
+  const or = (x: string) => x || null;
+  return (
+    <div className="bs-plan">
+      <label className="bs-field"><span className="bs-label">Pillar</span>
+        <select value={v(plan.pillar)} onChange={e => set({ ...plan, pillar: or(e.target.value) })} disabled={disabled}>
+          <option value="">No pillar yet</option>
+          {PILLARS.map(p => <option key={p.id} value={p.id}>{p.label}</option>)}
+        </select>
+      </label>
+      <label className="bs-field"><span className="bs-label">Series</span>
+        <select value={v(plan.seriesId)} onChange={e => set({ ...plan, seriesId: or(e.target.value) })} disabled={disabled}>
+          <option value="">None</option>
+          {series.map(x => <option key={x.seriesId} value={x.seriesId}>{x.name}</option>)}
+        </select>
+      </label>
+      <label className="bs-field"><span className="bs-label">Voice</span>
+        <select value={v(plan.voice)} onChange={e => set({ ...plan, voice: or(e.target.value) })} disabled={disabled}>
+          <option value="">Not set</option>
+          {VOICES.map(x => <option key={x.id} value={x.id}>{x.label}</option>)}
+        </select>
+      </label>
+      <label className="bs-field"><span className="bs-label">Week of</span>
+        <input type="date" value={v(plan.weekStart)} onChange={e => set({ ...plan, weekStart: or(e.target.value) })} disabled={disabled} />
+      </label>
+    </div>
+  );
+}
+
+const useSeries = (on: boolean) => {
+  const [series, setSeries] = useState<SeriesOption[]>([]);
+  useEffect(() => {
+    if (!on) return undefined;
+    let live = true;
+    studioService.series().then(x => { if (live) setSeries(x); }).catch(() => undefined);
+    return () => { live = false; };
+  }, [on]);
+  return series;
+};
+
+type Show = 'all' | 'idea' | 'question';
 
 // ── The question bank ──────────────────────────────────────────────────────
 
@@ -67,7 +122,12 @@ function Bank({ brand, canWrite, open }: { brand: Brand; canWrite: boolean; open
   const [tab, setTab] = useState<Tab>('write');
   const [search, setSearch] = useState('');
   const [adding, setAdding] = useState('');
+  const [kind, setKind] = useState<QuestionKind>(brand === 'nexeagle' ? 'idea' : 'question');
+  const [plan, setPlan] = useState<PlanFields>(EMPTY_PLAN);
+  const [show, setShow] = useState<Show>('all');
   const [busy, setBusy] = useState(false);
+  const playbook = brand === 'nexeagle';
+  const series = useSeries(playbook && canWrite);
 
   const load = useCallback(async () => {
     try {
@@ -91,15 +151,17 @@ function Bank({ brand, canWrite, open }: { brand: Brand; canWrite: boolean; open
   const count = (t: Tab) => TABS.find(x => x.id === t)!.statuses.reduce((s, k) => s + (list?.counts[k] ?? 0), 0);
   const shown = (list?.items ?? [])
     .filter(q => TABS.find(x => x.id === tab)!.statuses.includes(q.status))
+    .filter(q => show === 'all' || q.kind === show)
     .filter(q => !search.trim() || q.question.toLowerCase().includes(search.trim().toLowerCase()));
 
   const add = async () => {
     if (!adding.trim()) return;
     setBusy(true);
     try {
-      const q = await studioService.add(brand, adding);
+      const q = await studioService.add(brand, adding, kind, kind === 'idea' ? plan : {});
       setAdding('');
-      toast.success('Added to the bank.');
+      setPlan(EMPTY_PLAN);
+      toast.success(kind === 'idea' ? 'Idea added to the bank.' : 'Added to the bank.');
       open(q.questionId);
     } catch (e) { toast.error(studioError(e)); } finally { setBusy(false); }
   };
@@ -129,15 +191,34 @@ function Bank({ brand, canWrite, open }: { brand: Brand; canWrite: boolean; open
             </button>
           ))}
         </div>
+        {playbook && (
+          <div className="bs-show" role="group" aria-label="Show">
+            {([['all', 'All'], ['idea', 'Ideas'], ['question', 'Questions']] as [Show, string][]).map(([id, label]) => (
+              <button key={id} type="button" aria-pressed={show === id} className={`bs-show-b${show === id ? ' on' : ''}`} onClick={() => setShow(id)}>{label}</button>
+            ))}
+          </div>
+        )}
         <label className="bs-search"><Search size={15} /><input aria-label="Find a question" placeholder="Find a question" value={search} onChange={e => setSearch(e.target.value)} /></label>
         {canWrite && <button className="hw-btn" onClick={refresh} disabled={busy} title="Look for new questions in the searches and enquiries now (it also runs every 12 hours)"><RefreshCw size={14} /> Find new questions</button>}
       </div>
 
       {canWrite && (
-        <form className="bs-add" onSubmit={e => { e.preventDefault(); void add(); }}>
-          <Plus size={16} />
-          <input aria-label="Add a question people ask" placeholder="Add a question people ask, e.g. a question patients keep asking at the desk" value={adding} onChange={e => setAdding(e.target.value)} maxLength={300} />
-          <button className="hw-btn hw-btn-primary" disabled={busy || adding.trim().length < 8}>Add</button>
+        <form className={`bs-add${playbook ? ' bs-add-plan' : ''}`} onSubmit={e => { e.preventDefault(); void add(); }}>
+          <div className="bs-add-line">
+            {playbook ? (
+              <div className="bs-kind" role="radiogroup" aria-label="Add a">
+                {(['question', 'idea'] as QuestionKind[]).map(k => (
+                  <button key={k} type="button" role="radio" aria-checked={kind === k} className={`bs-kind-b${kind === k ? ' on' : ''}`} onClick={() => setKind(k)}>
+                    {k === 'idea' ? 'Idea' : 'Question'}
+                  </button>
+                ))}
+              </div>
+            ) : <Plus size={16} />}
+            <input aria-label={kind === 'idea' ? 'Add an idea for a post' : 'Add a question people ask'} value={adding} onChange={e => setAdding(e.target.value)} maxLength={300}
+              placeholder={kind === 'idea' ? 'An idea for a post, e.g. "Why we built one agent, not five products"' : 'Add a question people ask, e.g. a question patients keep asking at the desk'} />
+            <button className="hw-btn hw-btn-primary" disabled={busy || adding.trim().length < 8}>Add</button>
+          </div>
+          {playbook && kind === 'idea' && <PlanPicker plan={plan} set={setPlan} series={series} />}
         </form>
       )}
 
@@ -146,7 +227,8 @@ function Bank({ brand, canWrite, open }: { brand: Brand; canWrite: boolean; open
 
       {list && tab !== 'done' && shown.length === 0 && (
         <div className="bs-empty">
-          {tab === 'write' ? 'Nothing to write. New questions come from Keywords and the enquiry inboxes every 12 hours; add one above any time.'
+          {show !== 'all' ? `Nothing here among the ${show === 'idea' ? 'ideas' : 'questions'}.`
+            : tab === 'write' ? 'Nothing to write. New questions come from Keywords and the enquiry inboxes every 12 hours; add one above any time.'
             : tab === 'review' ? 'Nothing waiting for review.' : tab === 'post' ? 'Nothing approved and waiting to be posted.' : 'Nothing skipped.'}
         </div>
       )}
@@ -194,7 +276,32 @@ function Bank({ brand, canWrite, open }: { brand: Brand; canWrite: boolean; open
 }
 
 /** A card starts again from the saved post only when its own saved post changes, so unsaved text in other cards stays. */
-const pieceKey = (p: StudioPiece) => [p.channel, p.status, p.title ?? '', p.body, p.headlines.join('\u0001'), p.descriptions.join('\u0001')].join('\u0002');
+const pieceKey = (p: StudioPiece) =>
+  [p.channel, p.status, p.title ?? '', p.body, p.headlines.join('\u0001'), p.descriptions.join('\u0001'), (p.tags ?? []).join('\u0001'), p.caption ?? ''].join('\u0002');
+
+const tagList = (text: string) => text.split(/[\n,]/).map(t => t.trim().replace(/^#/, '')).filter(Boolean);
+
+/** A first draft of each channel from the answer; the writer edits it. */
+const fromAnswer = (channel: string, answer: string, link: string | null | undefined, max: number) => {
+  const sentences = answer.replace(/\s+/g, ' ').match(/[^.!?]+[.!?]+(\s|$)|[^.!?]+$/g)?.map(x => x.trim()).filter(Boolean) ?? [];
+  if (channel === 'x') {
+    const posts: string[] = [];
+    for (const t of sentences) {
+      const last = posts[posts.length - 1];
+      if (last && `${last} ${t}`.length <= 270) posts[posts.length - 1] = `${last} ${t}`;
+      else if (posts.length < 6) posts.push(t.slice(0, 280));
+    }
+    if (link && posts.length) posts[posts.length - 1] = `${posts[posts.length - 1]}\n${link}`.slice(0, 280);
+    return posts.join('\n---\n');
+  }
+  if (channel === 'reel') return sentences.slice(0, 5).join('\n');
+  if (channel === 'wachannel') return (link ? `${answer}\n\n${link}` : answer).slice(0, max);
+  const withLink = link ? `${answer}\n\n${channel === 'instagram' ? 'Link in bio.' : link}` : answer;
+  return withLink.slice(0, max);
+};
+
+const BODY_LABEL: Record<string, string> = { youtube: 'Script', ytvideo: 'Description', reel: 'Beats, one a line', x: 'Post (--- between thread posts)' };
+const TITLE_LABEL: Record<string, string> = { reel: 'Hook (the first 3 seconds)' };
 
 // ── One channel's post ─────────────────────────────────────────────────────
 
@@ -205,12 +312,17 @@ function PieceCard({ q, p, answerBody, link, approved, canWrite, canPost, onChan
   const [body, setBody] = useState(p.body);
   const [heads, setHeads] = useState<string[]>(() => [0, 1, 2].map(i => p.headlines[i] ?? ''));
   const [descs, setDescs] = useState<string[]>(() => [0, 1].map(i => p.descriptions[i] ?? ''));
+  const [tags, setTags] = useState((p.tags ?? []).join(', '));
+  const [caption, setCaption] = useState(p.caption ?? '');
   const [url, setUrl] = useState('');
   const [busy, setBusy] = useState(false);
   const ads = p.channel === 'googleads';
   const posted = p.status === 'Posted';
-  const save: PieceSave = { title, body, headlines: heads, descriptions: descs };
-  const dirty = ads
+  const yt = p.channel === 'ytvideo';
+  const reel = p.channel === 'reel';
+  const save: PieceSave = { title, body, headlines: heads, descriptions: descs, tags: yt ? tagList(tags) : [], caption: reel ? caption : null };
+  const extraDirty = (yt && tagList(tags).join(',') !== (p.tags ?? []).join(',')) || (reel && caption.trim() !== (p.caption ?? ''));
+  const dirty = extraDirty || ads
     ? JSON.stringify(heads.map(s => s.trim())) !== JSON.stringify([0, 1, 2].map(i => p.headlines[i] ?? ''))
       || JSON.stringify(descs.map(s => s.trim())) !== JSON.stringify([0, 1].map(i => p.descriptions[i] ?? ''))
     : body.trim() !== p.body || (p.titleMax > 0 && title.trim() !== (p.title ?? ''));
@@ -222,13 +334,14 @@ function PieceCard({ q, p, answerBody, link, approved, canWrite, canPost, onChan
   };
 
   const fill = () => {
-    const withLink = link ? `${answerBody}\n\n${p.channel === 'instagram' ? 'Link in bio.' : link}` : answerBody;
-    setBody(withLink.slice(0, p.max));
+    setBody(fromAnswer(p.channel, answerBody, link, p.max));
     if (p.titleMax > 0 && !title) setTitle(q.question.slice(0, p.titleMax));
+    if (reel && !caption) setCaption(`${answerBody.slice(0, 2000)}\n\nLink in bio.`);
   };
 
   const way = p.way === 'compose' ? 'Goes to Social → Compose' : p.way === 'google' ? 'Posts to Google' : 'Copy and post by hand';
-  const text = ads ? [...heads, ...descs].filter(Boolean).join('\n') : (p.titleMax > 0 && title ? `${title}\n\n${body}` : body);
+  const text = ads ? [...heads, ...descs].filter(Boolean).join('\n')
+    : [p.titleMax > 0 && title ? title : '', body, yt && tags ? `Tags: ${tagList(tags).join(', ')}` : '', reel && caption ? `Caption:\n${caption}` : ''].filter(Boolean).join('\n\n');
 
   return (
     <article className={`bs-piece bs-p-${p.status.toLowerCase()}`} aria-label={p.label}>
@@ -245,7 +358,7 @@ function PieceCard({ q, p, answerBody, link, approved, canWrite, canPost, onChan
         <>
           {p.titleMax > 0 && (
             <label className="bs-field">
-              <span className="bs-label">Title <span className={`bs-count${title.length > p.titleMax ? ' over' : ''}`}>{title.length}/{p.titleMax}</span></span>
+              <span className="bs-label">{TITLE_LABEL[p.channel] ?? 'Title'} <span className={`bs-count${title.length > p.titleMax ? ' over' : ''}`}>{title.length}/{p.titleMax}</span></span>
               <input value={title} onChange={e => setTitle(e.target.value)} disabled={!canWrite || posted} />
             </label>
           )}
@@ -266,8 +379,20 @@ function PieceCard({ q, p, answerBody, link, approved, canWrite, canPost, onChan
             </div>
           ) : (
             <label className="bs-field">
-              <span className="bs-label">{p.channel === 'youtube' ? 'Script' : 'Post'} <span className={`bs-count${body.length > p.max ? ' over' : ''}`}>{n(body.length)}/{n(p.max)}</span></span>
-              <textarea value={body} onChange={e => setBody(e.target.value)} rows={p.channel === 'gbp' || p.channel === 'instagram' ? 5 : 7} disabled={!canWrite || posted} />
+              <span className="bs-label">{BODY_LABEL[p.channel] ?? 'Post'} <span className={`bs-count${body.length > p.max ? ' over' : ''}`}>{n(body.length)}/{n(p.max)}</span></span>
+              <textarea value={body} onChange={e => setBody(e.target.value)} rows={p.channel === 'gbp' || p.channel === 'instagram' || reel ? 5 : 7} disabled={!canWrite || posted} />
+            </label>
+          )}
+          {yt && (
+            <label className="bs-field">
+              <span className="bs-label">Tags, separated by commas <span className={`bs-count${tagList(tags).length > 15 ? ' over' : ''}`}>{tagList(tags).length}/15</span></span>
+              <input value={tags} onChange={e => setTags(e.target.value)} disabled={!canWrite || posted} />
+            </label>
+          )}
+          {reel && (
+            <label className="bs-field">
+              <span className="bs-label">Caption <span className={`bs-count${caption.length > 2200 ? ' over' : ''}`}>{n(caption.length)}/2,200</span></span>
+              <textarea value={caption} onChange={e => setCaption(e.target.value)} rows={4} disabled={!canWrite || posted} />
             </label>
           )}
           {!dirty && <Checks must={p.must} should={p.should} />}
@@ -317,19 +442,24 @@ function PieceCard({ q, p, answerBody, link, approved, canWrite, canPost, onChan
 
 // ── One question ───────────────────────────────────────────────────────────
 
-function Editor({ id, canWrite, back }: { id: string; canWrite: boolean; back: () => void }) {
+function Editor({ id, canWrite, canPlan, back }: { id: string; canWrite: boolean; canPlan: boolean; back: () => void }) {
   const [d, setD] = useState<StudioDetail | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [body, setBody] = useState('');
   const [sources, setSources] = useState('');
   const [note, setNote] = useState('');
   const [busy, setBusy] = useState(false);
+  const [plan, setPlan] = useState<PlanFields>(EMPTY_PLAN);
 
   const take = useCallback((x: StudioDetail) => {
     setD(x);
     setBody(x.answer?.body ?? '');
     setSources(x.answer?.sourcesText ?? '');
+    const qq = x.question;
+    setPlan({ pillar: qq.pillar ?? null, seriesId: qq.seriesId ?? null, voice: qq.voice ?? null, weekStart: qq.weekStart ?? null });
   }, []);
+  const playbook = d?.question.brand === 'nexeagle' || d?.question.kind === 'idea';
+  const series = useSeries(Boolean(playbook) && canWrite);
 
   useEffect(() => {
     let live = true;
@@ -362,17 +492,29 @@ function Editor({ id, canWrite, back }: { id: string; canWrite: boolean; back: (
     } catch (e) { toast.error(studioError(e)); } finally { setBusy(false); }
   };
 
-  const claudeAsk = `Write the Brand Studio answer and the channel posts for "${q.question}" (question id ${q.questionId}). Read the brief first and keep to its rules.`;
+  const planDirty = (plan.pillar ?? null) !== (q.pillar ?? null) || (plan.seriesId ?? null) !== (q.seriesId ?? null)
+    || (plan.voice ?? null) !== (q.voice ?? null) || (plan.weekStart ?? null) !== (q.weekStart ?? null);
+  const savePlan = async () => {
+    setBusy(true);
+    try { update(await studioService.savePlan(q.questionId, plan)); toast.success('Saved.'); } catch (e) { toast.error(studioError(e)); } finally { setBusy(false); }
+  };
+  const toPlanner = async () => {
+    setBusy(true);
+    try { const r = await studioService.toPlanner(q.questionId); update(r.detail); toast.success(r.message ?? 'In the Content Planner.'); } catch (e) { toast.error(studioError(e)); } finally { setBusy(false); }
+  };
+  const idea = q.kind === 'idea';
+
+  const claudeAsk = `Write the Brand Studio answer and the channel posts for "${q.question}" (${idea ? 'idea' : 'question'} id ${q.questionId}). Read the brief first and keep to its rules.`;
 
   return (
     <>
-      <button className="bs-back" onClick={back}><ArrowLeft size={15} /> All questions</button>
+      <button className="bs-back" onClick={back}><ArrowLeft size={15} /> {q.brand === 'nexeagle' ? 'Question bank' : 'All questions'}</button>
       <div className="bs-grid">
         <aside className="bs-brief" aria-label="Brief">
           <h2 className="bs-h2">{q.question}</h2>
           <Chips q={q} />
           <dl className="bs-facts">
-            <dt>Found in</dt><dd>{q.sources.map(s => (s === 'search' ? 'Google searches' : s === 'enquiries' ? 'Enquiries' : 'Added by the team')).join(', ')}</dd>
+            <dt>{idea ? 'Added by' : 'Found in'}</dt><dd>{q.sources.map(s => (s === 'search' ? 'Google searches' : s === 'enquiries' ? 'Enquiries' : s === 'claude' ? 'The team, via Claude' : 'Added by the team')).join(', ')}</dd>
             <dt>Link to</dt><dd>{d.link ? <a href={d.link} target="_blank" rel="noreferrer">{d.link.replace(/^https?:\/\//, '')} <ExternalLink size={12} /></a> : <span className="hw-muted">No page chosen yet. Add a target page to the topic in Keywords.</span>}</dd>
           </dl>
           {d.related.length > 0 && (
@@ -380,6 +522,22 @@ function Editor({ id, canWrite, back }: { id: string; canWrite: boolean; back: (
               <h3 className="bs-h3">Also searched</h3>
               <ul className="bs-related">{d.related.map(r => <li key={r.text}>{r.text}{r.searches != null && <span className="hw-muted"> · {n(r.searches)}</span>}</li>)}</ul>
             </>
+          )}
+          {playbook && (
+            <section className="bs-playbook" aria-label={idea ? 'About this idea' : 'In the playbook'}>
+              <h3 className="bs-h3">{idea ? 'About this idea' : 'In the playbook'}</h3>
+              <PlanPicker plan={plan} set={setPlan} series={series} disabled={!canWrite} />
+              <div className="bs-actions">
+                {canWrite && planDirty && <button className="hw-btn" disabled={busy} onClick={savePlan}>Save</button>}
+                {canWrite && canPlan && !planDirty && (
+                  <button className="hw-btn" disabled={busy} onClick={toPlanner}><CalendarDays size={14} /> {q.contentId ? 'Update in Content Planner' : 'Send to Content Planner'}</button>
+                )}
+              </div>
+              {q.contentId && (
+                <p className="bs-small">In the Content Planner: <Link to={`/marketing/content?${new URLSearchParams({ ...(q.weekStart ? { date: q.weekStart } : {}), piece: q.contentId }).toString()}`}>open the piece</Link>{q.voice ? ` · ${voiceLabel(q.voice)}` : ''}</p>
+              )}
+              {canWrite && !canPlan && <p className="hw-muted bs-small">Sending it to the Content Planner needs "Edit keywords".</p>}
+            </section>
           )}
           <h3 className="bs-h3">Keep to</h3>
           <ul className="bs-rules">{d.guidance.map(g => <li key={g}>{g}</li>)}</ul>
@@ -446,6 +604,7 @@ function Editor({ id, canWrite, back }: { id: string; canWrite: boolean; back: (
 export default function StudioPage() {
   const perms = useAuthStore(s => s.permissions) || [];
   const canWrite = BRAND_MOCK || perms.includes(BRAND_WRITE);
+  const canPlan = BRAND_MOCK || perms.includes(KEYWORDS_EDIT);
   const [params, setParams] = useSearchParams();
   const brand: Brand = params.get('brand') === 'nexeagle' ? 'nexeagle' : 'doctordekho';
   const id = params.get('q');
@@ -466,7 +625,7 @@ export default function StudioPage() {
         </div>
       </div>
       {BRAND_MOCK && <p className="bs-mock">Example data: none of these questions, numbers or answers are real.</p>}
-      {id ? <Editor key={id} id={id} canWrite={canWrite} back={back} /> : <Bank key={brand} brand={brand} canWrite={canWrite} open={open} />}
+      {id ? <Editor key={id} id={id} canWrite={canWrite} canPlan={canPlan} back={back} /> : <Bank key={brand} brand={brand} canWrite={canWrite} open={open} />}
     </div>
   );
 }
