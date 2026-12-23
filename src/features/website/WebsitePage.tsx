@@ -23,6 +23,7 @@ import HindiNamesTab from './components/HindiNamesTab';
 import ProgressTab from './components/ProgressTab';
 import CareersTab from './careers/CareersTab';
 import ApplicationsTab from './careers/ApplicationsTab';
+import SiteContentTab from './content/SiteContentTab';
 import { CAREERS_APPLICATIONS } from './careers/careersService';
 
 // Marketing → Manage Website: everything for Doctor Dekho and nexeagle.com search in one place. Today's work, how each
@@ -44,9 +45,10 @@ export const WEBSITE_TABS = [
   { id: 'check', label: 'Check' },
   { id: 'careers', label: 'Careers' },
   { id: 'applications', label: 'Applications' },
+  { id: 'content', label: 'Site content' },
 ] as const;
-/** Tabs that belong to nexeagle.com only (careers, script 56). */
-const NEXEAGLE_ONLY: readonly string[] = ['careers', 'applications'];
+/** Tabs that belong to nexeagle.com only (careers, script 56; site content, script 57). */
+const NEXEAGLE_ONLY: readonly string[] = ['careers', 'applications', 'content'];
 type TabId = (typeof WEBSITE_TABS)[number]['id'];
 
 const KEY = 'cms.website.site';
@@ -106,6 +108,7 @@ export default function WebsitePage() {
           {current === 'places' && <PlacesTab key={site} site={site} can={can} />}
           {current === 'check' && <CheckTab />}
           {current === 'careers' && <CareersTab can={can} />}
+          {current === 'content' && <SiteContentTab can={can} />}
           {current === 'applications' && (canApplications ? <ApplicationsTab />
             : <p className="hw-muted wa-pad">Applications hold people's contact details and résumés, so they need the careers.applications permission. Ask an administrator.</p>)}
         </div>

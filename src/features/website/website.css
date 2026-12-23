@@ -327,3 +327,26 @@ button.wa-tile { text-align: left; cursor: pointer; font: inherit; }
 .cr-note-add textarea { flex: 1; border: 1px solid #d0d5dd; border-radius: 8px; padding: 7px 10px; font: inherit; }
 .cr-foot { margin-top: 16px; }
 @media (max-width: 900px) { .cr-stats { grid-template-columns: repeat(2, minmax(0, 1fr)); } .cr-list { width: 100%; } .cr-grid, .cr-facts, .cr-answers { grid-template-columns: 1fr; } }
+
+/* Site content (nexeagle.com, script 57) */
+.stc-banner { display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap; border: 1px solid #fedf89; background: #fffcf5; border-radius: 10px; padding: 10px 14px; margin-bottom: 12px; font-size: 13px; color: #344054; }
+.stc-layout { align-items: flex-start; }
+.stc-sections { width: 280px; flex: none; display: flex; flex-direction: column; gap: 4px; }
+.stc-section { text-align: left; border: 1px solid transparent; background: none; border-radius: 10px; padding: 9px 11px; cursor: pointer; display: flex; flex-direction: column; gap: 2px; color: #101828; }
+.stc-section:hover { background: #f9fafb; }
+.stc-section.on { background: #f5f3ff; border-color: #ddd6fe; }
+.stc-tag { font-size: 11px; font-weight: 600; color: #667085; margin-left: 8px; white-space: nowrap; }
+.stc-tag.changed { color: #b54708; }
+.stc-more { margin-top: 10px; padding: 0 11px; }
+.stc-fields { margin-top: 12px; }
+.stc-rows, .stc-faqs { list-style: none; margin: 0 0 8px; padding: 0; display: flex; flex-direction: column; gap: 8px; }
+.stc-faqs { list-style: decimal; padding-left: 20px; }
+.stc-faqs li { border-bottom: 1px solid #f2f4f7; padding-bottom: 8px; }
+.stc-num { display: grid; grid-template-columns: 160px 1fr auto; gap: 10px; align-items: end; }
+.stc-check { display: flex; gap: 8px; align-items: flex-start; margin: 12px 0 6px; font-size: 13px; color: #344054; }
+.stc-table input:not([type="checkbox"]) { width: 100%; min-width: 110px; border: 1px solid #d0d5dd; border-radius: 6px; padding: 5px 7px; font: inherit; font-size: 13px; }
+.stc-table .stc-short { min-width: 70px; }
+.stc-order { display: inline-flex; gap: 6px; white-space: nowrap; }
+.stc-grow { flex: 1; margin-right: 10px; }
+.stc-notice-preview { margin-top: 10px; background: #0e2343; color: #fff; border-radius: 8px; padding: 8px 12px; font-size: 13px; text-align: center; }
+@media (max-width: 900px) { .stc-sections { width: 100%; } .stc-num { grid-template-columns: 1fr; } }
