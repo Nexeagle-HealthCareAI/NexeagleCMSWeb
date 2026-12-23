@@ -5,6 +5,7 @@ export type QuestionStatus = 'New' | 'Writing' | 'Review' | 'Approved' | 'Done' 
 export type AnswerStatus = 'Draft' | 'Review' | 'Approved' | 'SentBack';
 export type PieceStatus = 'None' | 'Draft' | 'InCompose' | 'Posted' | 'Skipped' | 'Failed';
 export type ChannelWay = 'compose' | 'google' | 'copy';
+export type QuestionKind = 'question' | 'idea';
 
 export interface StudioQuestion {
   questionId: string;
@@ -18,6 +19,15 @@ export interface StudioQuestion {
   score: number;
   status: QuestionStatus;
   skipReason?: string | null;
+  /** question (from searches and enquiries) or idea (a planned post); script 59. */
+  kind: QuestionKind;
+  pillar?: string | null;
+  seriesId?: string | null;
+  seriesName?: string | null;
+  voice?: string | null;
+  weekStart?: string | null;
+  /** The Content Planner piece made from it. */
+  contentId?: string | null;
   pieces: number;
   posted: number;
   updatedAt: string;
@@ -54,6 +64,8 @@ export interface StudioPiece {
   body: string;
   headlines: string[];
   descriptions: string[];
+  tags: string[];
+  caption?: string | null;
   status: PieceStatus;
   socialDraftId?: string | null;
   postedUrl?: string | null;
@@ -81,7 +93,22 @@ export interface PieceSave {
   body: string;
   headlines: string[];
   descriptions: string[];
+  /** YouTube video. */
+  tags?: string[];
+  /** Instagram Reel script. */
+  caption?: string | null;
 }
+
+/** Where a question or idea sits in the Content Playbook (the Content Planner's values). */
+export interface PlanFields {
+  pillar?: string | null;
+  seriesId?: string | null;
+  voice?: string | null;
+  /** yyyy-MM-dd, any day of the week. */
+  weekStart?: string | null;
+}
+
+export interface SeriesOption { seriesId: string; name: string }
 
 export interface PostedItem {
   questionId: string;

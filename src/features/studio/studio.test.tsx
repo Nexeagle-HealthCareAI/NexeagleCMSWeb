@@ -13,7 +13,7 @@ vi.mock('./access', () => ({
 }));
 
 import StudioPage from './StudioPage';
-import { checkAnswer, checkPiece, resetMockStudio } from './services/mockStudio';
+import { checkAnswer, checkPiece, resetMockStudio, threadPosts } from './services/mockStudio';
 
 const open = (at = '/marketing/studio') =>
   render(
@@ -112,5 +112,62 @@ describe('Brand Studio', () => {
     await user.type(await screen.findByLabelText('Link to the Quora post'), 'https://example.test/quora-answer');
     await user.click(within(screen.getByRole('article', { name: 'Quora' })).getByRole('button', { name: 'Posted' }));
     await waitFor(() => expect(screen.getByRole('article', { name: 'Quora' })).toHaveTextContent(/Posted .* by You \(example\)/));
+  });
+
+  it('keeps the four new channels to their limits', () => {
+    const x = (body: string) => checkPiece('x', { body, headlines: [], descriptions: [] }, false);
+    expect(x('A short post.').must).toEqual([]);
+    expect(x('a'.repeat(300)).must[0]).toMatch(/Split it into a thread/);
+    const seven = Array.from({ length: 7 }, (_, i) => `Post ${i + 1}.`).join('\n---\n');
+    expect(threadPosts(seven)).toHaveLength(7);
+    expect(x(seven).must[0]).toMatch(/at most 6 posts/);
+    expect(checkPiece('wachannel', { body: 'https://nexeagle.com\nNamaste', headlines: [], descriptions: [] }, false).must[0]).toMatch(/first line/);
+    expect(checkPiece('ytvideo', { title: 'T', body: 'D', headlines: [], descriptions: [], tags: Array.from({ length: 16 }, (_, i) => `t${i}`) }, false).must[0]).toMatch(/15 tags/);
+    const reel = checkPiece('reel', { title: 'Hook', body: 'One\nTwo', headlines: [], descriptions: [], caption: '' }, false);
+    expect(reel.must[0]).toMatch(/caption/);
+    expect(reel.should[0]).toMatch(/3 to 5 beats/);
+  });
+
+  it('adds an idea for NexEagle with its pillar and week, and filters ideas from questions', async () => {
+    const user = userEvent.setup();
+    open('/marketing/studio?brand=nexeagle');
+    expect(await screen.findByText('Is 1HMS really free for a year? What happens after?')).toBeInTheDocument();
+    expect(screen.getByRole('radio', { name: 'Idea' })).toHaveAttribute('aria-checked', 'true');
+
+    await user.click(screen.getByRole('button', { name: 'Questions' }));
+    expect(screen.queryByText('Is 1HMS really free for a year? What happens after?')).not.toBeInTheDocument();
+    expect(screen.getByText('What is a hospital management system?')).toBeInTheDocument();
+    await user.click(screen.getByRole('button', { name: 'All' }));
+
+    await user.type(screen.getByLabelText('Add an idea for a post'), 'why we built one agent, not five products');
+    await user.selectOptions(screen.getByLabelText('Pillar'), 'vita');
+    await user.type(screen.getByLabelText('Week of'), '2027-01-07');
+    await user.click(screen.getByRole('button', { name: 'Add' }));
+    expect(await screen.findByRole('heading', { name: 'Why we built one agent, not five products' })).toBeInTheDocument();
+    const about = screen.getByRole('region', { name: 'About this idea' });
+    expect(within(about).getByLabelText('Pillar')).toHaveValue('vita');
+    expect(within(about).getByLabelText('Week of')).toHaveValue('2027-01-04');
+  });
+
+  it('writes an idea for X and a Reel from the answer and sends it to the Content Planner', async () => {
+    const user = userEvent.setup();
+    open('/marketing/studio?brand=nexeagle&q=q6');
+    expect(await screen.findByRole('heading', { name: 'Is 1HMS really free for a year? What happens after?' })).toBeInTheDocument();
+    expect(screen.getByRole('article', { name: 'X' })).toBeInTheDocument();
+    expect(screen.getByRole('article', { name: 'Instagram Reel script' })).toBeInTheDocument();
+
+    await user.type(screen.getByLabelText(/^Answer \d/), 'Yes. The first 1,000 doctors get 1HMS free for their first year. After the year you choose: a paid plan, the free profile only, or leave with your data. Nothing renews on its own.');
+    await user.click(screen.getByRole('button', { name: 'Save draft' }));
+
+    const reel = await screen.findByRole('article', { name: 'Instagram Reel script' });
+    await user.click(await within(reel).findByRole('button', { name: 'Start from the answer' }));
+    expect((within(reel).getByLabelText(/^Beats/) as HTMLTextAreaElement).value.split('\n')).toHaveLength(4);
+    expect((within(reel).getByLabelText(/^Caption/) as HTMLTextAreaElement).value).toContain('Link in bio.');
+    await user.click(within(reel).getByRole('button', { name: 'Save' }));
+    await waitFor(() => expect(screen.getByRole('article', { name: 'Instagram Reel script' })).toHaveTextContent('Draft'));
+
+    await user.click(screen.getByRole('button', { name: 'Send to Content Planner' }));
+    expect(await screen.findByRole('link', { name: 'open the piece' })).toHaveAttribute('href', expect.stringContaining('piece=content-q6'));
+    expect(screen.getByRole('button', { name: 'Update in Content Planner' })).toBeInTheDocument();
   });
 });
