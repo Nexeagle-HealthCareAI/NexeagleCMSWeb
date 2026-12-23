@@ -1,7 +1,7 @@
 import React, { useEffect, useState } from 'react';
 import { X } from 'lucide-react';
 import { getChatTranscript, type ChatSessionListItem } from '../services/chatHistoryService';
-import type { Message } from '../../../store/useSupportStore';
+import { vitaLabel, type Message } from '../../../store/useSupportStore';
 import '../../doctors/pages/DoctorsPage.css';
 import '../pages/LiveSupport.css';
 
@@ -58,8 +58,9 @@ export const ChatTranscriptModal: React.FC<ChatTranscriptModalProps> = ({ sessio
                         <div style={{ textAlign: 'center', padding: 30, color: '#94a3b8' }}>No messages in this session.</div>
                     ) : (
                         messages.map((msg) => (
-                            <div key={msg.messageId} className={`message-wrapper ${msg.senderType === 'Agent' ? 'agent' : 'guest'}`}>
+                            <div key={msg.messageId} className={`message-wrapper ${msg.senderType === 'Agent' || msg.senderType === 'Vita' ? 'agent' : 'guest'}`}>
                                 <div className="message-bubble">
+                                    {msg.senderType === 'Vita' && <span className="sender-label">{vitaLabel(msg.senderId)}</span>}
                                     <p>{msg.messageText}</p>
                                     <span className="timestamp">
                                         {new Date(msg.sentAt).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}
