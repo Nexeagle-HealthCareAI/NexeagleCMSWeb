@@ -3,7 +3,7 @@ import {
     Home, Building2, ScanLine, Stethoscope, LayoutDashboard, Sun, UserPlus, CreditCard, Tag, KeyRound, Calculator,
     BarChart3, TrendingUp, MessageSquare, History, BookOpen, Siren, Bot, Route, FlaskConical, UploadCloud, Moon, Users, UserCircle, ListChecks, MessageCircle, Share2, LineChart, Search, Globe, Megaphone, BadgeCheck, PenSquare,
   MapPin,
-    Table2,
+    Table2, Activity,
 } from 'lucide-react';
 import { canUseHealthWiki } from '../../features/healthWiki/access';
 import { canViewWork } from '../../features/work/access';
@@ -15,6 +15,7 @@ import { canViewWebsite } from '../../features/website/access';
 import { canViewProfiles } from '../../features/profiles/access';
 import { canViewStudio } from '../../features/studio/access';
 import { canOpenMarketing } from '../../features/marketingHub/access';
+import { canViewBotHealth } from '../../features/botObservability/access';
 
 /**
  * The CMS menu, grouped by job. One list drives the side menu, the phone menu
@@ -132,6 +133,7 @@ export const NAV_GROUPS: NavGroup[] = [
             { key: 'vita', label: 'Vita · 1HMS assistant', short: 'Vita', to: '/vita-agents', icon: Bot, allowed: has('dashboard.view'), keywords: 'vita agents assistant conversations knowledge jev' },
             { key: 'router', label: 'Symptom router', short: 'Router', to: '/symptom-router', icon: Route, allowed: anyone, keywords: 'nlp router agents models decisions' },
             { key: 'test', label: 'Test agent', to: '/vita', icon: FlaskConical, allowed: has('vita.view'), keywords: 'vita test agent runs cases coverage' },
+            { key: 'bot-health', label: 'Bot health', short: 'Bot health', to: '/bot-health', icon: Activity, allowed: canViewBotHealth, keywords: 'whatsapp bot llm calls latency p95 fallback errors groq sarvam gateway observability monitoring speed' },
         ],
     },
     {

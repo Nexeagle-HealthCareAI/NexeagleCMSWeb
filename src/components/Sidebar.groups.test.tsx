@@ -42,6 +42,13 @@ describe('side menu', () => {
     expect(allItems(EVERYTHING.filter(p => p !== 'google.view')).some(i => i.key === 'google')).toBe(false);
   });
 
+  it('has Bot health under AI agents, only for people with bot-observability.view', () => {
+    const ai = NAV_GROUPS.find(g => g.key === 'ai')!;
+    expect(ai.items.map(i => i.key)).toContain('bot-health');
+    expect(allItems([...EVERYTHING, 'bot-observability.view']).find(i => i.key === 'bot-health')?.to).toBe('/bot-health');
+    expect(allItems(EVERYTHING).some(i => i.key === 'bot-health')).toBe(false);
+  });
+
   it('groups pages by the job they do', () => {
     expect(NAV_GROUPS.map(g => g.label)).toEqual(['', 'Doctor Dekho', 'Customers', 'Billing', 'Marketing', 'Support', 'Reports', 'Content', 'AI agents', 'Admin']);
     open();

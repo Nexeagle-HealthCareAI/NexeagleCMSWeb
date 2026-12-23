@@ -68,6 +68,9 @@ export const API_ENDPOINTS = {
     PLANS: {
         LIST: '/SubscriptionPlans',                   // ?application=EasyHMS|1Rad|All
     },
+    BOT_OBSERVABILITY: {
+        SUMMARY: '/bot-observability/summary',        // ?hours=1|6|24|72|168
+    },
     INSIGHTS: {
         SITE_VISITS: '/insights/site-visits',         // ?from=&to=&site=
         PATIENT_LOGINS: '/insights/patient-logins',   // ?page=&limit=&search=&sortBy=&sortDir=
