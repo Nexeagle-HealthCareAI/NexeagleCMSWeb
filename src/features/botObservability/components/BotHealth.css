@@ -1,0 +1,15 @@
+/* Bot health page: reuses the Insights page's cards, filter buttons and mini tables (Insights.css). Only what they lack is here. */
+.bot-health-sub { margin-top: 4px; font-size: 12px; color: #64748b; }
+.bot-health-late { border-top: 4px solid #dc2626; }
+.bot-health-late .bot-health-sub { color: #b91c1c; }
+.bot-health-late-text { color: #b91c1c; font-weight: 600; }
+.bot-health-refresh { display: inline-flex; align-items: center; gap: 6px; }
+.bot-health-stamp { margin: 0 0 0 auto; }
+.bot-health-chart { width: 100%; height: 260px; margin-top: 8px; }
+.bot-health-table-wrap { width: 100%; overflow-x: auto; }
+.bot-health-table { width: 100%; border-collapse: collapse; font-size: 13px; font-variant-numeric: tabular-nums; }
+.bot-health-table th, .bot-health-table td { padding: 8px 10px; text-align: left; border-bottom: 1px solid #eef2f6; white-space: nowrap; }
+.bot-health-table thead th { font-size: 11px; font-weight: 700; letter-spacing: 0.04em; text-transform: uppercase; color: #64748b; }
+.bot-health-table tbody th { font-weight: 600; color: #0f172a; }
+.bot-health-table td:last-child { white-space: normal; }
+@media (max-width: 640px) { .bot-health-chart { height: 220px; } .bot-health-stamp { margin-left: 0; width: 100%; } }

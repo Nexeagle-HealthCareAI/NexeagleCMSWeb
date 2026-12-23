@@ -59,6 +59,8 @@ import MarketingHome from './features/marketingHub/MarketingHome';
 import { canOpenMarketing } from './features/marketingHub/access';
 import { canViewWork } from './features/work/access';
 import RequirePermission from './components/RequirePermission';
+import BotHealthPage from './features/botObservability/pages/BotHealthPage';
+import { BOT_HEALTH_VIEW } from './features/botObservability/access';
 import EmergencyPage from './features/emergency/EmergencyPage';
 import NoAccess from './components/NoAccess';
 import ErrorBoundary from './components/ErrorBoundary';
@@ -230,6 +232,7 @@ function App() {
             {/* Pages that used to be tabs inside Doctor Dekho and Onboarded Hospitals. */}
             <Route path="insights" element={<InsightsPage />} />
             <Route path="symptom-router" element={<SymptomRouterPage />} />
+            <Route path="bot-health" element={<RequirePermission perm={BOT_HEALTH_VIEW}><BotHealthPage /></RequirePermission>} />
             <Route path="free-tier" element={<RequirePermission perm="onboarded-hospitals.view"><FreeTierPage /></RequirePermission>} />
             <Route path="emergency" element={<RequirePermission perm="emergency.manage"><EmergencyPage /></RequirePermission>} />
             <Route path="work" element={<RequireWork><WorkBoardPage /></RequireWork>} />
