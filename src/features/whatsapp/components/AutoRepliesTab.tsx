@@ -13,7 +13,7 @@ import { shortWhen, when } from '../waUtils';
 // The auto-replies: one switch, the texts the team writes, and what they did. The CMS sends only these texts,
 // only inside WhatsApp's 24-hour window, and hands everything else to a person (the rules live in the API).
 
-type TextKey = 'welcomeText' | 'hoursText' | 'addressText' | 'bookingText' | 'handoverText' | 'emergencyText' | 'followUpText';
+type TextKey = 'welcomeText' | 'hoursText' | 'addressText' | 'bookingText' | 'handoverText' | 'emergencyText' | 'followUpText' | 'driveText';
 
 const TEXTS: { key: TextKey; label: string; when: string; hint: string }[] = [
   { key: 'welcomeText', label: 'Welcome', when: 'Someone writes for the first time (or after a month).', hint: 'Say who you are and what you can help with.' },
@@ -23,6 +23,7 @@ const TEXTS: { key: TextKey; label: string; when: string; hint: string }[] = [
   { key: 'handoverText', label: 'Hand-over', when: 'A message goes to a person (medical, price, complaint, anything else).', hint: 'A short note that a person will reply, and when.' },
   { key: 'emergencyText', label: 'Emergency', when: 'They write about an emergency. The chat is also marked urgent.', hint: 'Who to call straight away.' },
   { key: 'followUpText', label: 'Follow-up', when: 'Once, when they go quiet after your last message, while the window is still open.', hint: 'A gentle question, no pressure.' },
+  { key: 'driveText', label: 'Reply to JOIN', when: 'A doctor writes JOIN from a 1,000-doctor drive link. The chat also waits for a person to call them.', hint: 'Thank them, what they get, and what to send back (name, specialty, city).' },
 ];
 
 const ACTION: Record<WaAutoLog['action'], { label: string; cls: string }> = {
@@ -34,7 +35,7 @@ const ACTION: Record<WaAutoLog['action'], { label: string; cls: string }> = {
 
 const toSave = (r: WaAutoRules): WaAutoRulesSave => ({
   isOn: r.isOn, welcomeText: r.welcomeText ?? '', hoursText: r.hoursText ?? '', addressText: r.addressText ?? '', bookingText: r.bookingText ?? '',
-  handoverText: r.handoverText ?? '', emergencyText: r.emergencyText ?? '', followUpText: r.followUpText ?? '',
+  handoverText: r.handoverText ?? '', emergencyText: r.emergencyText ?? '', followUpText: r.followUpText ?? '', driveText: r.driveText ?? '',
   followUpAfterHours: r.followUpAfterHours, maxPerDay: r.maxPerDay,
 });
 
