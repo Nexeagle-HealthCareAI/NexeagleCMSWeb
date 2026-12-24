@@ -34,6 +34,12 @@ export interface TodayData {
     articlesToReview: HealthArticle[] | null;
     placesToVerify: number | null;
     router: { reachable: boolean; modelBuiltAt: string | null; lastDecisionReceivedAt: string | null; error: string | null } | null;
+    /** Content Planner posts due today and overdue (keywords.view). */
+    postsDue: { channelId: string; contentId: string; title: string; label: string; when: string; overdue: boolean; action: 'hand' | 'compose' }[] | null;
+    /** Doctors who wrote JOIN and wait for a call (1,000-doctor drive). */
+    driveWaiting: number | null;
+    /** NexEagle Brand Studio answers waiting for review. */
+    studioReview: number | null;
 }
 
 const settle = async <T,>(allowed: boolean, job: () => Promise<T>): Promise<T | null> => {
@@ -43,7 +49,7 @@ const settle = async <T,>(allowed: boolean, job: () => Promise<T>): Promise<T | 
 
 export const loadToday = async (perms: string[]): Promise<TodayData> => {
     const can = (p: string) => perms.includes(p);
-    const [hmsPending, radPending, hospitals, radCentres, totals, failedImports, articlesToReview, placesToVerify, router] = await Promise.all([
+    const [hmsPending, radPending, hospitals, radCentres, totals, failedImports, articlesToReview, placesToVerify, router, postsDue, driveWaiting, studioReview] = await Promise.all([
         settle(can('subscriptions.view'), async () => {
             const r = await api.get<HmsPending[]>('/SubscriptionApproval/pending');
             return Array.isArray(r.data) ? r.data : [];
@@ -62,8 +68,11 @@ export const loadToday = async (perms: string[]): Promise<TodayData> => {
         settle(canUseHealthWiki(perms), async () => (await healthWikiService.list()).filter(a => a.status === 'IN_REVIEW')),
         settle(can('emergency.manage'), async () => (await emergencyService.places('PENDING')).pending),
         settle(true, async () => (await api.get(API_ENDPOINTS.AGENT_MONITOR.STATUS)).data),
+        settle(can('keywords.view'), async () => (await api.get('/marketing/content/due')).data.data as TodayData['postsDue']),
+        settle(can('keywords.view'), async () => Number((await api.get('/marketing/drive')).data.data?.waiting ?? 0)),
+        settle(can('brand.view'), async () => Number((await api.get('/brand-studio/questions', { params: { brand: 'nexeagle', status: 'Review' } })).data.data?.counts?.Review ?? 0)),
     ]);
-    return { hmsPending, radPending, hospitals, radCentres, totals, failedImports, articlesToReview, placesToVerify, router };
+    return { hmsPending, radPending, hospitals, radCentres, totals, failedImports, articlesToReview, placesToVerify, router, postsDue, driveWaiting, studioReview };
 };
 
 /** "2 h", "3 d", "just now" — how long something has been waiting. */

@@ -34,6 +34,13 @@ vi.mock('./services/contentPlannerService', () => ({
     update: vi.fn(),
     posted: vi.fn(),
     saveWeek: vi.fn(),
+    checks: vi.fn(async () => ({ must: ['"Example City Hospital (example)" is named, but their consent is not given yet: take the name out or get it in writing first.'], should: [] })),
+    due: vi.fn(async () => [{ channelId: 'c1', contentId: 'p1', title: 'Why we built one agent (example)', platform: 'linkedin', label: 'LinkedIn', when: '2027-01-04T10:30', overdue: false, action: 'hand', status: 'review', mainText: 'Text (example)' }]),
+    compose: vi.fn(),
+    results: vi.fn(async () => ({ data: { month: '2027-01', missing: 1, byPillar: [], bySeries: [], byPlatform: [{ key: 'linkedin', label: 'LinkedIn', posts: 1, views: 1200, engagement: 58, doctorComments: 3, clicks: 0, joined: 4 }], posts: [{ channelId: 'c1', contentId: 'p1', title: 'Drive announcement (example)', platform: 'linkedin', label: 'LinkedIn', views: 1200, source: 'typed' }] }, canEdit: true })),
+    saveResults: vi.fn(),
+    consents: vi.fn(async () => ({ data: [{ consentId: 'k1', name: 'Example City Hospital (example)', otherNames: [], kind: 'hospital', covers: ['name'], status: 'asked', updatedAt: '', mayName: false }], canEdit: true })),
+    saveConsent: vi.fn(async () => ({})),
     mix: vi.fn(async () => ({
       month: '2027-01', pieces: 4, withoutPillar: 0, slotsInMonth: 80, slotsFilled: 3, byFounder: 2, byHandWaiting: 1, series: [],
       pillars: [
@@ -87,5 +94,22 @@ describe('Content Planner', () => {
     open('/marketing/content?view=mix&date=2027-01-06');
     expect(await screen.findByText(/Pillar mix · January 2027/)).toBeInTheDocument();
     expect(await screen.findByRole('img', { name: 'Vita in action: 100% against a target of 25%' })).toBeInTheDocument();
+  });
+
+  it('shows what is due today, the checks before approval, the month by platform and the consent register', async () => {
+    const user = userEvent.setup();
+    open('/marketing/content?piece=p1');
+    const due = await screen.findByRole('region', { name: 'Due today' });
+    expect(due).toHaveTextContent('Why we built one agent (example)');
+    expect(within(due).getByRole('button', { name: /Copy text/ })).toBeInTheDocument();
+    expect(await screen.findByRole('region', { name: 'Checks before approval' })).toHaveTextContent('consent is not given yet');
+
+    await user.click(screen.getByRole('button', { name: /Results/ }));
+    expect(await screen.findByRole('region', { name: 'By platform' })).toHaveTextContent('1,200');
+    expect(screen.getByText(/1 posted by hand with no numbers yet/)).toBeInTheDocument();
+
+    await user.click(screen.getByRole('button', { name: /Consent/ }));
+    expect(await screen.findByRole('region', { name: 'Consent register' })).toHaveTextContent('Example City Hospital (example)');
+    expect(screen.getByRole('region', { name: 'Add to the register' })).toBeInTheDocument();
   });
 });

@@ -1,7 +1,7 @@
 import React from 'react';
 import { Link } from 'react-router-dom';
 import type { LucideIcon } from 'lucide-react';
-import { CreditCard, MessageCircle, MessageSquare, BookOpen, Siren, AlertTriangle, Building2, ScanLine, Stethoscope, Users, Check, RefreshCw } from 'lucide-react';
+import { CreditCard, MessageCircle, MessageSquare, BookOpen, Siren, AlertTriangle, Building2, ScanLine, Stethoscope, Users, Check, RefreshCw, Megaphone } from 'lucide-react';
 import { useAuthStore } from '../../store/useAuthStore';
 import { useSupportStore } from '../../store/useSupportStore';
 import { useCountsStore } from '../../store/useCountsStore';
@@ -102,6 +102,22 @@ const TodayPage: React.FC = () => {
         id: 'emergency', product: 'dd', area: 'content', icon: Siren,
         title: `${plural(data.placesToVerify, 'emergency place')} to verify`,
         detail: 'Check before they are shown to patients', at: null, action: 'Verify', to: '/emergency',
+    });
+    data?.postsDue?.forEach(p => all.push({
+        id: `post-${p.channelId}`, product: 'all', area: 'content', icon: Megaphone,
+        title: `${p.action === 'compose' ? 'Send to Compose' : 'Post by hand'} · ${p.label} · ${p.title}`,
+        detail: `${p.overdue ? 'Overdue · ' : ''}${p.when.replace('T', ' ')} India time`,
+        at: null, action: p.action === 'compose' ? 'Send' : 'Post', to: `/marketing/content?piece=${encodeURIComponent(p.contentId)}`,
+    }));
+    if (data?.driveWaiting) all.push({
+        id: 'drive', product: 'all', area: 'support', icon: Megaphone,
+        title: `${plural(data.driveWaiting, 'doctor')} joined the 1,000-doctor drive and wait for a call`,
+        detail: 'They wrote JOIN on WhatsApp', at: null, action: 'Call', to: '/marketing/drive',
+    });
+    if (data?.studioReview) all.push({
+        id: 'studio', product: 'all', area: 'content', icon: Megaphone,
+        title: `${plural(data.studioReview, 'NexEagle answer')} waiting for review in Brand Studio`,
+        detail: 'Approve before the channel posts go out', at: null, action: 'Review', to: '/marketing/studio?brand=nexeagle',
     });
     data?.failedImports?.forEach(b => all.push({
         id: `imp-${b.batchId}`, product: '1hms', area: 'admin', icon: AlertTriangle,

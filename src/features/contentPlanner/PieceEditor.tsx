@@ -3,7 +3,7 @@ import { toast } from 'sonner';
 import { ExternalLink, Plus, Trash2, X } from 'lucide-react';
 import { contentPlannerService, plannerError } from './services/contentPlannerService';
 import { PILLARS, PLATFORMS, STAGES, STATUSES, VOICES, platformLabel, whenLabel } from './plannerRules';
-import type { ChannelSave, PieceSave, PlannerPiece, PlannerSeries, Stage, Voice, Pillar } from './types';
+import type { ChannelSave, Checks, PieceSave, PlannerPiece, PlannerSeries, Stage, Voice, Pillar } from './types';
 
 // One piece: what it is (pillar, series, voice, week, recording), its main text, and every platform with its India
 // time, how it goes out and its status. A platform posted by hand gets its post's link pasted here.
@@ -32,6 +32,7 @@ export default function PieceEditor({ id, canEdit, weekStart, fill, onClose, onS
   const [links, setLinks] = useState<Record<string, string>>({});
   const [error, setError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
+  const [checks, setChecks] = useState<Checks | null>(null);
 
   useEffect(() => { contentPlannerService.series().then(setSeries).catch(() => { /* series are optional here */ }); }, []);
 
@@ -45,6 +46,7 @@ export default function PieceEditor({ id, canEdit, weekStart, fill, onClose, onS
       setRows(p.channels.map(c => ({ channelId: c.channelId, platform: c.platform, when: c.when, mode: c.mode, status: c.status, postUrl: c.postUrl, posted: c.status === 'posted' })));
       setError(null);
     }).catch(e => { if (live) setError(plannerError(e)); });
+    contentPlannerService.checks(id).then(c => { if (live) setChecks(c); }).catch(() => { /* checks are shown when they load */ });
     return () => { live = false; };
   }, [id, weekStart]);
 
@@ -64,6 +66,16 @@ export default function PieceEditor({ id, canEdit, weekStart, fill, onClose, onS
       setError(null);
       onSaved(saved.contentId);
     } catch (e) { setError(plannerError(e)); } finally { setBusy(false); }
+  };
+
+  const toCompose = async (r: Row) => {
+    if (!r.channelId) return;
+    setBusy(true);
+    try {
+      const x = await contentPlannerService.compose(r.channelId);
+      setRows(x.piece.channels.map(c => ({ channelId: c.channelId, platform: c.platform, when: c.when, mode: c.mode, status: c.status, postUrl: c.postUrl, posted: c.status === 'posted' })));
+      toast.success(x.message ?? 'In Social → Compose.');
+    } catch (e) { toast.error(plannerError(e)); } finally { setBusy(false); }
   };
 
   const markPosted = async (r: Row) => {
@@ -126,6 +138,15 @@ export default function PieceEditor({ id, canEdit, weekStart, fill, onClose, onS
             <textarea rows={8} value={form.mainText ?? ''} onChange={e => set('mainText', e.target.value)} placeholder="Written once. Each platform's own version is written in Brand Studio." />
           </label>
 
+          {checks && (checks.must.length > 0 || checks.should.length > 0) && (
+            <section className="cp-checks" aria-label="Checks before approval">
+              <b>Checks before approval</b>
+              <ul>
+                {checks.must.map(m => <li key={m} className="cp-must">{m}</li>)}
+                {checks.should.map(m => <li key={m} className="cp-should">{m}</li>)}
+              </ul>
+            </section>
+          )}
           <div className="cp-field">Platforms and times (India time)
             <div className="cp-plist">
               {rows.length === 0 && <p className="cp-muted cp-small">No platform yet.</p>}
@@ -153,6 +174,13 @@ export default function PieceEditor({ id, canEdit, weekStart, fill, onClose, onS
                       </label>
                     </div>
                   )}
+                  {!r.posted && canEdit && r.channelId && (r.platform === 'facebook' || r.platform === 'instagram') && (
+                    <div className="cp-posted">
+                      <button type="button" className="cp-btn" disabled={busy} onClick={() => toCompose(r)}>{r.status === 'review' || r.status === 'scheduled' ? 'Update in Compose' : 'Send to Compose'}</button>
+                      <span className="cp-muted cp-small">Social → Compose approves, schedules and posts it.</span>
+                    </div>
+                  )}
+                  {r.posted && r.channelId && r.mode === 'hand' && canEdit && <ResultsLine channelId={r.channelId} label={platformLabel(r.platform)} />}
                   {!r.posted && r.mode === 'hand' && r.channelId && (
                     <div className="cp-posted">
                       <input aria-label={`Link of the ${platformLabel(r.platform)} post`} placeholder="Posted? Paste the post's link" value={links[r.channelId] ?? ''} onChange={e => setLinks(l => ({ ...l, [r.channelId!]: e.target.value }))} />
@@ -181,5 +209,27 @@ export default function PieceEditor({ id, canEdit, weekStart, fill, onClose, onS
         </div>
       )}
     </aside>
+  );
+}
+
+/** The numbers of a post posted by hand, typed in from the platform. */
+function ResultsLine({ channelId, label }: { channelId: string; label: string }) {
+  const [v, setV] = useState({ views: '', likes: '', comments: '', doctorComments: '' });
+  const [busy, setBusy] = useState(false);
+  const num = (s: string) => (s.trim() === '' ? null : Math.max(0, Math.round(Number(s))));
+  const save = async () => {
+    setBusy(true);
+    try {
+      await contentPlannerService.saveResults(channelId, { views: num(v.views), likes: num(v.likes), comments: num(v.comments), doctorComments: num(v.doctorComments) });
+      toast.success(`${label} results saved.`);
+    } catch (e) { toast.error(plannerError(e)); } finally { setBusy(false); }
+  };
+  return (
+    <div className="cp-results" role="group" aria-label={`${label} results`}>
+      {([['views', 'Views'], ['likes', 'Likes'], ['comments', 'Comments'], ['doctorComments', 'From doctors']] as const).map(([k, l]) => (
+        <label key={k}>{l}<input inputMode="numeric" value={v[k]} onChange={e => setV(x => ({ ...x, [k]: e.target.value.replace(/[^0-9]/g, '') }))} /></label>
+      ))}
+      <button type="button" className="cp-btn" disabled={busy} onClick={save}>Save results</button>
+    </div>
   );
 }
