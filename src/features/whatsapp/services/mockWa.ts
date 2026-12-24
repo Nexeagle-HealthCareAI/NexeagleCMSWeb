@@ -70,7 +70,7 @@ const messages: (WaMessage & { contactId: string })[] = [
 let autoRules: WaAutoRules = {
   isOn: true, onSince: ago(60 * 24), welcomeText: 'Welcome to NexEagle (example).', hoursText: 'We are open 9 to 6, Monday to Saturday (example).',
   addressText: null, bookingText: 'Book a demo here: https://example.com/demo (example).', handoverText: 'Thank you. A member of the team will reply soon (example).',
-  emergencyText: null, followUpText: null, followUpAfterHours: 4, maxPerDay: 3, updatedBy: 'Example teammate', updatedAt: ago(60 * 24),
+  emergencyText: null, followUpText: null, driveText: null, followUpAfterHours: 4, maxPerDay: 3, updatedBy: 'Example teammate', updatedAt: ago(60 * 24),
   repliedToday: 1, handedOverToday: 2, followedUpToday: 0, ready: ['welcome', 'hours', 'booking'], canEdit: true,
 };
 const autoLog: WaAutoLog[] = [
@@ -311,7 +311,7 @@ export const mockWa = {
     autoRules = {
       ...autoRules, isOn: p.isOn, onSince: p.isOn ? (autoRules.isOn ? autoRules.onSince : new Date().toISOString()) : null,
       welcomeText: clean(p.welcomeText), hoursText: clean(p.hoursText), addressText: clean(p.addressText), bookingText: clean(p.bookingText),
-      handoverText: clean(p.handoverText), emergencyText: clean(p.emergencyText), followUpText: clean(p.followUpText),
+      handoverText: clean(p.handoverText), emergencyText: clean(p.emergencyText), followUpText: clean(p.followUpText), driveText: clean(p.driveText),
       followUpAfterHours: p.followUpAfterHours ?? autoRules.followUpAfterHours, maxPerDay: p.maxPerDay ?? autoRules.maxPerDay,
       updatedBy: ME.fullName, updatedAt: new Date().toISOString(),
     };

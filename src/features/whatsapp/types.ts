@@ -292,6 +292,8 @@ export interface WaAutoRules {
   handoverText?: string | null;
   emergencyText?: string | null;
   followUpText?: string | null;
+  /** The reply to JOIN (1,000-doctor drive). */
+  driveText?: string | null;
   followUpAfterHours: number;
   maxPerDay: number;
   updatedBy?: string | null;
@@ -313,6 +315,7 @@ export interface WaAutoRulesSave {
   handoverText?: string | null;
   emergencyText?: string | null;
   followUpText?: string | null;
+  driveText?: string | null;
   followUpAfterHours?: number;
   maxPerDay?: number;
 }
