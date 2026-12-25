@@ -56,6 +56,7 @@ import { canViewProfiles } from './features/profiles/access';
 import StudioPage from './features/studio/StudioPage';
 import ContentPlannerPage from './features/contentPlanner/ContentPlannerPage';
 import DrivePage from './features/drive/DrivePage';
+import VideosPage from './features/videos/VideosPage';
 import { canViewStudio } from './features/studio/access';
 import MarketingHome from './features/marketingHub/MarketingHome';
 import { canOpenMarketing } from './features/marketingHub/access';
@@ -260,6 +261,7 @@ function App() {
             <Route path="marketing/studio" element={<RequireStudio><StudioPage /></RequireStudio>} />
             <Route path="marketing/content" element={<RequireKeywords><ContentPlannerPage /></RequireKeywords>} />
             <Route path="marketing/drive" element={<RequireKeywords><DrivePage /></RequireKeywords>} />
+            <Route path="marketing/videos" element={<RequireKeywords><VideosPage /></RequireKeywords>} />
             <Route path="website" element={<RequireWebsite><WebsitePage /></RequireWebsite>} />
             <Route path="website/:tab" element={<RequireWebsite><WebsitePage /></RequireWebsite>} />
             <Route path="vita-agents" element={<RequirePermission perm="dashboard.view"><VitaAgentsPage /></RequirePermission>} />
