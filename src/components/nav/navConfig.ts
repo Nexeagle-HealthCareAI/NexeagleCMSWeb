@@ -3,7 +3,7 @@ import {
     Home, Building2, ScanLine, Stethoscope, LayoutDashboard, Sun, UserPlus, CreditCard, Tag, KeyRound, Calculator,
     BarChart3, TrendingUp, MessageSquare, History, BookOpen, Siren, Bot, Route, FlaskConical, UploadCloud, Moon, Users, UserCircle, ListChecks, MessageCircle, Share2, LineChart, Search, Globe, Megaphone, BadgeCheck, PenSquare,
   MapPin,
-    Table2, Activity, CalendarDays, Target } from 'lucide-react';
+    Table2, Activity, CalendarDays, Target, Film } from 'lucide-react';
 import { canUseHealthWiki } from '../../features/healthWiki/access';
 import { canViewWork } from '../../features/work/access';
 import { canViewWhatsApp } from '../../features/whatsapp/access';
@@ -107,6 +107,7 @@ export const NAV_GROUPS: NavGroup[] = [
             { key: 'whatsapp', label: 'WhatsApp', to: '/whatsapp', icon: MessageCircle, allowed: canViewWhatsApp, badge: 'whatsapp', keywords: 'whatsapp marketing broadcast templates inbox chats messages contacts opt-in campaign billing spend profile enquiries leads auto-replies' },
             { key: 'social', label: 'Facebook & Instagram', short: 'Social', to: '/social', icon: Share2, allowed: canViewSocial, badge: 'social', keywords: 'facebook instagram meta page posts reels stories schedule calendar comments messenger dm inbox lead ads cost per lead social enquiries auto-replies' },
             { key: 'content', label: 'Content Planner', short: 'Content', to: '/marketing/content', icon: CalendarDays, allowed: canViewKeywords, keywords: 'content planner calendar playbook week schedule pillars series linkedin youtube instagram reels shorts substack quora reddit posts slots rhythm' },
+            { key: 'videos', label: 'Videos', to: '/marketing/videos', icon: Film, allowed: canViewKeywords, keywords: 'videos video editing recording upload cut captions subtitles reels shorts youtube render transcript whisper hindi approve' },
             { key: 'drive', label: '1,000-doctor drive', short: 'Drive', to: '/marketing/drive', icon: Target, allowed: canViewKeywords, keywords: 'doctor drive 1000 doctors join counter signups sign-ups links campaign utm whatsapp join leads demo live onboarding states platforms' },
             { key: 'studio', label: 'Brand Studio', short: 'Studio', to: '/marketing/studio', icon: PenSquare, allowed: canViewStudio, keywords: 'brand studio questions answers content reddit quora linkedin substack youtube script google ads headlines business profile post facebook instagram caption approve review' },
             { key: 'google', label: 'Google', to: '/google', icon: LineChart, allowed: canViewGoogle, badge: 'google', keywords: 'google reviews business profile reply indexing index search console sitemap negative keywords analytics ga4 ads adwords search console seo visitors visits traffic pages campaigns keywords lead forms cost per lead conversions tag' },
