@@ -446,13 +446,23 @@ export const mockWebsite = {
   page: (site: Site, path: string) => wait(findPage(site, path)),
   saveDraft: async (s: PageTextSave) => {
     const cur = findPage(s.site, s.path);
-    const next: PageText = { ...cur, mainKeyword: s.mainKeyword ?? cur.mainKeyword, draft: { title: s.title, description: s.description, intro: s.intro, faq: s.faq ?? [], note: s.note, byName: 'You', at: now() } };
+    const next: PageText = {
+      ...cur, mainKeyword: s.mainKeyword ?? cur.mainKeyword,
+      draft: {
+        title: s.title, description: s.description, intro: s.intro, faq: s.faq ?? [], note: s.note, byName: 'You', at: now(),
+        sections: s.sections ?? cur.sections ?? [], links: s.links ?? cur.links ?? [], introHi: s.introHi ?? cur.introHi, about: s.about ?? cur.about,
+      },
+    };
     pages = [next, ...pages.filter(p => !(p.site === s.site && p.path === s.path))];
     return wait(next);
   },
   apply: async (site: Site, path: string) => {
     const cur = findPage(site, path);
-    const next: PageText = { ...cur, title: cur.draft?.title, description: cur.draft?.description, intro: cur.draft?.intro, faq: cur.draft?.faq ?? [], liveAt: now(), liveByName: 'You', draft: null };
+    const d = cur.draft;
+    const next: PageText = {
+      ...cur, title: d?.title, description: d?.description, intro: d?.intro, faq: d?.faq ?? [], liveAt: now(), liveByName: 'You', draft: null,
+      sections: d?.sections ?? [], links: d?.links ?? [], introHi: d?.introHi, about: d?.about,
+    };
     pages = pages.map(p => (p.site === site && p.path === path ? next : p));
     return wait(next);
   },

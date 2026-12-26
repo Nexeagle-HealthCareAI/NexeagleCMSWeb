@@ -53,6 +53,7 @@ export default function PagesTab({ site, can }: { site: Site; can: WebsiteCan })
             <Search size={15} aria-hidden="true" />
             <input value={q} onChange={e => setQ(e.target.value)} placeholder="Find a page: a doctor, a speciality or a town" aria-label="Find a page" />
           </label>
+          <button type="button" className="hw-btn" onClick={() => openPath('/llms.txt')} aria-pressed={path === '/llms.txt'}>llms.txt lines</button>
           <div className="sc-seg" role="group" aria-label="Kind of page">
             {KINDS.map(k => <button key={k.id || 'all'} type="button" className={kind === k.id ? 'on' : ''} aria-pressed={kind === k.id} onClick={() => setKind(k.id)}>{k.label}</button>)}
           </div>

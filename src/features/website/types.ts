@@ -29,7 +29,13 @@ export interface PlaceSave {
 
 export interface FaqItem { q: string; a: string }
 
-export interface PageTextDraft {
+export interface PageSection { heading: string; body: string }
+export interface PageLink { text: string; path: string }
+export interface PageAbout { about: string[]; alternateNames: string[] }
+/** Script 65 slots, shown in the sites' CMS slot. */
+export interface PageSlots { sections?: PageSection[]; links?: PageLink[]; introHi?: string | null; about?: PageAbout }
+
+export interface PageTextDraft extends PageSlots {
   title?: string | null;
   description?: string | null;
   intro?: string | null;
@@ -39,7 +45,7 @@ export interface PageTextDraft {
   at?: string | null;
 }
 
-export interface PageText {
+export interface PageText extends PageSlots {
   site: Site;
   path: string;
   url: string;
@@ -53,7 +59,7 @@ export interface PageText {
   draft?: PageTextDraft | null;
 }
 
-export interface PageTextSave {
+export interface PageTextSave extends PageSlots {
   site: Site;
   path: string;
   mainKeyword?: string | null;
