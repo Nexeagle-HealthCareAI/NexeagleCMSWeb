@@ -1,0 +1,16 @@
+/* Manage Website → Changes (uses the dp- styles from Deploys). */
+.ch-pull { gap: 8px; }
+.ch-head { display: flex; justify-content: space-between; align-items: flex-start; gap: 12px; flex-wrap: wrap; }
+.ch-title { display: flex; gap: 8px; align-items: flex-start; color: #3538cd; min-width: 0; }
+.ch-title .dp-h3 { overflow-wrap: anywhere; }
+.ch-ready { color: #067647; }
+.ch-add { color: #067647; }
+.ch-del { color: #b42318; }
+.ch-hunk { color: #6941c6; }
+.ch-files { display: flex; flex-direction: column; gap: 6px; border-top: 1px solid #f2f4f7; padding-top: 10px; }
+.ch-body { margin: 0 0 4px; font-size: 13.5px; color: #344054; white-space: pre-wrap; }
+.ch-file { border: 1px solid #eaecf0; border-radius: 8px; padding: 6px 10px; }
+.ch-file summary { cursor: pointer; display: flex; gap: 8px; align-items: center; flex-wrap: wrap; }
+.ch-patch { margin: 8px 0 2px; padding: 8px; background: #f9fafb; border-radius: 6px; font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: 12px; overflow-x: auto; max-height: 420px; white-space: pre; }
+.ch-empty { flex-direction: row; align-items: center; gap: 10px; color: #475467; }
+.dp-actions a.hw-btn { display: inline-flex; gap: 6px; align-items: center; text-decoration: none; }
