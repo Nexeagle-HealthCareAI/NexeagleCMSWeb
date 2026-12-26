@@ -1,3 +1,4 @@
+import { LEAD_STAGES, STAGE_COLORS } from '../../leads/leadStages';
 import React, { useEffect, useState } from 'react';
 import {
     X, Phone, Mail, MapPin, User, Loader2, Plus, Edit2,
@@ -17,19 +18,10 @@ interface LeadDetailDrawerProps {
     onUpdated: () => void;
 }
 
-const STAGES: LeadStage[] = ['New', 'Contacted', 'Demo Scheduled', 'Demo Done', 'Negotiation', 'Closed Won', 'Closed Lost'];
+const STAGES: LeadStage[] = [...LEAD_STAGES];
 const PRIORITIES: LeadPriority[] = ['High', 'Medium', 'Low'];
 const ACTIVITY_TYPES: ActivityType[] = ['Call', 'WhatsApp', 'Email', 'Meeting', 'Note'];
 
-const STAGE_COLORS: Record<LeadStage, { bg: string; text: string }> = {
-    'New':            { bg: '#e0f2fe', text: '#0369a1' },
-    'Contacted':      { bg: '#fef9c3', text: '#92400e' },
-    'Demo Scheduled': { bg: '#ddd6fe', text: '#5b21b6' },
-    'Demo Done':      { bg: '#cffafe', text: '#0e7490' },
-    'Negotiation':    { bg: '#fde68a', text: '#78350f' },
-    'Closed Won':     { bg: '#d1fae5', text: '#065f46' },
-    'Closed Lost':    { bg: '#fee2e2', text: '#991b1b' },
-};
 
 const PRIORITY_COLORS: Record<LeadPriority, { bg: string; text: string }> = {
     High:   { bg: '#fee2e2', text: '#b91c1c' },
@@ -62,7 +54,7 @@ export const LeadDetailDrawer: React.FC<LeadDetailDrawerProps> = ({ leadId, isOp
     const [updating, setUpdating] = useState(false);
 
     // Inline edit stage/priority
-    const [editStage, setEditStage] = useState<LeadStage>('New');
+    const [editStage, setEditStage] = useState<LeadStage>('Enquiry');
     const [editPriority, setEditPriority] = useState<LeadPriority>('Medium');
     const [editAssignee, setEditAssignee] = useState('');
 

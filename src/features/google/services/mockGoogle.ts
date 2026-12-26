@@ -32,7 +32,7 @@ const setups: GoogleSetup[] = [
     ga4PropertyId: '100000001', adsCustomerId: '1112223333', adsLoginCustomerId: null, redirectUrl: 'https://api.example.com/api/v1/google/oauth/callback',
     measurementId: 'G-EXAMPLE001', adsConversionId: 'AW-100000001', eventLabels: { generate_lead: 'ExampleLabel1' }, siteEvents: NEXEAGLE_EVENTS,
     leadWebhookUrl: 'https://api.example.com/api/v1/google/leads', leadKey: 'example-lead-key', lastLeadAt: daysAgo(0, 6),
-    outcomes: [{ stage: 'Demo Done', conversionActionId: '9001', conversionActionName: 'CRM: demo done', value: 1000 }, { stage: 'Closed Won', conversionActionId: '9002', conversionActionName: 'CRM: customer' }],
+    outcomes: [{ stage: 'Demo done', conversionActionId: '9001', conversionActionName: 'CRM: demo done', value: 1000 }, { stage: 'Onboarding', conversionActionId: '9002', conversionActionName: 'CRM: customer' }],
     lastOutcomeAt: daysAgo(1, 18), lastOutcomeError: null, lastReadError: null, updatedAt: daysAgo(3), updatedBy: 'Example Admin',
   },
   {
@@ -127,10 +127,10 @@ const ads = (q: GoogleRange & { level: AdsLevel }): GoogleAds => ({
 });
 
 const LEADS: GoogleLead[] = [
-  { googleLeadId: 'gl1', leadId: 'l1', name: 'Example Hospital Owner', phone: '+91 98000 00031', source: 'web', formName: 'Book a demo page', campaignName: '1HMS demo, Bihar', keyword: 'hospital management software', fromGoogleAd: true, answers: [{ name: 'City', value: 'Purnia' }], receivedAt: daysAgo(0, 8), stage: 'New', owner: null, inCrm: true },
-  { googleLeadId: 'gl2', leadId: 'l2', name: 'Example Clinic Owner', phone: '+91 98000 00032', source: 'form', formName: 'Search ad form', campaignName: 'Doctor Dekho listing', keyword: null, fromGoogleAd: true, answers: [{ name: 'Doctors', value: '2' }], receivedAt: daysAgo(0, 6), stage: 'New', owner: null, inCrm: true },
-  { googleLeadId: 'gl3', leadId: 'l3', name: 'Example Hospital Admin', phone: '+91 98000 00034', source: 'web', formName: 'Pricing page', campaignName: 'Brand: NexEagle', keyword: 'nexeagle', fromGoogleAd: true, answers: [], receivedAt: daysAgo(3, 11), stage: 'Demo Done', owner: 'Example Sales', inCrm: true, sentStage: 'Demo Done', sentAt: daysAgo(2, 18) },
-  { googleLeadId: 'gl4', leadId: 'l4', name: 'Example Multispeciality', email: 'admin@example.com', source: 'web', formName: 'Home page', campaignName: null, keyword: null, fromGoogleAd: false, utmSource: 'instagram', answers: [], receivedAt: daysAgo(9, 10), stage: 'Demo Done', owner: 'Example Sales', inCrm: true },
+  { googleLeadId: 'gl1', leadId: 'l1', name: 'Example Hospital Owner', phone: '+91 98000 00031', source: 'web', formName: 'Book a demo page', campaignName: '1HMS demo, Bihar', keyword: 'hospital management software', fromGoogleAd: true, answers: [{ name: 'City', value: 'Purnia' }], receivedAt: daysAgo(0, 8), stage: 'Enquiry', owner: null, inCrm: true },
+  { googleLeadId: 'gl2', leadId: 'l2', name: 'Example Clinic Owner', phone: '+91 98000 00032', source: 'form', formName: 'Search ad form', campaignName: 'Doctor Dekho listing', keyword: null, fromGoogleAd: true, answers: [{ name: 'Doctors', value: '2' }], receivedAt: daysAgo(0, 6), stage: 'Enquiry', owner: null, inCrm: true },
+  { googleLeadId: 'gl3', leadId: 'l3', name: 'Example Hospital Admin', phone: '+91 98000 00034', source: 'web', formName: 'Pricing page', campaignName: 'Brand: NexEagle', keyword: 'nexeagle', fromGoogleAd: true, answers: [], receivedAt: daysAgo(3, 11), stage: 'Demo done', owner: 'Example Sales', inCrm: true, sentStage: 'Demo done', sentAt: daysAgo(2, 18) },
+  { googleLeadId: 'gl4', leadId: 'l4', name: 'Example Multispeciality', email: 'admin@example.com', source: 'web', formName: 'Home page', campaignName: null, keyword: null, fromGoogleAd: false, utmSource: 'instagram', answers: [], receivedAt: daysAgo(9, 10), stage: 'Demo done', owner: 'Example Sales', inCrm: true },
 ];
 
 export const mockGoogle: Omit<GoogleApi, keyof GoogleMoreApi> = {

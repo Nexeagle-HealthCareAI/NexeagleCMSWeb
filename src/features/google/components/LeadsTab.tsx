@@ -1,3 +1,4 @@
+import { normalizeStage, stageClass } from '../../leads/leadStages';
 import { useEffect, useState } from 'react';
 import { useAuthStore } from '../../../store/useAuthStore';
 import { GOOGLE_MOCK } from '../access';
@@ -12,7 +13,6 @@ import { adminService, type Assignee } from '../../admin/services/adminService';
 // latest result sent back to Google Ads.
 
 const SOURCES: { id: GoogleLeadSource; label: string }[] = [{ id: '', label: 'All' }, { id: 'web', label: 'Website forms' }, { id: 'form', label: 'Google lead forms' }];
-const STAGE_CLASS: Record<string, string> = { New: 'wa-st-wait', Contacted: 'wa-st-warn', 'Closed Won': 'wa-st-ok', 'Closed Lost': 'wa-st-bad' };
 
 export default function LeadsTab({ account }: { account: GoogleAccount }) {
   const perms = useAuthStore(s => s.permissions) || [];
@@ -77,7 +77,7 @@ export default function LeadsTab({ account }: { account: GoogleAccount }) {
                   </td>
                   <td className="sc-answers">{l.answers.length ? l.answers.map(a => <div key={a.name}><span className="hw-muted">{a.name}:</span> {a.value}</div>) : '—'}</td>
                   <td className="sc-nowrap">{when(l.receivedAt)}</td>
-                  <td>{l.stage ? <span className={`wa-st ${STAGE_CLASS[l.stage] ?? ''}`}>{l.stage}</span> : l.inCrm ? '—' : <span className="wa-st wa-st-bad">Removed from the CRM</span>}</td>
+                  <td>{l.stage ? <span className={`wa-st ${stageClass(l.stage)}`}>{normalizeStage(l.stage)}</span> : l.inCrm ? '—' : <span className="wa-st wa-st-bad">Removed from the CRM</span>}</td>
                   <td className="wa-small">
                     {l.sendError ? <span className="hw-err">Refused: {l.sendError}</span>
                       : l.sentStage ? <>{l.sentStage}{l.sentAt ? ` · sent ${day(l.sentAt)}` : ''}</>

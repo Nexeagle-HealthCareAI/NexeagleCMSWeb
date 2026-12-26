@@ -8,6 +8,7 @@ import type { InboxChannel, InboxView, SetKind, SocialAccount, SocialComment, So
 import { channelName, shortWhen, timeLeft, when } from '../socialUtils';
 import { ChannelTag, MakeLead } from './shared';
 import CommentCard from './CommentCard';
+import WhoIsBar from '../../leads/WhoIsBar';
 
 // Social → Inbox: Messenger, Instagram direct messages and comments on our posts, in one list. Meta allows a
 // normal reply within 24 hours of their last message, and a reply by a person (the "human agent" tag) up to
@@ -203,6 +204,11 @@ function DmPane({ conv, can, agents, ready, onBack, onChange }: {
             </div>
           )}
         </div>
+        {conv.stage && (
+          <WhoIsBar key={conv.id} channel="social" contactId={conv.id} whoIs={conv.whoIs} whoIsBy={conv.whoIsBy}
+            whoIsSuggested={conv.whoIsSuggested} leadId={conv.leadId} canEdit={can.reply}
+            onChanged={(who, leadId) => onChange({ id: conv.id, whoIs: who, leadId })} />
+        )}
         {c.needsPerson && (
           <div className={`wa-person${c.needsPersonUrgent ? ' urgent' : ''}`} role="status">
             {c.needsPersonUrgent ? <AlertTriangle size={15} /> : <UserCheck size={15} />}

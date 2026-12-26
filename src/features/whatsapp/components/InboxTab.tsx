@@ -9,6 +9,7 @@ import { useCountsStore } from '../../../store/useCountsStore';
 import { LIMITS, OPTIN_LABEL, money, shortWhen, when, windowLeft } from '../waUtils';
 import MediaView from './MediaView';
 import TemplateSendForm from './TemplateSendForm';
+import WhoIsBar from '../../leads/WhoIsBar';
 
 // Every message to and from the marketing number. Replies within WhatsApp's 24-hour window; after it,
 // only an approved template. Private notes are for the team and never reach the person.
@@ -317,6 +318,11 @@ function ThreadPane({ contactId, can, agents, ready, onBack, onChanged }: {
           {can.reply && <button type="button" className="hw-btn" onClick={toggleStatus}>{c.chatStatus === 'Open' ? 'Close chat' : 'Reopen'}</button>}
         </div>
       </header>
+
+      {c.stage && (
+        <WhoIsBar key={c.contactId} channel="whatsapp" contactId={c.contactId} whoIs={c.whoIs} whoIsBy={c.whoIsBy}
+          whoIsSuggested={c.whoIsSuggested} leadId={c.leadId} canEdit={can.reply} onChanged={() => onChanged()} />
+      )}
 
       {c.needsPerson && (
         <div className={`wa-person${c.needsPersonUrgent ? ' urgent' : ''}`} role="status">

@@ -90,7 +90,7 @@ export default function AdsTab({ account }: { account: GoogleAccount }) {
                   </tbody>
                 </table>
               </div>
-              <p className="hw-muted wa-small">{meta ? 'Cost per customer counts CRM leads that reached “Closed Won”, so it shows which platform brings paying customers, not just form fills.' : 'Meta shows here once a Social account with the same name has an ad account.'}</p>
+              <p className="hw-muted wa-small">{meta ? 'Cost per customer counts CRM leads that were won (Onboarding, Live or Paying), so it shows which platform brings paying customers, not just form fills.' : 'Meta shows here once a Social account with the same name has an ad account.'}</p>
             </section>
           )}
 

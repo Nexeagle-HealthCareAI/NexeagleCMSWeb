@@ -1,3 +1,4 @@
+import { normalizeStage, stageClass } from '../../leads/leadStages';
 import { useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { toast } from 'sonner';
@@ -17,7 +18,6 @@ import { adminService, type Assignee } from '../../admin/services/adminService';
 const SOURCES: { id: LeadSource; label: string }[] = [
   { id: '', label: 'All' }, { id: 'form', label: 'Lead forms' }, { id: 'messenger', label: 'Messenger' }, { id: 'instagram', label: 'Instagram' }, { id: 'comment', label: 'Comments' },
 ];
-const STAGE_CLASS: Record<string, string> = { New: 'wa-st-wait', Contacted: 'wa-st-warn', 'Closed Won': 'wa-st-ok', 'Closed Lost': 'wa-st-bad' };
 
 export default function LeadsTab({ account, can }: { account: SocialAccount; can: SocialCan }) {
   const perms = useAuthStore(s => s.permissions) || [];
@@ -58,7 +58,7 @@ export default function LeadsTab({ account, can }: { account: SocialAccount; can
         <div className="wa-tiles">
           <div className="wa-tile"><span>New leads, last 7 days</span><b>{s.last7Days}</b><span>{s.fromForms7} lead forms · {s.fromChats7} chats and comments</span></div>
           <div className="wa-tile"><span>Not contacted yet</span><b>{s.notContacted}</b><span>{s.oldestNotContactedAt ? `oldest ${ago(s.oldestNotContactedAt)} ago` : 'none waiting'}</span></div>
-          <div className="wa-tile"><span>Became customers</span><b>{s.customers}</b><span>stage “Closed Won” in the CRM</span></div>
+          <div className="wa-tile"><span>Became customers</span><b>{s.customers}</b><span>won in the CRM (Onboarding, Live or Paying)</span></div>
           {cpl && <div className="wa-tile"><span>Cost per lead (ads, 30 days)</span><b>{money(cpl.value, cpl.currency)}</b><span><Link to="/social/ads">See ads</Link></span></div>}
         </div>
       )}
@@ -90,7 +90,7 @@ export default function LeadsTab({ account, can }: { account: SocialAccount; can
                   <td>{l.adName ?? (l.isOrganic ? 'Organic (no ad)' : '—')}{l.campaignName && <div className="hw-muted wa-small">{l.campaignName}{l.platform ? ` · ${l.platform === 'ig' ? 'Instagram' : l.platform === 'fb' ? 'Facebook' : l.platform}` : ''}</div>}</td>
                   <td className="sc-answers">{l.answers.length ? l.answers.map(a => <div key={a.name}><span className="hw-muted">{a.name}:</span> {a.value}</div>) : '—'}</td>
                   <td className="sc-nowrap">{when(l.receivedAt)}</td>
-                  <td>{l.stage ? <span className={`wa-st ${STAGE_CLASS[l.stage] ?? ''}`}>{l.stage}</span> : l.inCrm ? '—' : <span className="wa-st wa-st-bad">Removed from the CRM</span>}</td>
+                  <td>{l.stage ? <span className={`wa-st ${stageClass(l.stage)}`}>{normalizeStage(l.stage)}</span> : l.inCrm ? '—' : <span className="wa-st wa-st-bad">Removed from the CRM</span>}</td>
                   <td>{l.owner ?? <span className="hw-muted">Nobody yet</span>}</td>
                   {canOpen && <td>{l.inCrm && <button type="button" className="hw-btn" onClick={() => setOpenLead(l.leadId)}>Open</button>}</td>}
                 </tr>

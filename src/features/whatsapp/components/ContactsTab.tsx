@@ -11,7 +11,7 @@ import { OPTIN_LABEL, csvToContacts, when, type CsvImport } from '../waUtils';
 
 const SOURCE_LABEL: Record<string, string> = { Lead: 'Lead', DoctorDekho: 'Doctor Dekho', Import: 'Imported', Inbound: 'Wrote to us', Manual: 'Added by hand' };
 // CmsSalesLead.Stage values (CMSAPI.Domain/Entities/CmsSalesLead.cs).
-const LEAD_STAGES = ['New', 'Contacted', 'Demo Scheduled', 'Demo Done', 'Negotiation', 'Closed Won', 'Closed Lost'];
+import { LEAD_STAGES } from '../../leads/leadStages';
 const PAGE = 50;
 
 export default function ContactsTab({ can }: { can: WaCan }) {

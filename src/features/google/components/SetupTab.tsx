@@ -414,7 +414,7 @@ function OutcomesCard({ setup, edit, actions, onSaved }: { setup: GoogleSetup; e
                       )}
                     </td>
                     <td className="wa-num">
-                      {r && <input aria-label={`Value for ${stage}`} type="number" min={0} className="gg-num" value={r.value ?? ''} placeholder={stage === 'Closed Won' ? 'deal value' : ''} onChange={e => set(stage, { value: e.target.value === '' ? null : Number(e.target.value) })} />}
+                      {r && <input aria-label={`Value for ${stage}`} type="number" min={0} className="gg-num" value={r.value ?? ''} placeholder={['Onboarding', 'Live', 'Paying'].includes(stage) ? 'deal value' : ''} onChange={e => set(stage, { value: e.target.value === '' ? null : Number(e.target.value) })} />}
                     </td>
                   </tr>
                 );
@@ -426,7 +426,7 @@ function OutcomesCard({ setup, edit, actions, onSaved }: { setup: GoogleSetup; e
         {edit && <div className="wa-row"><button type="button" className="hw-btn hw-btn-primary" onClick={save} disabled={busy || missing}>{busy ? 'Saving…' : 'Save'}</button>{missing && <span className="hw-muted wa-small">Choose a conversion action for every ticked stage.</span>}</div>}
       </fieldset>
       <p className="hw-muted wa-small">
-        Closed Won sends the lead's deal value from the CRM when it has one. Leads not from a Google ad, and clicks older than 90 days, are not sent.
+        Onboarding, Live and Paying send the lead's deal value from the CRM when it has one. Leads not from a Google ad, and clicks older than 90 days, are not sent.
         {setup.lastOutcomeAt && ` Last sent ${ago(setup.lastOutcomeAt)} ago.`}
       </p>
       {setup.lastOutcomeError && <p className="wa-problem">Google refused the last results: {setup.lastOutcomeError}</p>}

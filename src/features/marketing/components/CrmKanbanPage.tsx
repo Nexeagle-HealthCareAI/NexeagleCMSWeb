@@ -1,3 +1,4 @@
+import { LEAD_STAGES } from '../../leads/leadStages';
 import React, { useState, useEffect } from 'react';
 import { Sparkles, MessageCircle, MoreVertical, Loader2 } from 'lucide-react';
 import { salesLeadService, type SalesLeadSummary, type LeadStage } from '../services/salesLeadService';
@@ -6,7 +7,7 @@ import { adminService, type Assignee } from '../../admin/services/adminService';
 import '../pages/Marketing.css';
 import '../marketingPanels.css';
 
-const STAGES: LeadStage[] = ['New', 'Contacted', 'Demo Scheduled', 'Demo Done', 'Negotiation', 'Closed Won', 'Closed Lost'];
+const STAGES: LeadStage[] = [...LEAD_STAGES];
 
 export const CrmKanbanPage: React.FC = () => {
     const [leads, setLeads] = useState<SalesLeadSummary[]>([]);

@@ -92,7 +92,7 @@ describe('Google section', () => {
   it('lists Google leads, says what was told to Google, and filters by source', async () => {
     open('/google/leads');
     expect(await screen.findByText('Example Hospital Owner')).toBeInTheDocument();
-    expect(screen.getByText(/Demo Done · sent/)).toBeInTheDocument();
+    expect(screen.getByText(/Demo done · sent/)).toBeInTheDocument();
     expect(screen.getByText('Not from a Google ad: nothing to send')).toBeInTheDocument();
     await userEvent.click(screen.getByRole('button', { name: 'Google lead forms' }));
     await waitFor(() => expect(screen.queryByText('Example Hospital Owner')).not.toBeInTheDocument());
@@ -123,14 +123,14 @@ describe('Google section', () => {
   it('sends results to Google only once every ticked stage has its conversion action', async () => {
     open('/google/setup');
     await screen.findByText('NexEagle: connected');
-    const contacted = screen.getByRole('checkbox', { name: 'Contacted' });
-    expect(screen.getByRole('checkbox', { name: 'Demo Done' })).toBeChecked();
+    const contacted = screen.getByRole('checkbox', { name: 'Talking' });
+    expect(screen.getByRole('checkbox', { name: 'Demo done' })).toBeChecked();
     await userEvent.click(contacted);
     const saveBtn = screen.getAllByRole('button', { name: 'Save' }).at(-1)!;
     expect(saveBtn).toBeDisabled();
     expect(screen.getByText('Choose a conversion action for every ticked stage.')).toBeInTheDocument();
-    await waitFor(() => expect(within(screen.getByLabelText('Conversion action for Contacted')).getByRole('option', { name: 'CRM: demo done' })).toBeInTheDocument());
-    await userEvent.selectOptions(screen.getByLabelText('Conversion action for Contacted'), 'CRM: demo done');
+    await waitFor(() => expect(within(screen.getByLabelText('Conversion action for Talking')).getByRole('option', { name: 'CRM: demo done' })).toBeInTheDocument());
+    await userEvent.selectOptions(screen.getByLabelText('Conversion action for Talking'), 'CRM: demo done');
     expect(saveBtn).toBeEnabled();
   });
 

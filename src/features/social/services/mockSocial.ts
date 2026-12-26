@@ -155,10 +155,10 @@ const lead = (name: string, source: string, m: number, extra: Partial<SocialLead
 });
 const leads: SocialLead[] = [
   lead('Example Hospital Owner', 'form', 35, { formName: 'Demo request', adName: 'Reel: five questions', campaignName: '1HMS demo', platform: 'ig', answers: [{ name: 'City', value: 'Purnia' }, { name: 'Beds', value: '30' }] }),
-  lead('Example Clinic Owner', 'instagram', 60 * 3, { stage: 'Contacted', owner: 'Example teammate', answers: [{ name: 'Interested in', value: '1HMS' }] }),
+  lead('Example Clinic Owner', 'instagram', 60 * 3, { stage: 'Talking', owner: 'Example teammate', answers: [{ name: 'Interested in', value: '1HMS' }] }),
   lead('Example Doctor', 'form', 60 * 7, { formName: 'Doctor Dekho: list your clinic', adName: 'Carousel: book a doctor', campaignName: 'Doctor Dekho listing', platform: 'fb', answers: [{ name: 'Speciality', value: 'General physician' }] }),
-  lead('Example Lab Manager', 'comment', 60 * 26, { stage: 'Demo Scheduled', owner: 'You (example)' }),
-  lead('Example Nursing Home', 'form', 60 * 50, { formName: 'Demo request', adName: 'Photo: health camp', campaignName: '1HMS demo', platform: 'fb', stage: 'Closed Won', owner: 'Example teammate' }),
+  lead('Example Lab Manager', 'comment', 60 * 26, { stage: 'Demo booked', owner: 'You (example)' }),
+  lead('Example Nursing Home', 'form', 60 * 50, { formName: 'Demo request', adName: 'Photo: health camp', campaignName: '1HMS demo', platform: 'fb', stage: 'Onboarding', owner: 'Example teammate' }),
 ];
 const forms: SocialLeadForm[] = [
   { formId: 'f1', name: 'Demo request', status: 'ACTIVE', metaCount: 16, crmCount: 15, missing: 1, checkedAt: ago(300) },
@@ -525,7 +525,7 @@ export const mockSocial = {
       items, total: items.length, forms,
       summary: {
         last7Days: week.length, fromForms7: week.filter(l => l.source === 'form').length, fromChats7: week.filter(l => l.source !== 'form').length,
-        notContacted: fresh.length, oldestNotContactedAt: fresh.map(l => l.receivedAt).sort()[0] ?? null, customers: leads.filter(l => l.stage === 'Closed Won').length,
+        notContacted: fresh.length, oldestNotContactedAt: fresh.map(l => l.receivedAt).sort()[0] ?? null, customers: leads.filter(l => ['Onboarding', 'Live', 'Paying'].includes(l.stage ?? '')).length,
       },
     };
   },

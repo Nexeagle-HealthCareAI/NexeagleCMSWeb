@@ -1,3 +1,4 @@
+import { LEAD_STAGES } from '../../leads/leadStages';
 import React, { useState } from 'react';
 import { X, Building2, User, Loader2, Check } from 'lucide-react';
 import {
@@ -16,7 +17,7 @@ interface AddLeadDrawerProps {
     onCreated: () => void;
 }
 
-const STAGES: LeadStage[] = ['New', 'Contacted', 'Demo Scheduled', 'Demo Done', 'Negotiation', 'Closed Won', 'Closed Lost'];
+const STAGES: LeadStage[] = [...LEAD_STAGES];
 const PRIORITIES: LeadPriority[] = ['High', 'Medium', 'Low'];
 const SOURCES: LeadSource[] = ['Cold Call', 'WhatsApp', 'Website', 'Referral', 'Event', 'Partner', 'Manual', 'Other'];
 
@@ -32,7 +33,7 @@ const fieldStyle: React.CSSProperties = { marginBottom: 16 };
 
 export const AddLeadDrawer: React.FC<AddLeadDrawerProps> = ({ isOpen, onClose, users, onCreated }) => {
     const [form, setForm] = useState<Partial<CreateSalesLeadRequest>>({
-        stage: 'New',
+        stage: 'Enquiry',
         priority: 'Medium',
         source: 'Manual',
     });
@@ -64,7 +65,7 @@ export const AddLeadDrawer: React.FC<AddLeadDrawerProps> = ({ isOpen, onClose, u
             setSuccess(true);
             setTimeout(() => {
                 setSuccess(false);
-                setForm({ stage: 'New', priority: 'Medium', source: 'Manual' });
+                setForm({ stage: 'Enquiry', priority: 'Medium', source: 'Manual' });
                 onCreated();
                 onClose();
             }, 1500);
