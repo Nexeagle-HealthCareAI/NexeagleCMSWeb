@@ -4,6 +4,7 @@ import { AlertCircle, CalendarClock, Clock, Filter, LayoutGrid, List, MessageCir
 import { leadsService, leadsError, type LeadAsked, type LeadBoard, type LeadBoardQuery, type LeadCard, type LeadChannels, type LeadQuery, type LeadToday } from './leadsService';
 import { stageColors } from './leadStages';
 import { StageChip } from './StageChip';
+import AdsResults from './AdsResults';
 import { ago, inr, n, when } from './leadFormat';
 import { adminService, type Assignee } from '../admin/services/adminService';
 import { AddLeadDrawer } from '../marketing/components/AddLeadDrawer';
@@ -313,6 +314,8 @@ function ChannelsView({ q, by, setBy }: { q: LeadQuery; by: string; setBy: (v: s
           </table>
         </div>
       </section>
+
+      <AdsResults />
     </div>
   );
 }

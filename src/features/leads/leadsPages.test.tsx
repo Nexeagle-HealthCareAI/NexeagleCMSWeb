@@ -38,8 +38,17 @@ const detail = (over: Partial<LeadDetail> = {}): LeadDetail => ({
   firstTouch: { channel: 'whatsapp.ad', label: 'WhatsApp · Meta ad', detail: '1HMS CTWA', at: '2026-12-20T05:00:00Z' }, ...over,
 });
 
+const metaStatus = (over: Record<string, unknown> = {}) => ({
+  whatsAppOn: false, formsOn: false, waDatasetId: null, crmDatasetId: null, whatsAppConnected: true, formAccounts: ['NexEagle'], whatsAppLeads: 6, formLeads: 3,
+  rows: [{ path: 'whatsapp', stage: 'Enquiry', eventName: 'LeadSubmitted', sent: 4, failed: 1, skipped: 2 }],
+  errors: [{ leadId: 'l1', lead: 'City Care', path: 'whatsapp', stage: 'Enquiry', error: 'Invalid parameter', at: '2026-12-26T05:00:00Z' }],
+  lastError: 'Invalid parameter', eventNames: {}, ...over,
+});
 const svc = vi.hoisted(() => ({
   today: vi.fn(async () => today),
+  metaResults: vi.fn(async () => ({ data: metaStatus(), canEdit: true })),
+  findWhatsAppDataset: vi.fn(async () => ({ data: metaStatus({ waDatasetId: '555000111' }), message: 'WhatsApp dataset 555000111 found.' })),
+  saveMetaResults: vi.fn(async (b: Record<string, unknown>) => ({ data: metaStatus({ waDatasetId: '555000111', ...b }), message: 'Saved.' })),
   asked: vi.fn(async () => ({
     from: '2026-12-21', to: '2026-12-27', messages: 7, leads: 5,
     topics: [
@@ -111,6 +120,25 @@ describe('Leads page', () => {
     expect(within(col).getByText(/Waiting 40 min/)).toBeInTheDocument();
     await userEvent.click(screen.getByLabelText('Waiting for a reply'));
     await waitFor(() => expect(svc.board).toHaveBeenLastCalledWith(expect.objectContaining({ needsReply: true })));
+  });
+});
+
+describe('Results back to ads', () => {
+  it('finds the WhatsApp dataset before results can be switched on, and shows what was sent', async () => {
+    at('/marketing/leads/channels');
+    const box = await screen.findByRole('region', { name: 'Results back to ads' });
+    const wa = within(box).getByLabelText('Send WhatsApp ad results');
+    expect(wa).toBeDisabled();
+    expect(within(box).getByText('LeadSubmitted')).toBeInTheDocument();
+    expect(within(box).getAllByText(/Invalid parameter/).length).toBeGreaterThan(0);
+    await userEvent.click(within(box).getByRole('button', { name: 'Find the WhatsApp dataset' }));
+    await waitFor(() => expect(within(box).getByLabelText('Send WhatsApp ad results')).not.toBeDisabled());
+    await userEvent.click(within(box).getByLabelText('Send WhatsApp ad results'));
+    await waitFor(() => expect(svc.saveMetaResults).toHaveBeenCalledWith({ whatsAppOn: true }));
+    expect(within(box).getByLabelText('Send lead-form results')).toBeDisabled();
+    await userEvent.type(within(box).getByLabelText('CRM dataset id'), '77x78');
+    await userEvent.click(within(box).getByRole('button', { name: 'Save dataset id' }));
+    await waitFor(() => expect(svc.saveMetaResults).toHaveBeenCalledWith({ crmDatasetId: '7778' }));
   });
 });
 

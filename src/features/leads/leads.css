@@ -125,3 +125,9 @@
 .lp-ask-ex q { display: block; color: #1b1d2a; }
 .lp-ask-ex a { color: #4f46e5; }
 .lp-row a.lp-btn { text-decoration: none; }
+
+/* Channels → Results back to ads (MARKETING-36) */
+.lp-ads h3 { margin: 4px 0 6px; font-size: 14px; }
+.lp-ads .lp-table { margin-top: 8px; }
+.lp-error-inline { color: #991b1b; }
+.lp-row .lp-check { display: inline-flex; align-items: center; gap: 6px; font-size: 13px; color: #1b1d2a; }
