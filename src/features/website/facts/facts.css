@@ -1,0 +1,21 @@
+/* Manage Website → Facts (uses the dp- styles from Deploys and the lg- summary from Log). */
+.fc-summary { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+.fc-good { color: #067647 !important; }
+.fc-bad { color: #b42318 !important; }
+.fc-facts, .fc-list { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 8px; }
+.fc-fact { display: flex; gap: 10px; align-items: baseline; flex-wrap: wrap; }
+.fc-fact strong { color: #101828; font-size: 14px; }
+.fc-icon { padding: 4px 6px; margin-left: auto; }
+.fc-form { display: grid; grid-template-columns: repeat(auto-fit, minmax(180px, 1fr)); gap: 8px; border: 1px dashed #d0d5dd; border-radius: 10px; padding: 10px; }
+.fc-form .dp-actions { grid-column: 1 / -1; }
+.fc-chips { display: flex; flex-wrap: wrap; gap: 6px; }
+.fc-page { border-top: 1px solid #f2f4f7; padding-top: 8px; display: flex; flex-direction: column; gap: 6px; }
+.fc-page:first-child { border-top: 0; padding-top: 0; }
+.fc-row { gap: 6px; }
+.fc-row-head { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; }
+.fc-edit { display: grid; grid-template-columns: 140px 1fr 1fr auto; gap: 6px; }
+.fc-edit input, .fc-edit select, .fc-add input { min-width: 0; padding: 6px 8px; border: 1px solid #d0d5dd; border-radius: 8px; font-size: 13px; }
+.fc-add { display: flex; gap: 6px; margin-top: 8px; }
+.fc-add input { flex: 1; }
+.fc-h { margin: 4px 0; }
+@media (max-width: 800px) { .fc-summary { grid-template-columns: repeat(2, minmax(0, 1fr)); } .fc-edit { grid-template-columns: 1fr; } }
