@@ -79,6 +79,7 @@ export function taskLink(t: FixItem): { to: string; label: string } {
     case 'listing-check': return { to: '/website/doctors', label: 'Open Doctors' };
     case 'condition-names': return { to: '/website/hindi', label: 'Add Hindi names' };
     case 'change-worse': return { to: '/website/log', label: 'Open Log' };
+    case 'fact-clash': return { to: '/website/facts', label: 'Open Facts' };
     case 'pull-request': return { to: '/website/changes', label: 'Open Changes' };
     case 'deploy': return { to: '/website/deploys', label: 'Open Deploys' };
     default: return { to: '/website/coverage', label: 'Open' };

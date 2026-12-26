@@ -27,6 +27,7 @@ import SiteContentTab from './content/SiteContentTab';
 import DeploysTab from './deploys/DeploysTab';
 import ChangesTab from './changes/ChangesTab';
 import LogTab from './log/LogTab';
+import FactsTab from './facts/FactsTab';
 import { CAREERS_APPLICATIONS } from './careers/careersService';
 
 // Marketing → Manage Website: everything for Doctor Dekho and nexeagle.com search in one place. Today's work, how each
@@ -45,6 +46,7 @@ export const WEBSITE_TABS = [
   { id: 'deploys', label: 'Deploys' },
   { id: 'changes', label: 'Changes' },
   { id: 'log', label: 'Log' },
+  { id: 'facts', label: 'Facts' },
   { id: 'ai', label: 'AI search' },
   { id: 'hindi', label: 'Hindi names' },
   { id: 'places', label: 'Places' },
@@ -112,6 +114,7 @@ export default function WebsitePage() {
           {current === 'deploys' && <DeploysTab key={site} site={site} />}
           {current === 'changes' && <ChangesTab key={site} site={site} />}
           {current === 'log' && <LogTab key={site} site={site} />}
+          {current === 'facts' && <FactsTab key={site} site={site} />}
           {current === 'ai' && <AiSearchTab key={site} site={site} can={can} />}
           {current === 'hindi' && <HindiNamesTab key={site} site={site} can={can} />}
           {current === 'places' && <PlacesTab key={site} site={site} can={can} />}
