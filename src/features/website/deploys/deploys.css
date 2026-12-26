@@ -1,0 +1,40 @@
+/* Manage Website → Deploys */
+.dp-wrap { display: flex; flex-direction: column; gap: 16px; padding: 16px; }
+.dp-top { display: flex; justify-content: space-between; align-items: center; gap: 12px; flex-wrap: wrap; }
+.dp-envs { display: grid; grid-template-columns: minmax(0, 1fr) minmax(220px, 0.8fr) minmax(0, 1fr); gap: 14px; align-items: stretch; }
+.dp-card { border: 1px solid #eaecf0; border-radius: 12px; background: #fff; padding: 16px; display: flex; flex-direction: column; gap: 10px; min-width: 0; }
+.dp-card-head { display: flex; justify-content: space-between; align-items: flex-start; gap: 10px; }
+.dp-h3 { margin: 0; font-size: 16px; font-weight: 700; color: #101828; }
+.dp-live { display: flex; flex-direction: column; gap: 4px; }
+.dp-row-line { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+.dp-title { margin: 0; font-size: 14px; color: #344054; overflow-wrap: anywhere; }
+.dp-going { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; background: #eef0ff; border-radius: 8px; padding: 8px 10px; }
+.dp-actions { display: flex; gap: 8px; flex-wrap: wrap; margin-top: auto; }
+.dp-actions .hw-btn, .dp-promote .hw-btn, .dp-top .hw-btn { display: inline-flex; gap: 6px; align-items: center; }
+.dp-promote { border: 1px dashed #a4bcfd; border-radius: 12px; background: #f8f9ff; padding: 16px; display: flex; flex-direction: column; gap: 8px; align-items: flex-start; color: #3538cd; min-width: 0; }
+.dp-promote strong { color: #101828; font-size: 14.5px; }
+.dp-commits { margin: 0; padding: 0; list-style: none; display: flex; flex-direction: column; gap: 4px; font-size: 13px; color: #344054; width: 100%; }
+.dp-commits li { overflow-wrap: anywhere; }
+.dp-mono { font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: 12.5px; }
+.dp-muted { color: #667085; }
+.dp-small { font-size: 12.5px; margin: 0; display: inline-flex; gap: 4px; align-items: center; flex-wrap: wrap; }
+p.dp-small { display: block; }
+.dp-link { color: #3538cd; text-decoration: none; display: inline-flex; gap: 3px; align-items: center; font-size: 13px; }
+.dp-link:hover { text-decoration: underline; }
+.dp-badges { display: inline-flex; gap: 6px; flex-wrap: wrap; }
+.dp-pill { font-size: 12px; font-weight: 600; padding: 2px 9px; border-radius: 999px; white-space: nowrap; }
+.dp-ok { background: #ecfdf3; color: #067647; }
+.dp-work { background: #eef0ff; color: #3538cd; }
+.dp-wait { background: #f2f4f7; color: #475467; }
+.dp-warn { background: #fef0c7; color: #93370d; }
+.dp-bad { background: #fef3f2; color: #b42318; }
+.dp-alert { display: flex; gap: 8px; align-items: flex-start; border-radius: 10px; padding: 10px 12px; margin: 0; font-size: 13.5px; background: #fef3f2; color: #b42318; border: 1px solid #fecdca; }
+.dp-alert p { margin: 4px 0 0; color: #7a271a; }
+.dp-badtext { color: #b42318; }
+.dp-warntext { color: #93370d; }
+.dp-table-box { overflow-x: auto; }
+.dp-table { width: 100%; border-collapse: collapse; font-size: 13px; min-width: 720px; }
+.dp-table th { text-align: left; font-weight: 600; color: #475467; font-size: 12px; padding: 8px; border-bottom: 1px solid #eaecf0; }
+.dp-table td { padding: 8px; border-bottom: 1px solid #f2f4f7; vertical-align: top; color: #101828; }
+.dp-kind { font-weight: 600; color: #475467; margin-right: 4px; }
+@media (max-width: 1000px) { .dp-envs { grid-template-columns: 1fr; } }
