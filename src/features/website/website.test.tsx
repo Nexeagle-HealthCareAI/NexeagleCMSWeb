@@ -104,6 +104,35 @@ describe('Manage Website', () => {
     expect(await screen.findByText('Draft waiting')).toBeInTheDocument();
   });
 
+  it('adds sections, links, a Hindi intro and topics to a page, and puts them live', async () => {
+    open('/website/pages?path=%2Fspecialties%2Fpediatrics%2Fkishanganj-bihar');
+    const editor = await screen.findByRole('complementary', { name: 'Page text' });
+    await userEvent.click(await within(editor).findByText('More on the page: sections, links, Hindi and topics'));
+    await userEvent.click(within(editor).getByRole('button', { name: /Add a section/ }));
+    await userEvent.type(within(editor).getByLabelText('Section 1 heading'), 'When to see a child specialist');
+    await userEvent.type(within(editor).getByLabelText('Section 1 text'), 'Fever for more than three days.');
+    await userEvent.click(within(editor).getByRole('button', { name: /Add a link/ }));
+    await userEvent.type(within(editor).getByLabelText('Link 1 words'), 'Child specialists in Purnia');
+    await userEvent.type(within(editor).getByLabelText('Link 1 address'), '/specialties/pediatrics/purnea-bihar');
+    await userEvent.type(within(editor).getByLabelText('Intro in Hindi (हिंदी)'), 'किशनगंज में बच्चों के डॉक्टर');
+    await userEvent.type(within(editor).getByLabelText(/What the page is about/), 'Pediatrics, Child health');
+    await userEvent.click(within(editor).getByRole('button', { name: 'Apply now' }));
+    expect(await within(editor).findByText(/Live\. Doctor Dekho shows it/)).toBeInTheDocument();
+    expect(within(editor).getByLabelText('Section 1 heading')).toHaveValue('When to see a child specialist');
+    expect(within(editor).getByLabelText(/What the page is about/)).toHaveValue('Pediatrics, Child health');
+  });
+
+  it('keeps the llms.txt lines as their own page with only the lines', async () => {
+    open('/website/pages');
+    await userEvent.click(await screen.findByRole('button', { name: 'llms.txt lines' }));
+    const editor = await screen.findByRole('complementary', { name: 'Page text' });
+    const lines = await within(editor).findByLabelText(/Lines added to Doctor Dekho’s llms\.txt/);
+    expect(within(editor).queryByLabelText(/^Title/)).not.toBeInTheDocument();
+    await userEvent.type(lines, 'Doctors are listed free of charge, for life.');
+    await userEvent.click(within(editor).getByRole('button', { name: 'Save as draft' }));
+    expect(await within(editor).findByText(/Saved as a draft/)).toBeInTheDocument();
+  });
+
   it('lists the places served and adds a market to a town', async () => {
     open('/website/places');
     const places = await screen.findByRole('list', { name: 'Places served' });
