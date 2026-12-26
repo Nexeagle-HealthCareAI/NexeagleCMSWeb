@@ -16,6 +16,8 @@ export interface LeadWhoResult { who: WhoIs; leadId?: string | null; leadCreated
 export interface LeadNext {
   nextStep?: string | null; nextStepAt?: string | null; demoAt?: string | null; clearDemo?: boolean; kind?: string | null; products?: string[];
   ownerId?: string | null; clearOwner?: boolean;
+  /** Where the lead came from, set by hand (a channel key). */
+  channel?: string;
 }
 
 // Marketing → Leads (MARKETING-34): funnel, channels, board and Today.
@@ -46,7 +48,8 @@ export interface LeadBoard { columns: { stage: string; count: number; cards: Lea
 export type DemoOutcome = 'done' | 'moved' | 'no-show';
 export interface MetaResultRow { path: string; stage: string; eventName: string; sent: number; failed: number; skipped: number }
 export interface MetaResults {
-  whatsAppOn: boolean; formsOn: boolean; waDatasetId?: string | null; crmDatasetId?: string | null; whatsAppConnected: boolean; formAccounts: string[];
+  whatsAppOn: boolean; formsOn: boolean; chatsOn: boolean; chatLeads: number;
+  chatDatasets: { account: string; channel: string; ownerId: string; datasetId?: string | null }[]; waDatasetId?: string | null; crmDatasetId?: string | null; whatsAppConnected: boolean; formAccounts: string[];
   lastSentAt?: string | null; lastError?: string | null; lastErrorAt?: string | null; whatsAppLeads: number; formLeads: number;
   rows: MetaResultRow[]; errors: { leadId: string; lead: string; path: string; stage: string; error: string; at: string }[];
   eventNames: Record<string, Record<string, string>>;
@@ -86,7 +89,8 @@ export const leadsService = {
     const r = await api.get('/leads/meta-results');
     return { data: r.data.data, canEdit: Boolean(r.data.canEdit) };
   },
-  saveMetaResults: async (b: { whatsAppOn?: boolean; formsOn?: boolean; crmDatasetId?: string }) => (await api.put('/leads/meta-results', b)).data as Reply<MetaResults>,
+  saveMetaResults: async (b: { whatsAppOn?: boolean; formsOn?: boolean; chatsOn?: boolean; crmDatasetId?: string }) => (await api.put('/leads/meta-results', b)).data as Reply<MetaResults>,
+  findChatDatasets: async () => (await api.post('/leads/meta-results/chat-datasets')).data as Reply<MetaResults>,
   findWhatsAppDataset: async () => (await api.post('/leads/meta-results/whatsapp-dataset')).data as Reply<MetaResults>,
   today: async () => (await api.get('/leads/today')).data.data as LeadToday,
   log: async (id: string, kind: 'call' | 'visit' | 'note', text: string) => (await api.post(`/leads/${id}/log`, { kind, text })).data as Reply<LeadDetail>,

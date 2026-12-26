@@ -39,7 +39,7 @@ const detail = (over: Partial<LeadDetail> = {}): LeadDetail => ({
 });
 
 const metaStatus = (over: Record<string, unknown> = {}) => ({
-  whatsAppOn: false, formsOn: false, waDatasetId: null, crmDatasetId: null, whatsAppConnected: true, formAccounts: ['NexEagle'], whatsAppLeads: 6, formLeads: 3,
+  whatsAppOn: false, formsOn: false, chatsOn: false, chatLeads: 2, chatDatasets: [{ account: 'NexEagle', channel: 'instagram', ownerId: 'ig1', datasetId: null }], waDatasetId: null, crmDatasetId: null, whatsAppConnected: true, formAccounts: ['NexEagle'], whatsAppLeads: 6, formLeads: 3,
   rows: [{ path: 'whatsapp', stage: 'Enquiry', eventName: 'LeadSubmitted', sent: 4, failed: 1, skipped: 2 }],
   errors: [{ leadId: 'l1', lead: 'City Care', path: 'whatsapp', stage: 'Enquiry', error: 'Invalid parameter', at: '2026-12-26T05:00:00Z' }],
   lastError: 'Invalid parameter', eventNames: {}, ...over,
@@ -47,6 +47,7 @@ const metaStatus = (over: Record<string, unknown> = {}) => ({
 const svc = vi.hoisted(() => ({
   today: vi.fn(async () => today),
   metaResults: vi.fn(async () => ({ data: metaStatus(), canEdit: true })),
+  findChatDatasets: vi.fn(async () => ({ data: metaStatus({ chatDatasets: [{ account: 'NexEagle', channel: 'instagram', ownerId: 'ig1', datasetId: 'ds-ig1' }] }), message: '1 dataset found.' })),
   findWhatsAppDataset: vi.fn(async () => ({ data: metaStatus({ waDatasetId: '555000111' }), message: 'WhatsApp dataset 555000111 found.' })),
   saveMetaResults: vi.fn(async (b: Record<string, unknown>) => ({ data: metaStatus({ waDatasetId: '555000111', ...b }), message: 'Saved.' })),
   asked: vi.fn(async () => ({
@@ -57,7 +58,7 @@ const svc = vi.hoisted(() => ({
       { topic: 'abdm', label: 'ABDM, ABHA and Ayushman', count: 0, leads: 0, previous: 2, lostAfter: 0, byArea: {}, examples: [] },
     ],
   })),
-  meta: vi.fn(async () => ({ data: { channels: [], kinds: ['hospital', 'doctor'], products: ['1HMS', '1Rad', 'Doctor Dekho'], lostReasons: [] }, canEdit: true })),
+  meta: vi.fn(async () => ({ data: { channels: [{ key: 'field.visit', label: 'Field · visit' }, { key: 'field.manual', label: 'Field · added by hand' }], kinds: ['hospital', 'doctor'], products: ['1HMS', '1Rad', 'Doctor Dekho'], lostReasons: [] }, canEdit: true })),
   funnel: vi.fn(async () => funnel),
   channels: vi.fn(async () => channels),
   board: vi.fn(async () => ({ data: board, canEdit: true })),
@@ -123,6 +124,23 @@ describe('Leads page', () => {
   });
 });
 
+describe('Funnel fallback', () => {
+  it('shows the last 12 months when nothing came in during the default 90 days', async () => {
+    svc.funnel.mockResolvedValueOnce({ ...funnel, enquiries: 0 });
+    at('/marketing/leads');
+    expect(await screen.findByText(/so this shows the last 12 months/)).toBeInTheDocument();
+    await waitFor(() => expect(svc.funnel).toHaveBeenCalledTimes(2));
+    expect(screen.getByLabelText('Came in')).toHaveValue('365');
+  });
+
+  it('does not widen the period when a filter is set', async () => {
+    svc.funnel.mockResolvedValueOnce({ ...funnel, enquiries: 0 });
+    at('/marketing/leads?kind=doctor');
+    expect(await screen.findByText(/No hospital or doctor leads came in/)).toBeInTheDocument();
+    expect(svc.funnel).toHaveBeenCalledTimes(1);
+  });
+});
+
 describe('Results back to ads', () => {
   it('finds the WhatsApp dataset before results can be switched on, and shows what was sent', async () => {
     at('/marketing/leads/channels');
@@ -139,6 +157,15 @@ describe('Results back to ads', () => {
     await userEvent.type(within(box).getByLabelText('CRM dataset id'), '77x78');
     await userEvent.click(within(box).getByRole('button', { name: 'Save dataset id' }));
     await waitFor(() => expect(svc.saveMetaResults).toHaveBeenCalledWith({ crmDatasetId: '7778' }));
+  });
+
+  it('finds the Instagram dataset before chat results can be switched on', async () => {
+    at('/marketing/leads/channels');
+    const box = await screen.findByRole('region', { name: 'Results back to ads' });
+    expect(within(box).getByLabelText('Send chat ad results')).toBeDisabled();
+    await userEvent.click(within(box).getByRole('button', { name: 'Find the Page and Instagram datasets' }));
+    expect(await within(box).findByText('ds-ig1')).toBeInTheDocument();
+    expect(within(box).getByLabelText('Send chat ad results')).not.toBeDisabled();
   });
 });
 
@@ -188,6 +215,15 @@ describe('Lead page', () => {
     expect(await screen.findByText(/Did it happen\?/)).toBeInTheDocument();
     await userEvent.click(screen.getByRole('button', { name: 'Yes, done' }));
     await waitFor(() => expect(svc.demo).toHaveBeenCalledWith('l1', 'done', undefined));
+  });
+
+  it('lets the team say where a lead came from', async () => {
+    at('/marketing/leads/lead/l1');
+    await userEvent.click(await screen.findByRole('button', { name: 'Change where they came from' }));
+    const pick = await screen.findByLabelText('Came from');
+    await waitFor(() => expect(pick).not.toBeDisabled());
+    await userEvent.selectOptions(pick, 'field.visit');
+    await waitFor(() => expect(svc.next).toHaveBeenCalledWith('l1', { channel: 'field.visit' }));
   });
 
   it('logs a call', async () => {

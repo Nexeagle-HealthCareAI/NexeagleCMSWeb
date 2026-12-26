@@ -8,8 +8,6 @@ import { SOCIAL_MOCK, type SocialCan } from '../access';
 import { socialService, socialError } from '../services/socialService';
 import type { LeadSource, SocialAccount, SocialLeadForm, SocialLeadPage } from '../types';
 import { ago, LEAD_SOURCE, money, when } from '../socialUtils';
-import { LeadDetailDrawer } from '../../marketing/components/LeadDetailDrawer';
-import { adminService, type Assignee } from '../../admin/services/adminService';
 
 // Social → Leads: people from lead forms, and people who messaged or commented and were made a lead. Every
 // row is a CRM lead (CmsSalesLeads), so its stage and owner are the CRM's. The missed-lead check compares
@@ -28,8 +26,6 @@ export default function LeadsTab({ account, can }: { account: SocialAccount; can
   const [error, setError] = useState<string | null>(null);
   const [version, setVersion] = useState(0);
   const [cpl, setCpl] = useState<{ value: number | null; currency: string } | null>(null);
-  const [openLead, setOpenLead] = useState<string | null>(null);
-  const [users, setUsers] = useState<Assignee[]>([]);
   const [size, setSize] = useState(50);
 
   useEffect(() => {
@@ -45,7 +41,6 @@ export default function LeadsTab({ account, can }: { account: SocialAccount; can
     socialService.ads({ accountId: account.accountId, from: from.toISOString().slice(0, 10), to: to.toISOString().slice(0, 10), level: 'campaign' })
       .then(a => setCpl({ value: a.costPerLead ?? null, currency: a.currency })).catch(() => { /* tile is optional */ });
   }, [account.accountId, account.adAccountId, can.ads]);
-  useEffect(() => { if (canOpen) adminService.getAssignees().then(setUsers).catch(() => { /* drawer still opens */ }); }, [canOpen]);
 
   const s = page?.summary;
   const missing = (page?.forms ?? []).filter(f => f.missing > 0);
@@ -92,7 +87,7 @@ export default function LeadsTab({ account, can }: { account: SocialAccount; can
                   <td className="sc-nowrap">{when(l.receivedAt)}</td>
                   <td>{l.stage ? <span className={`wa-st ${stageClass(l.stage)}`}>{normalizeStage(l.stage)}</span> : l.inCrm ? '—' : <span className="wa-st wa-st-bad">Removed from the CRM</span>}</td>
                   <td>{l.owner ?? <span className="hw-muted">Nobody yet</span>}</td>
-                  {canOpen && <td>{l.inCrm && <button type="button" className="hw-btn" onClick={() => setOpenLead(l.leadId)}>Open</button>}</td>}
+                  {canOpen && <td>{l.inCrm && <Link className="hw-btn" to={`/marketing/leads/lead/${l.leadId}`}>Open</Link>}</td>}
                 </tr>
               ))}
             </tbody>
@@ -103,7 +98,6 @@ export default function LeadsTab({ account, can }: { account: SocialAccount; can
       <p className="hw-muted wa-small">
         Every row is a CRM lead{canOpen ? '; open one to call, message or move its stage' : ''}. Leads made from a chat or comment keep it attached.
       </p>
-      {canOpen && <LeadDetailDrawer leadId={openLead} isOpen={!!openLead} onClose={() => setOpenLead(null)} users={users} onUpdated={() => setVersion(v => v + 1)} />}
     </div>
   );
 }
