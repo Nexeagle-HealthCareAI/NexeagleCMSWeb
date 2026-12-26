@@ -10,7 +10,7 @@ export interface LeadDetail {
   kind?: string | null; products: string[]; beds?: number | null; stage: string; stageAt?: string | null; daysInStage: number;
   lostReason?: string | null; owner?: string | null; ownerId?: string | null; firstTouch?: LeadTouchInfo | null; lastTouch?: LeadTouchInfo | null;
   lastContactAt?: string | null; goneQuiet: boolean; hospitalId?: string | null; hospitalName?: string | null; doctorId?: string | null;
-  doctorName?: string | null; demoAt?: string | null; nextStep?: string | null; nextStepAt?: string | null; timeline: LeadTimelineItem[]; chats: string[];
+  doctorName?: string | null; radCentreId?: string | null; radCentreName?: string | null; demoAt?: string | null; nextStep?: string | null; nextStepAt?: string | null; timeline: LeadTimelineItem[]; chats: string[];
 }
 export interface LeadWhoResult { who: WhoIs; leadId?: string | null; leadCreated: boolean; leadStage?: string | null }
 export interface LeadNext { nextStep?: string | null; nextStepAt?: string | null; demoAt?: string | null; clearDemo?: boolean; kind?: string | null; products?: string[] }
@@ -25,7 +25,7 @@ export const leadsService = {
   move: async (id: string, stage: string, reason?: string, note?: string) =>
     (await api.post(`/leads/${id}/stage`, { stage, reason, note })).data as Reply<LeadDetail>,
   next: async (id: string, next: LeadNext) => (await api.put(`/leads/${id}/next`, next)).data as Reply<LeadDetail>,
-  link: async (id: string, hospitalId?: string, doctorId?: string) => (await api.post(`/leads/${id}/link`, { hospitalId, doctorId })).data as Reply<LeadDetail>,
+  link: async (id: string, to: { hospitalId?: string; doctorId?: string; radCentreId?: string }) => (await api.post(`/leads/${id}/link`, to)).data as Reply<LeadDetail>,
   who: async (channel: 'whatsapp' | 'social', contactId: string, who: WhoIs) =>
     (await api.post('/leads/who', { channel, contactId, who })).data as Reply<LeadWhoResult>,
 };
