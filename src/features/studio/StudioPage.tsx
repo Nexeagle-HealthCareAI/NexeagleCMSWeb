@@ -121,7 +121,8 @@ function Bank({ brand, canWrite, open }: { brand: Brand; canWrite: boolean; open
   const [error, setError] = useState<string | null>(null);
   const [tab, setTab] = useState<Tab>('write');
   const [search, setSearch] = useState('');
-  const [adding, setAdding] = useState('');
+  // Leads → Asked opens Brand Studio with ?add=<a question hospitals asked> to answer it once.
+  const [adding, setAdding] = useState(() => new URLSearchParams(window.location.search).get('add') ?? '');
   const [kind, setKind] = useState<QuestionKind>(brand === 'nexeagle' ? 'idea' : 'question');
   const [plan, setPlan] = useState<PlanFields>(EMPTY_PLAN);
   const [show, setShow] = useState<Show>('all');
