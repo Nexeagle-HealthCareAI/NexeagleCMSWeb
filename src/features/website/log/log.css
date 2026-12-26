@@ -1,0 +1,20 @@
+/* Manage Website → Log (uses the dp- styles from Deploys). */
+.lg-summary { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 10px; }
+.lg-summary > div { border: 1px solid #eaecf0; border-radius: 12px; background: #fff; padding: 12px 14px; display: flex; flex-direction: column; gap: 2px; }
+.lg-summary strong { font-size: 20px; color: #101828; }
+.lg-good { color: #067647 !important; }
+.lg-bad { color: #b42318 !important; }
+.lg-list { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 10px; }
+.lg-item { gap: 8px; }
+.lg-undone { opacity: 0.7; }
+.lg-head { display: flex; justify-content: space-between; gap: 12px; align-items: flex-start; flex-wrap: wrap; }
+.lg-title { margin: 0; font-size: 14px; font-weight: 600; color: #101828; overflow-wrap: anywhere; }
+.lg-why { color: #344054; }
+.lg-changed { margin: 0; padding-left: 18px; font-size: 13px; color: #344054; display: flex; flex-direction: column; gap: 2px; overflow-wrap: anywhere; }
+.lg-figs { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin: 0; font-size: 12.5px; }
+.lg-figs dt { color: #667085; }
+.lg-figs dd { margin: 0; color: #101828; }
+.lg-foot { display: flex; justify-content: space-between; align-items: center; gap: 8px; flex-wrap: wrap; }
+.lg-foot .hw-btn { display: inline-flex; gap: 6px; align-items: center; margin-left: auto; }
+.lg-filter { display: inline-flex; gap: 6px; align-items: center; }
+@media (max-width: 800px) { .lg-summary { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
