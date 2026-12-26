@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useState } from 'react';
 import { Link, useNavigate, useParams, useSearchParams } from 'react-router-dom';
 import { AlertCircle, CalendarClock, Clock, Filter, LayoutGrid, List, MessageCircle, Plus, Search, Target, Wallet } from 'lucide-react';
-import { leadsService, leadsError, type LeadBoard, type LeadBoardQuery, type LeadCard, type LeadChannels, type LeadQuery, type LeadToday } from './leadsService';
+import { leadsService, leadsError, type LeadAsked, type LeadBoard, type LeadBoardQuery, type LeadCard, type LeadChannels, type LeadQuery, type LeadToday } from './leadsService';
 import { stageColors } from './leadStages';
 import { StageChip } from './StageChip';
 import { ago, inr, n, when } from './leadFormat';
@@ -13,8 +13,8 @@ import './leads.css';
 // in during a period reached each stage, where they stopped and why. Channels: what each channel brought and what the
 // paid ones cost. Leads: open leads by stage, or as a list. The Today strip on top lists what needs someone now.
 
-type Tab = 'funnel' | 'channels' | 'board';
-const TABS: { id: Tab; label: string }[] = [{ id: 'funnel', label: 'Funnel' }, { id: 'channels', label: 'Channels' }, { id: 'board', label: 'Leads' }];
+type Tab = 'funnel' | 'channels' | 'asked' | 'board';
+const TABS: { id: Tab; label: string }[] = [{ id: 'funnel', label: 'Funnel' }, { id: 'channels', label: 'Channels' }, { id: 'asked', label: 'Asked' }, { id: 'board', label: 'Leads' }];
 
 const indiaDay = (offsetDays = 0) => {
   const d = new Date(Date.now() + 5.5 * 3600 * 1000 + offsetDays * 86400000);
@@ -32,7 +32,7 @@ interface Meta { channels: { key: string; label: string }[]; kinds: string[]; pr
 
 export default function LeadsPage() {
   const { tab: rawTab } = useParams();
-  const tab: Tab = rawTab === 'channels' || rawTab === 'board' ? rawTab : 'funnel';
+  const tab: Tab = rawTab === 'channels' || rawTab === 'board' || rawTab === 'asked' ? rawTab : 'funnel';
   const navigate = useNavigate();
   const [params, setParams] = useSearchParams();
   const [today, setToday] = useState<LeadToday | null>(null);
@@ -102,9 +102,9 @@ export default function LeadsPage() {
         ))}
       </nav>
 
-      {tab === 'board'
-        ? <BoardTab params={params} setParams={setParams} users={users} meta={meta} version={version} />
-        : <PeriodTabs tab={tab} params={params} setParams={setParams} users={users} meta={meta} />}
+      {tab === 'board' && <BoardTab params={params} setParams={setParams} users={users} meta={meta} version={version} />}
+      {tab === 'asked' && <AskedTab params={params} setParams={setParams} users={users} meta={meta} />}
+      {(tab === 'funnel' || tab === 'channels') && <PeriodTabs tab={tab} params={params} setParams={setParams} users={users} meta={meta} />}
 
       {adding && <AddLeadDrawer isOpen={adding} onClose={() => setAdding(false)} users={users} onCreated={() => { setAdding(false); setVersion(v => v + 1); }} />}
     </div>
@@ -314,6 +314,95 @@ function ChannelsView({ q, by, setBy }: { q: LeadQuery; by: string; setBy: (v: s
         </div>
       </section>
     </div>
+  );
+}
+
+// ───────────────────────── Asked ─────────────────────────
+
+const ASK_PERIODS = [
+  { id: '7', label: 'Last 7 days', days: 7 }, { id: '30', label: 'Last 30 days', days: 30 }, { id: '90', label: 'Last 90 days', days: 90 },
+];
+const AREAS: Record<string, string> = { whatsapp: 'WhatsApp', instagram: 'Instagram', facebook: 'Facebook' };
+
+function AskedTab({ params, setParams, meta }: TabProps) {
+  const period = ASK_PERIODS.find(p => p.id === params.get('days')) ?? ASK_PERIODS[0];
+  const topic = params.get('topic') || undefined;
+  const q = { from: indiaDay(-(period.days - 1)), to: indiaDay(), channel: params.get('channel') || undefined, kind: params.get('kind') || undefined, topic };
+  const { data: a, error, loading } = useLoad<LeadAsked>(() => leadsService.asked(q), JSON.stringify(q));
+  const set = (k: string, v: string) => {
+    const next = new URLSearchParams(params);
+    if (v) next.set(k, v); else next.delete(k);
+    setParams(next, { replace: true });
+  };
+  const studio = (text: string) => `/marketing/studio?brand=nexeagle&add=${encodeURIComponent(text)}`;
+
+  return (
+    <>
+      <div className="lp-filters" aria-label="Filters">
+        <Filter size={16} aria-hidden />
+        <label>Asked in
+          <select value={period.id} onChange={e => set('days', e.target.value === '7' ? '' : e.target.value)}>
+            {ASK_PERIODS.map(p => <option key={p.id} value={p.id}>{p.label}</option>)}
+          </select>
+        </label>
+        <label>Channel
+          <select value={params.get('channel') || ''} onChange={e => set('channel', e.target.value)}>
+            <option value="">All</option>
+            {Object.entries(AREAS).map(([k, v]) => <option key={k} value={k}>{v}</option>)}
+          </select>
+        </label>
+        <label>Kind
+          <select value={params.get('kind') || ''} onChange={e => set('kind', e.target.value)}>
+            <option value="">All</option>
+            {(meta?.kinds ?? ['hospital', 'doctor']).map(k => <option key={k} value={k}>{k}</option>)}
+          </select>
+        </label>
+        {topic && <button className="lp-btn lp-right" onClick={() => set('topic', '')}>All topics</button>}
+      </div>
+      {error && <p className="lp-error" role="alert">{error}</p>}
+      {!a && !error && <p className="lp-muted">{loading ? 'Loading…' : ''}</p>}
+      {a && (
+        <div className={`lp-body${loading ? ' lp-dim' : ''}`}>
+          <p className="lp-muted">
+            Questions and objections from hospital and doctor leads on WhatsApp, Facebook and Instagram, {n(a.messages)} messages from {n(a.leads)} leads.
+            Sorted by the CMS from the words used; names, phone numbers and links are taken out. Each is compared with the {period.days} days before.
+          </p>
+          {a.topics.length === 0 && <p className="lp-empty">No questions or objections in this period.</p>}
+          {a.topics.map(t => {
+            const diff = t.count - t.previous;
+            return (
+              <section key={t.topic} className="lp-card lp-ask" aria-label={t.label}>
+                <div className="lp-card-head">
+                  <h2>{t.label}</h2>
+                  <div className="lp-ask-nums">
+                    <strong>{n(t.count)}</strong> message{t.count === 1 ? '' : 's'} from {n(t.leads)} lead{t.leads === 1 ? '' : 's'}
+                    <span className={`lp-ask-diff${diff > 0 ? ' up' : ''}`}>{diff === 0 ? 'same as before' : `${diff > 0 ? '+' : ''}${diff} on the ${period.days} days before`}</span>
+                    {t.lostAfter > 0 && <span className="lp-flag">{n(t.lostAfter)} now lost</span>}
+                  </div>
+                </div>
+                {Object.keys(t.byArea).length > 0 && (
+                  <p className="lp-muted">{Object.entries(t.byArea).map(([k, v]) => `${AREAS[k] ?? k} ${v}`).join(' · ')}</p>
+                )}
+                {t.examples.length > 0 && (
+                  <ul className="lp-ask-ex">
+                    {t.examples.map((e, i) => (
+                      <li key={`${e.leadId}-${i}`}>
+                        <q>{e.question}</q>
+                        <span className="lp-note"><Link to={`/marketing/leads/lead/${e.leadId}`}>{e.stage || 'Lead'}</Link> · {e.channelLabel} · {when(e.at)}</span>
+                      </li>
+                    ))}
+                  </ul>
+                )}
+                <div className="lp-row">
+                  {!topic && t.count > t.examples.length && <button className="lp-btn" onClick={() => set('topic', t.topic)}>See all {n(t.count)}</button>}
+                  {t.examples[0] && <Link className="lp-btn" to={studio(t.examples[0].question)}>Answer it once in Brand Studio</Link>}
+                </div>
+              </section>
+            );
+          })}
+        </div>
+      )}
+    </>
   );
 }
 

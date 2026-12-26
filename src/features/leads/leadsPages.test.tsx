@@ -40,6 +40,14 @@ const detail = (over: Partial<LeadDetail> = {}): LeadDetail => ({
 
 const svc = vi.hoisted(() => ({
   today: vi.fn(async () => today),
+  asked: vi.fn(async () => ({
+    from: '2026-12-21', to: '2026-12-27', messages: 7, leads: 5,
+    topics: [
+      { topic: 'price', label: 'Price and plans', count: 4, leads: 3, previous: 1, lostAfter: 1, byArea: { whatsapp: 3, instagram: 1 },
+        examples: [{ question: '1HMS ka price kitna hai per year?', channel: 'whatsapp.ad', channelLabel: 'WhatsApp · Meta ad', at: '2026-12-26T05:00:00Z', leadId: 'l1', stage: 'Talking' }] },
+      { topic: 'abdm', label: 'ABDM, ABHA and Ayushman', count: 0, leads: 0, previous: 2, lostAfter: 0, byArea: {}, examples: [] },
+    ],
+  })),
   meta: vi.fn(async () => ({ data: { channels: [], kinds: ['hospital', 'doctor'], products: ['1HMS', '1Rad', 'Doctor Dekho'], lostReasons: [] }, canEdit: true })),
   funnel: vi.fn(async () => funnel),
   channels: vi.fn(async () => channels),
@@ -103,6 +111,23 @@ describe('Leads page', () => {
     expect(within(col).getByText(/Waiting 40 min/)).toBeInTheDocument();
     await userEvent.click(screen.getByLabelText('Waiting for a reply'));
     await waitFor(() => expect(svc.board).toHaveBeenLastCalledWith(expect.objectContaining({ needsReply: true })));
+  });
+});
+
+describe('Asked', () => {
+  it('shows topics against the week before, examples, and a link to answer in Brand Studio', async () => {
+    at('/marketing/leads/asked');
+    const price = await screen.findByRole('region', { name: 'Price and plans' });
+    expect(within(price).getByText('+3 on the 7 days before')).toBeInTheDocument();
+    expect(within(price).getByText('1 now lost')).toBeInTheDocument();
+    expect(within(price).getByText('WhatsApp 3 · Instagram 1')).toBeInTheDocument();
+    expect(within(price).getByText('1HMS ka price kitna hai per year?')).toBeInTheDocument();
+    expect(within(price).getByRole('link', { name: 'Answer it once in Brand Studio' }))
+      .toHaveAttribute('href', `/marketing/studio?brand=nexeagle&add=${encodeURIComponent('1HMS ka price kitna hai per year?')}`);
+    expect(within(price).getByRole('button', { name: 'See all 4' })).toBeInTheDocument();
+    expect(within(screen.getByRole('region', { name: 'ABDM, ABHA and Ayushman' })).getByText('-2 on the 7 days before')).toBeInTheDocument();
+    await userEvent.selectOptions(screen.getByLabelText('Channel'), 'instagram');
+    await waitFor(() => expect(svc.asked).toHaveBeenLastCalledWith(expect.objectContaining({ channel: 'instagram' })));
   });
 });
 

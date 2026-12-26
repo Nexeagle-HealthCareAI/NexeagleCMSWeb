@@ -44,6 +44,10 @@ export interface LeadToday { waiting: LeadCard[]; demosSoon: LeadCard[]; demoChe
 export interface LeadBoardQuery { search?: string; owner?: string; channel?: string; quiet?: boolean; needsReply?: boolean; showLost?: boolean; perStage?: number }
 export interface LeadBoard { columns: { stage: string; count: number; cards: LeadCard[] }[]; today: LeadToday }
 export type DemoOutcome = 'done' | 'moved' | 'no-show';
+export interface LeadAskedQuery { from?: string; to?: string; channel?: string; kind?: string; product?: string; topic?: string }
+export interface LeadAskedExample { question: string; channel: string; channelLabel: string; at: string; leadId: string; stage: string }
+export interface LeadAskedTopic { topic: string; label: string; count: number; leads: number; previous: number; lostAfter: number; byArea: Record<string, number>; examples: LeadAskedExample[] }
+export interface LeadAsked { from: string; to: string; messages: number; leads: number; topics: LeadAskedTopic[] }
 
 const clean = <T extends object>(q: T) => Object.fromEntries(Object.entries(q).filter(([, v]) => v !== undefined && v !== '' && v !== false)) as Partial<T>;
 
@@ -70,6 +74,7 @@ export const leadsService = {
     const r = await api.get('/leads/board', { params: clean(q) });
     return { data: r.data.data, canEdit: Boolean(r.data.canEdit) };
   },
+  asked: async (q: LeadAskedQuery) => (await api.get('/leads/asked', { params: clean(q) })).data.data as LeadAsked,
   today: async () => (await api.get('/leads/today')).data.data as LeadToday,
   log: async (id: string, kind: 'call' | 'visit' | 'note', text: string) => (await api.post(`/leads/${id}/log`, { kind, text })).data as Reply<LeadDetail>,
   demo: async (id: string, outcome: DemoOutcome, demoAt?: string) => (await api.post(`/leads/${id}/demo`, { outcome, demoAt })).data as Reply<LeadDetail>,
