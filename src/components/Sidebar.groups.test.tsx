@@ -18,18 +18,20 @@ describe('side menu', () => {
 
   it('no longer has Partners, Leads & CRM or Referral codes, anywhere', () => {
     const labels = allItems(EVERYTHING).map(i => i.label).join(' | ');
-    expect(labels).not.toMatch(/Partner|Lead|CRM|Social posts|Referral/i);
+    expect(labels).not.toMatch(/Partner|Leads & CRM|CRM|Social posts|Referral/i);   // Marketing → Leads (MARKETING-34) is the new lead funnel
     for (const to of ['/partners', '/leads', '/referral-codes']) expect(allItems(EVERYTHING).map(i => i.to)).not.toContain(to);
   });
 
   it('has Marketing home, Business profile, Manage Website and the marketing sections, Facebook & Instagram for people with social.view', () => {
     const marketing = NAV_GROUPS.find(g => g.key === 'marketing')!;
-    expect(marketing.items.map(i => i.label)).toEqual(['Marketing home', 'Business profile', 'Manage Website', 'Keywords', 'Health Wiki', 'WhatsApp', 'Facebook & Instagram', 'Content Planner', 'Videos', '1,000-doctor drive', 'Brand Studio', 'Google']);
+    expect(marketing.items.map(i => i.label)).toEqual(['Marketing home', 'Business profile', 'Manage Website', 'Keywords', 'Health Wiki', 'Leads', 'WhatsApp', 'Facebook & Instagram', 'Content Planner', 'Videos', '1,000-doctor drive', 'Brand Studio', 'Google']);
     expect(allItems(EVERYTHING).find(i => i.key === 'website')?.to).toBe('/website');
     expect(allItems(['website.view']).map(i => i.key)).toEqual(expect.arrayContaining(['marketing-home', 'website']));
     expect(allItems(EVERYTHING.filter(p => p !== 'website.view')).some(i => i.key === 'website')).toBe(false);
     expect(allItems(EVERYTHING).find(i => i.key === 'social')?.to).toBe('/social');
     expect(allItems(EVERYTHING.filter(p => p !== 'social.view')).some(i => i.key === 'social')).toBe(false);
+    expect(allItems(EVERYTHING).find(i => i.key === 'leads')?.to).toBe('/marketing/leads');
+    expect(allItems(EVERYTHING.filter(p => p !== 'marketing.view')).some(i => i.key === 'leads')).toBe(false);
   });
 
   it('has Keywords under Marketing, for people with keywords.view', () => {

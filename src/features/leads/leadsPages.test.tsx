@@ -1,0 +1,146 @@
+import { describe, expect, it, vi, beforeEach } from 'vitest';
+import { render, screen, waitFor, within } from '@testing-library/react';
+import userEvent from '@testing-library/user-event';
+import { MemoryRouter, Route, Routes } from 'react-router-dom';
+import type { LeadBoard, LeadChannels, LeadDetail, LeadFunnel, LeadToday } from './leadsService';
+
+// Marketing → Leads (MARKETING-34): the funnel, channels, board and the lead page.
+
+const card = (id: string, name: string, stage: string, extra: Record<string, unknown> = {}) => ({
+  leadId: id, name, kind: 'hospital', town: 'Purnia', channel: 'whatsapp.ad', channelLabel: 'WhatsApp · Meta ad', stage, daysInStage: 3, goneQuiet: false, ...extra,
+});
+const today: LeadToday = { waiting: [card('l1', 'City Care', 'Enquiry', { waitingSince: new Date(Date.now() - 40 * 60000).toISOString() })], demosSoon: [], demoCheck: [], goneQuiet: 2, paymentsWaiting: 0, total: 2 };
+const funnel: LeadFunnel = {
+  from: '2026-10-01', to: '2026-12-27', credit: 'first', biggestDrop: 'Demo booked', enquiries: 40, previousEnquiries: 32, demos: 10, live: 4, paying: 2, payingValue: 24000,
+  medianEnquiryToDemoDays: 6, goneQuiet: 5,
+  stages: [['Enquiry', 40, null], ['Talking', 30, 75], ['Demo booked', 10, 33], ['Demo done', 8, 80], ['Onboarding', 5, 63], ['Live', 4, 80], ['Paying', 2, 50]].map(([stage, reached, movedOnPct]) => ({ stage: stage as string, reached: reached as number, movedOnPct: movedOnPct as number | null })),
+  lost: [{ stageLeft: 'Talking', lost: 9, topReason: 'Price' }],
+  durations: [{ from: 'Enquiry', to: 'First reply from the team', medianDays: 0.2, leads: 30 }],
+};
+const channels: LeadChannels = {
+  from: '2026-10-01', to: '2026-12-27', credit: 'first', groupBy: 'channel',
+  rows: [{ key: 'whatsapp.ad', channel: 'whatsapp.ad', label: 'WhatsApp · Meta ad', enquiries: 20, talking: 15, demos: 6, live: 2, paying: 1, toDemoPct: 30, toPayingPct: 5 }],
+  total: { key: 'all', channel: 'all', label: 'All channels', enquiries: 40, talking: 30, demos: 10, live: 4, paying: 2, toDemoPct: 25, toPayingPct: 5 },
+  paid: [
+    { key: 'meta-ctwa', label: 'Meta · click-to-WhatsApp ads', channels: ['whatsapp.ad'], spend: 6000, enquiries: 20, demos: 6, paying: 1, perDemo: 1000, perPaying: 6000 },
+    { key: 'google-ads', label: 'Google Ads', channels: ['website.ads'], spend: null, note: "nexeagle.com's Google Ads account is not connected in Google → Setup.", enquiries: 0, demos: 0, paying: 0, perDemo: null, perPaying: null },
+  ],
+};
+const board: LeadBoard = {
+  columns: ['Enquiry', 'Talking', 'Demo booked', 'Demo done', 'Onboarding', 'Live', 'Paying'].map(stage => ({
+    stage, count: stage === 'Enquiry' ? 1 : 0, cards: stage === 'Enquiry' ? [today.waiting[0]] : [],
+  })),
+  today,
+};
+const detail = (over: Partial<LeadDetail> = {}): LeadDetail => ({
+  leadId: 'l1', name: 'City Care', contactName: 'Dr Alam', phone: '+919800000001', town: 'Purnia', kind: 'hospital', products: ['1HMS'], stage: 'Talking', daysInStage: 2,
+  goneQuiet: false, timeline: [{ at: '2026-12-20T05:00:00Z', kind: 'in', channelLabel: 'WhatsApp · Meta ad', title: 'Message from them', detail: 'Need a demo' }], chats: ['whatsapp:c1'],
+  firstTouch: { channel: 'whatsapp.ad', label: 'WhatsApp · Meta ad', detail: '1HMS CTWA', at: '2026-12-20T05:00:00Z' }, ...over,
+});
+
+const svc = vi.hoisted(() => ({
+  today: vi.fn(async () => today),
+  meta: vi.fn(async () => ({ data: { channels: [], kinds: ['hospital', 'doctor'], products: ['1HMS', '1Rad', 'Doctor Dekho'], lostReasons: [] }, canEdit: true })),
+  funnel: vi.fn(async () => funnel),
+  channels: vi.fn(async () => channels),
+  board: vi.fn(async () => ({ data: board, canEdit: true })),
+  get: vi.fn(async () => ({ data: detail(), canEdit: true })),
+  move: vi.fn(async (_id: string, stage: string) => ({ data: detail({ stage, lostReason: stage === 'Lost' ? 'Price' : null }), message: `Moved to ${stage}.` })),
+  demo: vi.fn(async () => ({ data: detail({ stage: 'Demo done', demoAt: null }), message: 'Demo done.' })),
+  log: vi.fn(async () => ({ data: detail(), message: 'Call logged.' })),
+  next: vi.fn(async () => ({ data: detail(), message: 'Saved.' })),
+}));
+
+vi.mock('./leadsService', async () => {
+  const real = await vi.importActual<typeof import('./leadsService')>('./leadsService');
+  return { ...real, leadsService: { ...real.leadsService, ...svc } };
+});
+vi.mock('../admin/services/adminService', () => ({ adminService: { getAssignees: async () => [{ userId: 'u1', fullName: 'Tasquil' }] } }));
+vi.mock('sonner', () => ({ toast: { success: vi.fn(), error: vi.fn() } }));
+
+import LeadsPage from './LeadsPage';
+import LeadPage from './LeadPage';
+
+const at = (path: string) => render(
+  <MemoryRouter initialEntries={[path]}>
+    <Routes>
+      <Route path="/marketing/leads" element={<LeadsPage />} />
+      <Route path="/marketing/leads/lead/:id" element={<LeadPage />} />
+      <Route path="/marketing/leads/:tab" element={<LeadsPage />} />
+    </Routes>
+  </MemoryRouter>,
+);
+
+beforeEach(() => vi.clearAllMocks());
+
+describe('Leads page', () => {
+  it('shows the funnel with the biggest drop, lost reasons and what needs someone today', async () => {
+    at('/marketing/leads');
+    expect(await screen.findByText('How far they got')).toBeInTheDocument();
+    expect(screen.getByText('+25% on the period before')).toBeInTheDocument();
+    expect(screen.getByText('33% moved on · biggest drop')).toBeInTheDocument();
+    expect(screen.getByText('Price')).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: /1 waiting for a reply/ })).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: /2 gone quiet/ })).toBeInTheDocument();
+    expect(svc.funnel).toHaveBeenCalledWith(expect.objectContaining({ credit: 'first' }));
+  });
+
+  it('shows what each channel brought and what paid ones cost, and says when spend is unknown', async () => {
+    at('/marketing/leads/channels');
+    expect(await screen.findByText('What paid channels cost')).toBeInTheDocument();
+    const meta = screen.getByText('Meta · click-to-WhatsApp ads').closest('tr')!;
+    expect(within(meta).getAllByText('₹6,000')).toHaveLength(2);                // spend, and per paying customer
+    expect(within(meta).getByText('₹1,000')).toBeInTheDocument();
+    expect(screen.getByText(/Google Ads account is not connected/)).toBeInTheDocument();
+    await userEvent.click(screen.getByRole('button', { name: 'By campaign, ad or page' }));
+    await waitFor(() => expect(svc.channels).toHaveBeenLastCalledWith(expect.objectContaining({ groupBy: 'campaign' })));
+  });
+
+  it('lists open leads by stage and filters to those waiting for a reply', async () => {
+    at('/marketing/leads/board');
+    const col = await screen.findByRole('region', { name: 'Enquiry, 1 leads' });
+    expect(within(col).getByText('City Care')).toBeInTheDocument();
+    expect(within(col).getByText(/Waiting 40 min/)).toBeInTheDocument();
+    await userEvent.click(screen.getByLabelText('Waiting for a reply'));
+    await waitFor(() => expect(svc.board).toHaveBeenLastCalledWith(expect.objectContaining({ needsReply: true })));
+  });
+});
+
+describe('Lead page', () => {
+  it('needs a reason to mark a lead lost', async () => {
+    at('/marketing/leads/lead/l1');
+    expect(await screen.findByRole('heading', { name: /City Care/ })).toBeInTheDocument();
+    expect(screen.getByText('Message from them')).toBeInTheDocument();
+    expect(screen.getByRole('link', { name: /Open the WhatsApp chat/ })).toHaveAttribute('href', '/whatsapp/inbox?chat=c1');
+    await userEvent.click(screen.getByRole('button', { name: 'Lost' }));
+    await userEvent.selectOptions(screen.getByLabelText('Why'), 'Price');
+    await userEvent.click(screen.getByRole('button', { name: 'Move to Lost' }));
+    await waitFor(() => expect(svc.move).toHaveBeenCalledWith('l1', 'Lost', 'Price', undefined));
+  });
+
+  it('asks why when a lead goes back a stage', async () => {
+    svc.get.mockResolvedValueOnce({ data: detail({ stage: 'Demo done' }), canEdit: true });
+    at('/marketing/leads/lead/l1');
+    await userEvent.click(await screen.findByRole('button', { name: 'Talking' }));
+    const go = screen.getByRole('button', { name: 'Move to Talking' });
+    expect(go).toBeDisabled();
+    await userEvent.type(screen.getByLabelText(/Why is it going back/), 'Owner changed');
+    await userEvent.click(go);
+    await waitFor(() => expect(svc.move).toHaveBeenCalledWith('l1', 'Talking', undefined, 'Owner changed'));
+  });
+
+  it('asks whether a past demo happened', async () => {
+    svc.get.mockResolvedValueOnce({ data: detail({ stage: 'Demo booked', demoAt: new Date(Date.now() - 86400000).toISOString() }), canEdit: true });
+    at('/marketing/leads/lead/l1');
+    expect(await screen.findByText(/Did it happen\?/)).toBeInTheDocument();
+    await userEvent.click(screen.getByRole('button', { name: 'Yes, done' }));
+    await waitFor(() => expect(svc.demo).toHaveBeenCalledWith('l1', 'done', undefined));
+  });
+
+  it('logs a call', async () => {
+    at('/marketing/leads/lead/l1');
+    await userEvent.type(await screen.findByLabelText('What happened'), 'Wants a demo on Monday');
+    await userEvent.click(screen.getByRole('button', { name: 'Save call' }));
+    await waitFor(() => expect(svc.log).toHaveBeenCalledWith('l1', 'call', 'Wants a demo on Monday'));
+  });
+});

@@ -4,6 +4,8 @@ import { useAuthStore } from './store/useAuthStore';
 import Layout from './components/Layout';
 import Dashboard from './features/dashboard/pages/Dashboard';
 import TodayPage from './features/today/TodayPage';
+import LeadsPage from './features/leads/LeadsPage';
+import LeadPage from './features/leads/LeadPage';
 import { ApprovalsPage, PlansPage, InsightsPage, SymptomRouterPage, FreeTierPage } from './features/shell/MenuPages';
 import Login from './features/login/pages/Login';
 import ChangePassword from './features/login/pages/ChangePassword';
@@ -261,6 +263,9 @@ function App() {
             <Route path="marketing/studio" element={<RequireStudio><StudioPage /></RequireStudio>} />
             <Route path="marketing/content" element={<RequireKeywords><ContentPlannerPage /></RequireKeywords>} />
             <Route path="marketing/drive" element={<RequireKeywords><DrivePage /></RequireKeywords>} />
+            <Route path="marketing/leads" element={<RequirePermission perm="marketing.view"><LeadsPage /></RequirePermission>} />
+            <Route path="marketing/leads/lead/:id" element={<RequirePermission perm="marketing.view"><LeadPage /></RequirePermission>} />
+            <Route path="marketing/leads/:tab" element={<RequirePermission perm="marketing.view"><LeadsPage /></RequirePermission>} />
             <Route path="marketing/videos" element={<RequireKeywords><VideosPage /></RequireKeywords>} />
             <Route path="website" element={<RequireWebsite><WebsitePage /></RequireWebsite>} />
             <Route path="website/:tab" element={<RequireWebsite><WebsitePage /></RequireWebsite>} />

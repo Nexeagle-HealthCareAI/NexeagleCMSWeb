@@ -119,6 +119,29 @@ const TodayPage: React.FC = () => {
         title: `${plural(data.studioReview, 'NexEagle answer')} waiting for review in Brand Studio`,
         detail: 'Approve before the channel posts go out', at: null, action: 'Review', to: '/marketing/studio?brand=nexeagle',
     });
+    // Lead funnel (MARKETING-34): payments of linked hospitals already show above as approvals.
+    data?.leads?.waiting.forEach(l => all.push({
+        id: `lead-wait-${l.leadId}`, product: 'all', area: 'support', icon: Megaphone,
+        title: `${l.name} is waiting for a reply`,
+        detail: [l.channelLabel, l.town, l.owner ? `owner ${l.owner}` : 'no owner yet'].filter(Boolean).join(' · '),
+        at: l.waitingSince ?? null, action: 'Reply', to: `/marketing/leads/lead/${l.leadId}`,
+    }));
+    data?.leads?.demosSoon.forEach(l => all.push({
+        id: `lead-demo-${l.leadId}`, product: 'all', area: 'support', icon: Megaphone,
+        title: `Demo · ${l.name}`,
+        detail: `${l.demoAt ? new Date(l.demoAt).toLocaleString('en-IN', { weekday: 'short', hour: 'numeric', minute: '2-digit', timeZone: 'Asia/Kolkata' }) : ''}${l.owner ? ` · ${l.owner}` : ''}`,
+        at: null, action: 'Open', to: `/marketing/leads/lead/${l.leadId}`,
+    }));
+    data?.leads?.demoCheck.forEach(l => all.push({
+        id: `lead-check-${l.leadId}`, product: 'all', area: 'support', icon: Megaphone,
+        title: `Was the demo with ${l.name} done?`,
+        detail: 'Say how it went so the funnel stays right', at: l.demoAt ?? null, action: 'Confirm', to: `/marketing/leads/lead/${l.leadId}`,
+    }));
+    if (data?.leads?.goneQuiet) all.push({
+        id: 'lead-quiet', product: 'all', area: 'support', icon: Megaphone,
+        title: `${plural(data.leads.goneQuiet, 'lead')} went quiet`,
+        detail: 'No contact for 14 days', at: null, action: 'Follow up', to: '/marketing/leads/board?quiet=1',
+    });
     data?.failedImports?.forEach(b => all.push({
         id: `imp-${b.batchId}`, product: '1hms', area: 'admin', icon: AlertTriangle,
         title: `Data import stopped · ${b.dataType}`,

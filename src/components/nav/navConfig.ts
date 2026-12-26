@@ -3,7 +3,7 @@ import {
     Home, Building2, ScanLine, Stethoscope, LayoutDashboard, Sun, UserPlus, CreditCard, Tag, KeyRound, Calculator,
     BarChart3, TrendingUp, MessageSquare, History, BookOpen, Siren, Bot, Route, FlaskConical, UploadCloud, Moon, Users, UserCircle, ListChecks, MessageCircle, Share2, LineChart, Search, Globe, Megaphone, BadgeCheck, PenSquare,
   MapPin,
-    Table2, Activity, CalendarDays, Target, Film } from 'lucide-react';
+    Table2, Activity, CalendarDays, Target, Film, Filter } from 'lucide-react';
 import { canUseHealthWiki } from '../../features/healthWiki/access';
 import { canViewWork } from '../../features/work/access';
 import { canViewWhatsApp } from '../../features/whatsapp/access';
@@ -104,6 +104,7 @@ export const NAV_GROUPS: NavGroup[] = [
             { key: 'website', label: 'Manage Website', short: 'Website', to: '/website', icon: Globe, allowed: canViewWebsite, keywords: 'website doctor dekho nexeagle seo hyperlocal local town purnia kishanganj araria katihar pages page text title description coverage places sitemap check' },
             { key: 'keywords', label: 'Keywords', to: '/keywords', icon: Search, allowed: canViewKeywords, keywords: 'keywords seo search terms search console keyword planner topics content plan blog articles hindi hinglish bengali ranking position' },
             { key: 'wiki', label: 'Health Wiki', to: '/health-wiki', icon: BookOpen, allowed: canUseHealthWiki, keywords: 'articles topics contributors blog' },
+            { key: 'leads', label: 'Leads', to: '/marketing/leads', icon: Filter, allowed: has('marketing.view'), keywords: 'leads funnel pipeline crm hospitals doctors enquiry talking demo booked demo done onboarding live paying lost channels spend cost per demo board kanban follow up owner' },
             { key: 'whatsapp', label: 'WhatsApp', to: '/whatsapp', icon: MessageCircle, allowed: canViewWhatsApp, badge: 'whatsapp', keywords: 'whatsapp marketing broadcast templates inbox chats messages contacts opt-in campaign billing spend profile enquiries leads auto-replies' },
             { key: 'social', label: 'Facebook & Instagram', short: 'Social', to: '/social', icon: Share2, allowed: canViewSocial, badge: 'social', keywords: 'facebook instagram meta page posts reels stories schedule calendar comments messenger dm inbox lead ads cost per lead social enquiries auto-replies' },
             { key: 'content', label: 'Content Planner', short: 'Content', to: '/marketing/content', icon: CalendarDays, allowed: canViewKeywords, keywords: 'content planner calendar playbook week schedule pillars series linkedin youtube instagram reels shorts substack quora reddit posts slots rhythm' },

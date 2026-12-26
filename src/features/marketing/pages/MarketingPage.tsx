@@ -1,10 +1,7 @@
 import React, { useCallback, useEffect, useState } from 'react';
-import { QrCode, Download, Users, Eye, MapPin, Target, Sparkles, Share2 } from 'lucide-react';
+import { QrCode, Download, Users, Eye, MapPin, Target, Share2 } from 'lucide-react';
 import { getDemoLoginLeads, getDemoLoginStats, type DemoLoginLeadItem, type DemoLoginStats, type DemoLocationCount } from '../services/marketingService';
-import { LeadsPipeline } from '../components/LeadsPipeline';
-import { CrmKanbanPage } from '../components/CrmKanbanPage';
 import { SocialCampaignsPage } from '../components/SocialCampaignsPage';
-import { MarketingDashboard } from '../components/MarketingDashboard';
 import '../marketingPanels.css';
 import '../../dashboard/pages/PremiumHospitals.css';
 import '../../insights/components/Insights.css';
@@ -25,17 +22,15 @@ const formatLocation = (item: { city: string | null; region: string | null; coun
     return parts.length > 0 ? parts.join(', ') : 'Unknown';
 };
 
-type MarketingTab = 'pipeline' | 'demoLogins' | 'aiCrm' | 'social' | 'analytics';
+type MarketingTab = 'demoLogins' | 'social';
 
-// Each Growth menu item opens one part of this page: Leads & CRM keeps its three views
-// (Growth CRM, pipeline, results); Social posts and Demo logins show a single view.
-const SECTIONS: Record<'leads' | 'social' | 'demo', { tabs: MarketingTab[]; title: string; subtitle: string }> = {
-    leads: { tabs: ['aiCrm', 'pipeline', 'analytics'], title: 'Leads & CRM', subtitle: 'Every lead, from first contact to paying customer.' },
+// Each menu item opens one part of this page. Leads moved to Marketing → Leads (MARKETING-34).
+const SECTIONS: Record<'social' | 'demo', { tabs: MarketingTab[]; title: string; subtitle: string }> = {
     social: { tabs: ['social'], title: 'Social posts', subtitle: 'Plan and track posts for every product.' },
     demo: { tabs: ['demoLogins'], title: 'Demo logins', subtitle: 'Who scanned the demo QR code and signed in.' },
 };
 
-const MarketingPage: React.FC<{ section?: 'leads' | 'social' | 'demo' }> = ({ section = 'leads' }) => {
+const MarketingPage: React.FC<{ section?: 'social' | 'demo' }> = ({ section = 'demo' }) => {
     const conf = SECTIONS[section];
     const [activeTab, setActiveTab] = useState<MarketingTab>(conf.tabs[0]);
 
@@ -95,15 +90,6 @@ const MarketingPage: React.FC<{ section?: 'leads' | 'social' | 'demo' }> = ({ se
                     {/* Tabs — only when this section has more than one view */}
                     {conf.tabs.length > 1 && (
                     <div className="marketing-capsule-tabs">
-                        {conf.tabs.includes('pipeline') && (
-                        <button
-                            onClick={() => setActiveTab('pipeline')}
-                            className={`marketing-capsule-tab ${activeTab === 'pipeline' ? 'active' : ''}`}
-                        >
-                            <Target size={20} />
-                            <span>Pipeline</span>
-                        </button>
-                        )}
                         {conf.tabs.includes('demoLogins') && (
                         <button
                             onClick={() => setActiveTab('demoLogins')}
@@ -111,15 +97,6 @@ const MarketingPage: React.FC<{ section?: 'leads' | 'social' | 'demo' }> = ({ se
                         >
                             <QrCode size={20} />
                             <span>Demo logins</span>
-                        </button>
-                        )}
-                        {conf.tabs.includes('aiCrm') && (
-                        <button
-                            onClick={() => setActiveTab('aiCrm')}
-                            className={`marketing-capsule-tab ${activeTab === 'aiCrm' ? 'active' : ''}`}
-                        >
-                            <Sparkles size={20} />
-                            <span>Growth CRM</span>
                         </button>
                         )}
                         {conf.tabs.includes('social') && (
@@ -131,25 +108,12 @@ const MarketingPage: React.FC<{ section?: 'leads' | 'social' | 'demo' }> = ({ se
                             <span>Social pilot</span>
                         </button>
                         )}
-                        {conf.tabs.includes('analytics') && (
-                        <button
-                            onClick={() => setActiveTab('analytics')}
-                            className={`marketing-capsule-tab ${activeTab === 'analytics' ? 'active' : ''}`}
-                        >
-                            <Target size={20} />
-                            <span>Results</span>
-                        </button>
-                        )}
                     </div>
                     )}
                 </div>
             </header>
 
             <div style={{ flex: 1, overflow: 'hidden' }}>
-                {activeTab === 'pipeline' && (
-                    <LeadsPipeline />
-                )}
-
                 {activeTab === 'demoLogins' && (
                     <div style={{ height: '100%', overflowY: 'auto', paddingRight: 8 }}>
                         <section className="settings-section">
@@ -256,16 +220,8 @@ const MarketingPage: React.FC<{ section?: 'leads' | 'social' | 'demo' }> = ({ se
                     </div>
                 )}
 
-                {activeTab === 'aiCrm' && (
-                    <CrmKanbanPage />
-                )}
-
                 {activeTab === 'social' && (
                     <SocialCampaignsPage />
-                )}
-
-                {activeTab === 'analytics' && (
-                    <MarketingDashboard />
                 )}
             </div>
         </div>
