@@ -27,10 +27,15 @@ export interface WaChat {
   needsPerson?: boolean;
   needsPersonReason?: string | null;
   needsPersonUrgent?: boolean;
+  leadId?: string | null;
+  /** Lead funnel: who is writing; null when nobody has said. */
+  whoIs?: 'patient' | 'hospital' | 'other' | null;
+  whoIsBy?: string | null;
+  /** The CMS's guess from the first messages: hospital, patient or none. */
+  whoIsSuggested?: string | null;
 }
 
 export interface WaContact extends WaChat {
-  leadId?: string | null;
   optInSource?: string | null;
   optInBy?: string | null;
   optInAt?: string | null;

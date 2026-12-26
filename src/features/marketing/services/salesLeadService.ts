@@ -3,14 +3,8 @@ import { API_ENDPOINTS } from '../../../services/endpoints';
 
 // ── Types ───────────────────────────────────────────────────────────────────
 
-export type LeadStage =
-    | 'New'
-    | 'Contacted'
-    | 'Demo Scheduled'
-    | 'Demo Done'
-    | 'Negotiation'
-    | 'Closed Won'
-    | 'Closed Lost';
+import type { LeadStage } from '../../leads/leadStages';
+export type { LeadStage } from '../../leads/leadStages';
 
 export type LeadPriority = 'High' | 'Medium' | 'Low';
 export type LeadSource = 'Cold Call' | 'WhatsApp' | 'Website' | 'Referral' | 'Event' | 'Partner' | 'Manual' | 'Other';

@@ -181,6 +181,11 @@ export interface SocialConversation {
   needsPerson?: boolean;
   needsPersonReason?: string | null;
   needsPersonUrgent?: boolean;
+  /** Lead funnel: who is writing; null when nobody has said. */
+  whoIs?: 'patient' | 'hospital' | 'other' | null;
+  whoIsBy?: string | null;
+  /** The CMS's guess from the first messages: hospital, patient or none. */
+  whoIsSuggested?: string | null;
 }
 
 export interface SocialAttachment { type: string; url?: string | null; name?: string | null }

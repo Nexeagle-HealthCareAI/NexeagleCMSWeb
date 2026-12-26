@@ -1,3 +1,4 @@
+import { LEAD_STAGES, STAGE_COLORS } from '../../leads/leadStages';
 import React, { useEffect, useState, useCallback } from 'react';
 import { Search, Plus, AlertCircle, Building2, User, ChevronLeft, ChevronRight, X } from 'lucide-react';
 import { salesLeadService, type SalesLeadSummary, type SalesLeadFilter, type LeadStage, type LeadPriority } from '../../marketing/services/salesLeadService';
@@ -6,18 +7,9 @@ import { AddLeadDrawer } from './AddLeadDrawer';
 import { LeadDetailDrawer } from './LeadDetailDrawer';
 import { formatDateTimeIST } from '../utils/formatters';
 
-const STAGES: LeadStage[] = ['New', 'Contacted', 'Demo Scheduled', 'Demo Done', 'Negotiation', 'Closed Won', 'Closed Lost'];
+const STAGES: LeadStage[] = [...LEAD_STAGES];
 const PRIORITIES: LeadPriority[] = ['High', 'Medium', 'Low'];
 
-const STAGE_COLORS: Record<LeadStage, { bg: string; text: string }> = {
-    'New':            { bg: '#e0f2fe', text: '#0369a1' },
-    'Contacted':      { bg: '#fef9c3', text: '#92400e' },
-    'Demo Scheduled': { bg: '#ddd6fe', text: '#5b21b6' },
-    'Demo Done':      { bg: '#cffafe', text: '#0e7490' },
-    'Negotiation':    { bg: '#fde68a', text: '#78350f' },
-    'Closed Won':     { bg: '#d1fae5', text: '#065f46' },
-    'Closed Lost':    { bg: '#fee2e2', text: '#991b1b' },
-};
 
 const PRIORITY_COLORS: Record<LeadPriority, { bg: string; text: string; border: string }> = {
     High:   { bg: '#fef2f2', text: '#b91c1c', border: '#fca5a5' },

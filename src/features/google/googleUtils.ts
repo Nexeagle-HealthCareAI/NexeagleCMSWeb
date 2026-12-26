@@ -1,3 +1,4 @@
+import { FUNNEL_STAGES } from '../leads/leadStages';
 import { ymd } from '../social/socialUtils';
 
 // Small helpers for the Google screens. Numbers and money use the same formatting as Social.
@@ -8,10 +9,10 @@ export const SITES: { id: string; label: string }[] = [
   { id: 'doctordekho', label: 'Doctor Dekho' },
 ];
 
-/** CRM stages in order (the API's GoogleShared.Stages). "Closed Lost" is never sent to Google. */
-export const STAGES = ['New', 'Contacted', 'Demo Scheduled', 'Demo Done', 'Negotiation', 'Closed Won'];
+/** CRM stages in order (the lead funnel, API LeadStages). Lost is never sent to Google. */
+export const STAGES: string[] = [...FUNNEL_STAGES];
 /** Stages a lead can be "sent to Google" at, in the order they are shown in Setup. */
-export const OUTCOME_STAGES = ['Contacted', 'Demo Scheduled', 'Demo Done', 'Negotiation', 'Closed Won'];
+export const OUTCOME_STAGES: string[] = FUNNEL_STAGES.filter(s => s !== 'Enquiry');
 
 export const PERIODS = [
   { id: '7', label: 'Last 7 days' },
