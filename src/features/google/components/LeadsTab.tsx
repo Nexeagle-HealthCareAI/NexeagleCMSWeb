@@ -1,3 +1,4 @@
+import { Link } from 'react-router-dom';
 import { normalizeStage, stageClass } from '../../leads/leadStages';
 import { useEffect, useState } from 'react';
 import { useAuthStore } from '../../../store/useAuthStore';
@@ -5,8 +6,6 @@ import { GOOGLE_MOCK } from '../access';
 import { googleService, googleError } from '../services/googleService';
 import type { GoogleAccount, GoogleLeadPage, GoogleLeadSource } from '../types';
 import { ago, day, pct, when } from '../googleUtils';
-import { LeadDetailDrawer } from '../../marketing/components/LeadDetailDrawer';
-import { adminService, type Assignee } from '../../admin/services/adminService';
 
 // Google → Leads: people from the website's contact form (with Google's click ID when they came from an ad) and
 // from Google Ads lead forms. Every row is a CRM lead, so its stage and owner are the CRM's; "Told Google" is the
@@ -21,10 +20,7 @@ export default function LeadsTab({ account }: { account: GoogleAccount }) {
   const [campaign, setCampaign] = useState('');
   const [page, setPage] = useState<GoogleLeadPage | null>(null);
   const [error, setError] = useState<string | null>(null);
-  const [version, setVersion] = useState(0);
   const [size, setSize] = useState(50);
-  const [openLead, setOpenLead] = useState<string | null>(null);
-  const [users, setUsers] = useState<Assignee[]>([]);
 
   useEffect(() => {
     let live = true;
@@ -32,8 +28,7 @@ export default function LeadsTab({ account }: { account: GoogleAccount }) {
       .then(p => { if (live) { setPage(p); setError(null); } })
       .catch(e => { if (live) setError(googleError(e)); });
     return () => { live = false; };
-  }, [account.accountId, source, campaign, size, version]);
-  useEffect(() => { if (canOpen) adminService.getAssignees().then(setUsers).catch(() => { /* drawer still opens */ }); }, [canOpen]);
+  }, [account.accountId, source, campaign, size]);
 
   const s = page?.summary;
   return (
@@ -83,7 +78,7 @@ export default function LeadsTab({ account }: { account: GoogleAccount }) {
                       : l.sentStage ? <>{l.sentStage}{l.sentAt ? ` · sent ${day(l.sentAt)}` : ''}</>
                         : <span className="hw-muted">{l.fromGoogleAd ? 'Not yet' : 'Not from a Google ad: nothing to send'}</span>}
                   </td>
-                  {canOpen && <td>{l.inCrm && <button type="button" className="hw-btn" onClick={() => setOpenLead(l.leadId)}>Open</button>}</td>}
+                  {canOpen && <td>{l.inCrm && <Link className="hw-btn" to={`/marketing/leads/lead/${l.leadId}`}>Open</Link>}</td>}
                 </tr>
               ))}
             </tbody>
@@ -94,7 +89,6 @@ export default function LeadsTab({ account }: { account: GoogleAccount }) {
       <p className="hw-muted wa-small">
         Every row is a CRM lead{canOpen ? '; open one to call, message or move its stage' : ''}. When a lead from a Google ad reaches a stage chosen in Setup, the CMS tells Google, without names or phone numbers. Google's test leads are not shown.
       </p>
-      {canOpen && <LeadDetailDrawer leadId={openLead} isOpen={!!openLead} onClose={() => setOpenLead(null)} users={users} onUpdated={() => setVersion(v => v + 1)} />}
     </div>
   );
 }

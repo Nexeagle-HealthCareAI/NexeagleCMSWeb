@@ -100,7 +100,8 @@ export default function LeadPage() {
           <section className="lp-card">
             <h2>Where they came from</h2>
             <dl className="lp-dl">
-              <dt>Found us</dt><dd>{lead.firstTouch ? <>{lead.firstTouch.label}{lead.firstTouch.detail && <div className="lp-note">{lead.firstTouch.detail}</div>}<div className="lp-note">{when(lead.firstTouch.at)}</div></> : '-'}</dd>
+              <dt>Found us</dt><dd>{lead.firstTouch ? <>{lead.firstTouch.label}{lead.firstTouch.detail && <div className="lp-note">{lead.firstTouch.detail}</div>}<div className="lp-note">{when(lead.firstTouch.at)}</div></> : '-'}
+                {canEdit && <CameFrom lead={lead} busy={busy} act={act} />}</dd>
               <dt>Last made them act</dt><dd>{lead.lastTouch ? <>{lead.lastTouch.label}{lead.lastTouch.detail && <div className="lp-note">{lead.lastTouch.detail}</div>}<div className="lp-note">{when(lead.lastTouch.at)}</div></> : '-'}</dd>
               <dt>Last contact</dt><dd>{lead.lastContactAt ? when(lead.lastContactAt) : '-'}{lead.goneQuiet && <span className="lp-flag">Gone quiet</span>}</dd>
             </dl>
@@ -126,6 +127,23 @@ function BackLink() {
 
 type Act = (job: () => Promise<{ data: LeadDetail; message?: string }>) => Promise<boolean>;
 interface Part { lead: LeadDetail; busy: boolean; act: Act }
+
+/** Where a lead came from, set by hand: mostly for leads added before the CMS tracked it, which show as Other. */
+function CameFrom({ lead, busy, act }: Part) {
+  const [open, setOpen] = useState(false);
+  const [channels, setChannels] = useState<{ key: string; label: string }[]>([]);
+  useEffect(() => { if (open && channels.length === 0) leadsService.meta().then(r => setChannels(r.data.channels)).catch(() => setChannels([])); }, [open, channels.length]);
+  if (!open) return <div><button className="lp-link" onClick={() => setOpen(true)}>Change where they came from</button></div>;
+  return (
+    <label className="lp-form">Came from
+      <select defaultValue="" disabled={busy || channels.length === 0}
+        onChange={async e => { if (e.target.value && await act(() => leadsService.next(lead.leadId, { channel: e.target.value }))) setOpen(false); }}>
+        <option value="" disabled>{channels.length ? 'Pick a channel' : 'Loading…'}</option>
+        {channels.map(c => <option key={c.key} value={c.key}>{c.label}</option>)}
+      </select>
+    </label>
+  );
+}
 
 function DemoCheck({ lead, busy, act }: Part) {
   const [moving, setMoving] = useState(false);

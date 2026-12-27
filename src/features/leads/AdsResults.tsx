@@ -68,6 +68,29 @@ export default function AdsResults() {
         </div>
 
         <div className="lp-ads">
+          <h3>Ads that open a Messenger or Instagram chat</h3>
+          <p className="lp-muted">
+            {n(m.chatLeads)} hospital and doctor leads have a Messenger or Instagram chat. They are sent like WhatsApp: LeadSubmitted, QualifiedLead and
+            Purchase, with the chat's own Meta id. Meta credits them only when the chat came from an ad.
+          </p>
+          {m.chatDatasets.length === 0 ? <p className="lp-note">Facebook & Instagram → Setup has no NexEagle Page or Instagram account yet.</p> : (
+            <dl className="lp-dl">
+              {m.chatDatasets.map(d => <div key={`${d.channel}-${d.ownerId}`} style={{ display: 'contents' }}>
+                <dt>{d.account} {d.channel === 'instagram' ? 'Instagram' : 'Page'}</dt><dd>{d.datasetId ?? 'not found yet'}</dd>
+              </div>)}
+            </dl>
+          )}
+          {canEdit && (
+            <div className="lp-row">
+              {m.chatDatasets.some(d => !d.datasetId) && <button className="lp-btn" disabled={busy} onClick={() => act(leadsService.findChatDatasets)}>Find the Page and Instagram datasets</button>}
+              <label className="lp-check"><input type="checkbox" checked={m.chatsOn} disabled={busy || !m.chatDatasets.some(d => d.datasetId)}
+                onChange={e => act(() => leadsService.saveMetaResults({ chatsOn: e.target.checked }))} /> Send chat ad results</label>
+            </div>
+          )}
+          <Results rows={m.rows.filter(r => r.path === 'messenger' || r.path === 'instagram')} />
+        </div>
+
+        <div className="lp-ads">
           <h3>Facebook and Instagram lead forms</h3>
           <p className="lp-muted">
             {n(m.formLeads)} leads came from Meta lead forms{m.formAccounts.length ? ` (${m.formAccounts.join(', ')})` : ''}. Every stage is sent under its own

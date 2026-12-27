@@ -129,6 +129,7 @@ function PeriodTabs({ tab, params, setParams, users, meta }: TabProps & { tab: '
   const set = (k: string, v: string) => {
     const next = new URLSearchParams(params);
     if (v) next.set(k, v); else next.delete(k);
+    next.delete('auto');
     setParams(next, { replace: true });
   };
 
@@ -173,7 +174,15 @@ function PeriodTabs({ tab, params, setParams, users, meta }: TabProps & { tab: '
         </label>
         <OwnerSelect value={q.owner || ''} users={users} onChange={v => set('owner', v)} />
       </div>
-      {tab === 'funnel' ? <FunnelView q={q} /> : <ChannelsView q={q} by={q.groupBy!} setBy={v => set('by', v === 'campaign' ? 'campaign' : '')} />}
+      {params.get('auto') === '1' && period === '365' && (
+        <p className="lp-muted" role="status">No leads came in during the last 90 days, so this shows the last 12 months.</p>
+      )}
+      {tab === 'funnel' ? <FunnelView q={q} onEmpty={!params.get('period') && !hasFilters(params) ? () => {
+        const next = new URLSearchParams(params);
+        next.set('period', '365');
+        next.set('auto', '1');
+        setParams(next, { replace: true });
+      } : undefined} /> : <ChannelsView q={q} by={q.groupBy!} setBy={v => set('by', v === 'campaign' ? 'campaign' : '')} />}
     </>
   );
 }
@@ -204,8 +213,12 @@ function useLoad<T>(load: () => Promise<T>, key: string) {
   return { data: state.data, error: state.key === key ? state.error : null, loading: state.key !== key };
 }
 
-function FunnelView({ q }: { q: LeadQuery }) {
+/** Any filter besides the period: then an empty funnel is an answer, not a reason to widen the period. */
+const hasFilters = (p: URLSearchParams) => ['channel', 'kind', 'product', 'owner', 'town', 'credit'].some(k => p.get(k));
+
+function FunnelView({ q, onEmpty }: { q: LeadQuery; onEmpty?: () => void }) {
   const { data: f, error, loading } = useLoad(() => leadsService.funnel(q), JSON.stringify(q));
+  useEffect(() => { if (f && !loading && f.enquiries === 0 && onEmpty) onEmpty(); }, [f, loading, onEmpty]);
   if (error) return <p className="lp-error" role="alert">{error}</p>;
   if (!f) return <p className="lp-muted">{loading ? 'Loading…' : ''}</p>;
   if (f.enquiries === 0) return <p className="lp-empty">No hospital or doctor leads came in during this period with these filters.</p>;
