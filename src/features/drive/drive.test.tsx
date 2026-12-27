@@ -8,6 +8,7 @@ const overview: DriveOverview = {
   target: 1000, startsOn: '2027-01-11', joined: 3, demo: 2, live: 1, waiting: 1,
   platforms: [{ key: 'linkedin', label: 'LinkedIn', joined: 2, demo: 2, live: 1, best: 'The 1,000-doctor drive' }, { key: 'wachannel', label: 'WhatsApp Channel', joined: 1, demo: 0, live: 0 }],
   states: [{ key: 'Bihar', label: 'Bihar', joined: 1, demo: 1, live: 1 }], noState: 2,
+  products: [{ key: 'Doctor Dekho', label: 'Doctor Dekho', joined: 3, demo: 2, live: 1 }, { key: 'NexMarket', label: 'NexMarket', joined: 1, demo: 1, live: 0 }],
   latest: [{ joinId: 'j1', who: 'Dr A (example)', via: 'whatsapp', code: 'WA-0111', platform: 'wachannel', platformLabel: 'WhatsApp Channel', stage: 'Waiting', contactId: 'c1', joinedAt: '2027-01-11T14:00:00Z' }],
 };
 const settings: DriveSettings = { waNumber: '919800000000', pageUrl: 'https://nexeagle.com/1000-doctors', target: 1000, joinReply: 'Namaste Doctor…', autoRepliesOn: true };
@@ -50,6 +51,7 @@ describe('1,000-doctor drive', () => {
     expect(screen.getByRole('region', { name: 'By platform' })).toHaveTextContent('The 1,000-doctor drive');
     expect(screen.getByRole('region', { name: 'By state' })).toHaveTextContent('2 joined with no state yet.');
     expect(screen.getByRole('region', { name: 'Latest joins' })).toHaveTextContent('Waiting for a reply');
+    expect(screen.getByRole('region', { name: 'By product' })).toHaveTextContent('NexMarket');
   });
 
   it('makes a WhatsApp link for a planner post and lists it', async () => {

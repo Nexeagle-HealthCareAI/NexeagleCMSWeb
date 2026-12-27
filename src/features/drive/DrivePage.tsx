@@ -121,6 +121,22 @@ function Overview() {
           {o.noState > 0 && <p className="dr-muted dr-small">{n(o.noState)} joined with no state yet.</p>}
         </section>
       </div>
+      {(o.products ?? []).length > 0 && (
+        <section className="dr-card" aria-label="By product">
+          <h2 className="dr-h2">By product they want</h2>
+          <p className="dr-muted dr-small">From each joiner's lead. A doctor who wants Doctor Dekho and NexMarket counts under both.</p>
+          <div className="dr-scroll">
+            <table className="dr-table">
+              <thead><tr><th scope="col">Product</th><th scope="col">Joined</th><th scope="col">Demo booked</th><th scope="col">Live</th></tr></thead>
+              <tbody>
+                {(o.products ?? []).map(p => (
+                  <tr key={p.key}><th scope="row">{p.label}</th><td>{n(p.joined)}</td><td>{n(p.demo)}</td><td>{n(p.live)}</td></tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+        </section>
+      )}
       <section className="dr-card" aria-label="Latest joins">
         <h2 className="dr-h2">Latest joins</h2>
         <Joins list={o.latest} />
