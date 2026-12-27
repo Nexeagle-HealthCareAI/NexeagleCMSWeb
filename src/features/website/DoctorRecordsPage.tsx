@@ -5,6 +5,7 @@ import { ArrowDown, ArrowUp, Download, ExternalLink, Plus, RefreshCw, Search, Ta
 import { useAuthStore } from '../../store/useAuthStore';
 import DoctorDekhoEyebrow from '../unclaimed/DoctorDekhoEyebrow';
 import { websiteCan } from './access';
+import RecordsQuality from './RecordsQuality';
 import type { DoctorRecordRow, DoctorRecords, DoctorRecordSave, GooglePlaceNow } from './types';
 import { websiteError, websiteService } from './services/websiteService';
 import { parseTable, rowsFromTable, SHEET_COLUMNS, toCsv, type SheetKey } from './recordsCsv';
@@ -101,6 +102,7 @@ function EditCell({ row, k, onSave }: { row: DoctorRecordRow; k: SheetKey; onSav
 export default function DoctorRecordsPage() {
   const perms = useAuthStore(s => s.permissions);
   const can = websiteCan(perms);
+  const [mode, setMode] = useState<'sheet' | 'quality'>(() => (new URLSearchParams(window.location.search).get('show') === 'quality' ? 'quality' : 'sheet'));
   const [data, setData] = useState<DoctorRecords | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [tile, setTile] = useState('all');
@@ -216,6 +218,10 @@ export default function DoctorRecordsPage() {
           <DoctorDekhoEyebrow back />
           <h1 className="hw-h1"><Table2 size={24} /> Doctor records</h1>
           <p className="hw-sub">Every doctor and hospital we know in one sheet: doctors on Doctor Dekho, unclaimed doctors, rows the team typed in, and places found on Google still to call.</p>
+          <div className="sc-seg" role="group" aria-label="View">
+            <button type="button" className={mode === 'sheet' ? 'on' : ''} aria-pressed={mode === 'sheet'} onClick={() => setMode('sheet')}>Sheet</button>
+            <button type="button" className={mode === 'quality' ? 'on' : ''} aria-pressed={mode === 'quality'} onClick={() => setMode('quality')}>Quality and call lists</button>
+          </div>
         </div>
         <div className="wa-row gg-wrap">
           {can.edit && <button className="hw-btn" onClick={() => setPanel(p => (p === 'import' ? null : 'import'))}><Upload size={14} /> Import from Excel</button>}
@@ -223,6 +229,7 @@ export default function DoctorRecordsPage() {
           {can.edit && <button className="hw-btn hw-btn-primary" onClick={() => { setFromPlace(null); setPanel(p => (p === 'add' ? null : 'add')); }}><Plus size={14} /> Add a row</button>}
         </div>
       </div>
+      {mode === 'quality' ? <div className="hw-panel wa-pad"><RecordsQuality canEdit={can.edit} /></div> : (
       <div className="hw-panel wa-pad">
         {panel === 'add' && data && (
           <RowForm key={fromPlace?.id ?? 'new'} title={fromPlace ? `What the clinic confirmed (${fromPlace.town ?? ''}, found as ${fromPlace.speciality ?? ''})` : 'Add a doctor or hospital'}
@@ -331,6 +338,7 @@ export default function DoctorRecordsPage() {
           </p>
         )}
       </div>
+      )}
     </div>
   );
 }
