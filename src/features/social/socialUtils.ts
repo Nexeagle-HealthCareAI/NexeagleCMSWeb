@@ -140,7 +140,7 @@ export const toLocalInput = (iso?: string | null): string => {
 export const ymd = (t: Date): string => `${t.getFullYear()}-${String(t.getMonth() + 1).padStart(2, '0')}-${String(t.getDate()).padStart(2, '0')}`;
 
 /** What a lead made from a chat or comment is interested in. */
-export const PRODUCTS = ['1HMS', '1Rad', 'Doctor Dekho', 'Not sure'];
+export const PRODUCTS = ['1HMS', '1Rad', 'Doctor Dekho', 'NexMarket', 'Not sure'];
 
 export const DAYS = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'];
 export const STATUS_LABEL: Record<string, string> = {

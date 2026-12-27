@@ -114,6 +114,7 @@ export default function LeadPage() {
               </div>
             )}
           </section>
+          <WhatTheyWant key={`${lead.kind}|${lead.products.join(',')}`} lead={lead} canEdit={canEdit} busy={busy} act={act} />
           <LinkBox lead={lead} canEdit={canEdit} busy={busy} act={act} />
         </aside>
       </div>
@@ -142,6 +143,45 @@ function CameFrom({ lead, busy, act }: Part) {
         {channels.map(c => <option key={c.key} value={c.key}>{c.label}</option>)}
       </select>
     </label>
+  );
+}
+
+/** What kind of place the lead is and which products they want (1HMS, 1Rad, Doctor Dekho, NexMarket), set by hand. */
+function WhatTheyWant({ lead, canEdit, busy, act }: Part & { canEdit: boolean }) {
+  const [meta, setMeta] = useState<{ kinds: string[]; products: string[] } | null>(null);
+  const [kind, setKind] = useState(lead.kind ?? '');
+  const [products, setProducts] = useState<string[]>(lead.products);
+  useEffect(() => {
+    let live = true;
+    leadsService.meta().then(r => { if (live) setMeta({ kinds: r.data.kinds, products: r.data.products }); }).catch(() => { if (live) setMeta({ kinds: [], products: [] }); });
+    return () => { live = false; };
+  }, []);
+  const changed = kind !== (lead.kind ?? '') || [...products].sort().join(',') !== [...lead.products].sort().join(',');
+  const toggle = (p: string) => setProducts(list => (list.includes(p) ? list.filter(x => x !== p) : [...list, p]));
+  return (
+    <section className="lp-card" aria-label="What they want">
+      <h2>What they want</h2>
+      {!canEdit ? (
+        <p>{[lead.kind, lead.products.join(', ')].filter(Boolean).join(' · ') || <span className="lp-muted">Not set yet</span>}</p>
+      ) : !meta ? <p className="lp-muted">Loading…</p> : (
+        <>
+          <label className="lp-form">What it is
+            <select value={kind} disabled={busy} onChange={e => setKind(e.target.value)}>
+              <option value="">Not set</option>
+              {meta.kinds.map(k => <option key={k} value={k}>{k[0].toUpperCase() + k.slice(1)}</option>)}
+            </select>
+          </label>
+          <fieldset className="lp-products" disabled={busy}>
+            <legend>Products</legend>
+            {meta.products.map(p => (
+              <label key={p}><input type="checkbox" checked={products.includes(p)} onChange={() => toggle(p)} /> {p}</label>
+            ))}
+          </fieldset>
+          <button className="lp-btn" disabled={busy || !changed}
+            onClick={() => act(() => leadsService.next(lead.leadId, { kind, products }))}>Save what they want</button>
+        </>
+      )}
+    </section>
   );
 }
 

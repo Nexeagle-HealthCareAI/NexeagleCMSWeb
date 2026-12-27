@@ -58,7 +58,7 @@ const svc = vi.hoisted(() => ({
       { topic: 'abdm', label: 'ABDM, ABHA and Ayushman', count: 0, leads: 0, previous: 2, lostAfter: 0, byArea: {}, examples: [] },
     ],
   })),
-  meta: vi.fn(async () => ({ data: { channels: [{ key: 'field.visit', label: 'Field · visit' }, { key: 'field.manual', label: 'Field · added by hand' }], kinds: ['hospital', 'doctor'], products: ['1HMS', '1Rad', 'Doctor Dekho'], lostReasons: [] }, canEdit: true })),
+  meta: vi.fn(async () => ({ data: { channels: [{ key: 'field.visit', label: 'Field · visit' }, { key: 'field.manual', label: 'Field · added by hand' }], kinds: ['hospital', 'doctor'], products: ['1HMS', '1Rad', 'Doctor Dekho', 'NexMarket'], lostReasons: [] }, canEdit: true })),
   funnel: vi.fn(async () => funnel),
   channels: vi.fn(async () => channels),
   board: vi.fn(async () => ({ data: board, canEdit: true })),
@@ -224,6 +224,17 @@ describe('Lead page', () => {
     await waitFor(() => expect(pick).not.toBeDisabled());
     await userEvent.selectOptions(pick, 'field.visit');
     await waitFor(() => expect(svc.next).toHaveBeenCalledWith('l1', { channel: 'field.visit' }));
+  });
+
+  it('sets what kind of place it is and the products they want, NexMarket included', async () => {
+    at('/marketing/leads/lead/l1');
+    const box = await screen.findByRole('region', { name: 'What they want' });
+    const nm = await within(box).findByRole('checkbox', { name: 'NexMarket' });
+    const save = within(box).getByRole('button', { name: 'Save what they want' });
+    expect(save).toBeDisabled();
+    await userEvent.click(nm);
+    await userEvent.click(save);
+    await waitFor(() => expect(svc.next).toHaveBeenCalledWith('l1', { kind: 'hospital', products: ['1HMS', 'NexMarket'] }));
   });
 
   it('logs a call', async () => {

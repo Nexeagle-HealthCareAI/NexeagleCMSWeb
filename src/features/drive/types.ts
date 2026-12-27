@@ -30,6 +30,8 @@ export interface DriveOverview {
   platforms: DriveCountRow[];
   states: DriveCountRow[];
   noState: number;
+  /** Joins by the product their lead wants; a lead can want several (MARKETING-37). */
+  products?: DriveCountRow[];
   latest: DriveJoin[];
 }
 
