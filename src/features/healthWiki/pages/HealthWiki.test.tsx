@@ -274,6 +274,34 @@ describe('Editor extras', () => {
     expect(within(history).getByText('Created draft')).toBeInTheDocument();
   });
 
+  it('says when an approved article is waiting for the date its author chose', async () => {
+    renderAt('/health-wiki/winter-coughs-in-children');
+    expect(await screen.findByText(/readers do not see it yet/)).toBeInTheDocument();
+    expect(screen.getByText('Scheduled')).toBeInTheDocument();
+    expect(screen.queryByText(/Published and visible on Doctor Dekho/)).not.toBeInTheDocument();
+  });
+
+  it('marks a waiting article as Scheduled in the list', async () => {
+    renderAt('/health-wiki');
+    const row = (await screen.findByText('Winter Coughs in Children')).closest('tr')!;
+    expect(within(row).getByText('Scheduled')).toBeInTheDocument();
+  });
+
+  it('shows the co-authors and the working comments from Doctor Dekho, open ones counted', async () => {
+    renderAt('/health-wiki/abdm-and-hospital-records');
+    const panel = await screen.findByRole('region', { name: 'Co-authors and comments' });
+    expect(within(panel).getByText('Rohan Das')).toBeInTheDocument();
+    expect(within(panel).getByText('Invited, not answered yet')).toBeInTheDocument();
+    expect(within(panel).getByText('Comments (1 open)')).toBeInTheDocument();
+    expect(within(panel).getByText('Say that the patient must agree first.')).toBeInTheDocument();
+  });
+
+  it('shows no co-author panel when nobody else worked on the article', async () => {
+    renderAt('/health-wiki/diabetes-type-2');
+    await screen.findByRole('region', { name: 'History' });
+    expect(screen.queryByRole('region', { name: 'Co-authors and comments' })).not.toBeInTheDocument();
+  });
+
   it('offers the governance fields: references and a disclosure', async () => {
     renderAt('/health-wiki/new');
     expect(await screen.findByLabelText(/References/)).toBeInTheDocument();

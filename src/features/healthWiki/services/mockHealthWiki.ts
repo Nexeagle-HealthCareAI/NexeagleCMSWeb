@@ -50,6 +50,18 @@ const seedArticles = (): HealthArticle[] => [
     description: 'What the Ayushman Bharat Digital Mission means for how hospitals store and share patient records.',
     content: '## What is changing\n\nHospitals are linking patient records to a national ID so that records can follow the patient.\n\n## What it means for hospitals\n\n- Digital records instead of paper files\n- Consent-based sharing between hospitals',
     relatedConditionSlug: null, authorContributorId: 'c7', reviewerContributorId: null, status: 'IN_REVIEW', publishedAt: null, updatedAt: '2026-10-03T08:00:00Z',
+    coAuthors: [{ contributorId: 'x1', name: 'Rohan Das', status: 'ACCEPTED' }, { contributorId: 'x2', name: 'Asha Verma', status: 'INVITED' }],
+    comments: [
+      { authorName: 'Rohan Das', quote: 'records can follow the patient', body: 'Say that the patient must agree first.', createdAt: '2026-10-02T09:00:00Z', resolved: false },
+      { authorName: 'Asha Verma', quote: null, body: 'Shorter title, please.', createdAt: '2026-10-01T09:00:00Z', resolved: true },
+    ],
+  },
+  {
+    ...base, slug: 'winter-coughs-in-children', type: 'MEDICAL', title: 'Winter Coughs in Children',
+    description: 'When a cough needs a doctor.',
+    content: '## Most coughs pass\n\nMost coughs pass in a week.',
+    relatedConditionSlug: null, authorContributorId: 'c10', reviewerContributorId: 'c1', status: 'PUBLISHED', publishedAt: '2026-10-04T08:00:00Z', updatedAt: '2026-10-04T08:00:00Z',
+    scheduledFor: '2099-01-05T03:30:00Z',
   },
 ];
 let articles = seedArticles();

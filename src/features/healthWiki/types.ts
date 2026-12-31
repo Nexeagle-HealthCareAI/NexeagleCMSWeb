@@ -62,6 +62,23 @@ export interface InviteContributorPayload {
   type: Exclude<ContributorType, 'HOSPITAL_DOCTOR' | 'STAFF'>;
 }
 
+/** Someone the author invited to write the article with them, on Doctor Dekho. */
+export interface ArticleCoAuthor {
+  contributorId: string;
+  name: string;
+  status: 'INVITED' | 'ACCEPTED' | 'DECLINED';
+}
+
+/** A working comment its writers and reviewer left on the article, on Doctor Dekho. Never public. */
+export interface ArticleComment {
+  authorName: string;
+  /** The words the comment is about, when some were selected. */
+  quote: string | null;
+  body: string;
+  createdAt: string;
+  resolved: boolean;
+}
+
 /** Health Wiki article as returned by the CMS API. `content` is markdown. */
 export interface HealthArticle {
   slug: string;
@@ -91,7 +108,16 @@ export interface HealthArticle {
   suggestedByName?: string | null;
   publishedAt: string | null;
   updatedAt: string;
+  /** The date its author chose for it to go live. Until then a published article is hidden from readers. */
+  scheduledFor?: string | null;
+  /** Only when one article is read, not in the list. */
+  coAuthors?: ArticleCoAuthor[] | null;
+  comments?: ArticleComment[] | null;
 }
+
+/** A published article whose author chose a later date: approved, and not yet visible to readers. */
+export const isWaitingForDate = (a: Pick<HealthArticle, 'status' | 'scheduledFor'>, now = Date.now()) =>
+  a.status === 'PUBLISHED' && !!a.scheduledFor && new Date(a.scheduledFor).getTime() > now;
 
 /** Fields the creator form can send. On create `slug` is required; on update it is the URL key. */
 export interface ArticlePayload {

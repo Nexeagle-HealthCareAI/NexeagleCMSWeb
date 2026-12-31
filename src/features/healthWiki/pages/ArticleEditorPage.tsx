@@ -4,8 +4,8 @@ import { ArrowLeft } from 'lucide-react';
 import { toast } from 'sonner';
 import { healthWikiService, errorMessage } from '../services/healthWikiService';
 import {
-  RESERVED_SLUGS, SLUG_PATTERN, TYPE_LABEL, isDoctor,
-  type ArticlePayload, type ArticleStatus, type ArticleType, type Contributor, type HealthArticle,
+  RESERVED_SLUGS, SLUG_PATTERN, TYPE_LABEL, isDoctor, isWaitingForDate,
+  type ArticleCoAuthor, type ArticleComment, type ArticlePayload, type ArticleStatus, type ArticleType, type Contributor, type HealthArticle,
 } from '../types';
 import StatusPill from '../components/StatusPill';
 import TiptapEditor from '../components/TiptapEditor';
@@ -16,6 +16,9 @@ import ContributorPicker from '../components/ContributorPicker';
 import ArticlePagePreview from '../components/ArticlePagePreview';
 import SendLinkRow from '../components/SendLinkRow';
 import HistoryPanel from '../components/HistoryPanel';
+import WorkTogetherPanel from '../components/WorkTogetherPanel';
+
+const fmtWhen = (iso: string) => new Date(iso).toLocaleString('en-GB', { day: 'numeric', month: 'short', year: 'numeric', hour: 'numeric', minute: '2-digit' });
 import Modal from '../components/Modal';
 import '../healthWiki.css';
 
@@ -60,6 +63,9 @@ export default function ArticleEditorPage() {
   const [condition, setCondition] = useState<string | null>(null);
   const [topics, setTopics] = useState<string[]>([]);
   const [kind, setKind] = useState('');
+  const [scheduledFor, setScheduledFor] = useState<string | null>(null);
+  const [coAuthors, setCoAuthors] = useState<ArticleCoAuthor[]>([]);
+  const [comments, setComments] = useState<ArticleComment[]>([]);
   const [coverUrl, setCoverUrl] = useState<string | null>(null);
   const [coverAlt, setCoverAlt] = useState('');
   const [disclosure, setDisclosure] = useState('');
@@ -101,6 +107,9 @@ export default function ArticleEditorPage() {
           setCondition(article.relatedConditionSlug);
           setTopics(article.tags ?? []);
           setKind(article.kind ?? '');
+          setScheduledFor(article.scheduledFor ?? null);
+          setCoAuthors(article.coAuthors ?? []);
+          setComments(article.comments ?? []);
           setCoverUrl(article.coverImageUrl);
           setCoverAlt(article.coverImageAlt ?? '');
           setAuthorId(article.authorContributorId);
@@ -297,6 +306,7 @@ export default function ArticleEditorPage() {
 
   // A medical article pulled back to review has no reviewer yet: the team picks one and sends it on.
   const canAssignReviewer = !isNew && medical && status === 'IN_REVIEW' && !reviewer;
+  const waiting = isWaitingForDate({ status, scheduledFor });
   const waitingOn = medical ? (reviewer?.fullName ?? 'the reviewer') : 'a CMS editor';
   const independent = [author, medical ? reviewer : null].filter((p): p is Contributor => !!p && p.type === 'INDEPENDENT_DOCTOR');
   const sendRows = independent.filter((p, i, l) => l.findIndex((x) => x.contributorId === p.contributorId) === i);
@@ -309,7 +319,7 @@ export default function ArticleEditorPage() {
           <h1 className="hw-h1">{isNew ? 'New article' : title || 'Untitled'}</h1>
           <p className="hw-sub">{isNew ? 'Saved only in the CMS until you submit it.' : `${type === 'SECTOR_UPDATE' ? '/insights' : '/health/conditions'}/${slug}`}</p>
         </div>
-        <StatusPill status={status} />
+        <StatusPill status={status} waiting={waiting} />
       </div>
 
       <div className="hw-seg" role="tablist" aria-label="Editor view">
@@ -320,7 +330,9 @@ export default function ArticleEditorPage() {
       {view === 'edit' && medical && suggestedBy && <div className="hw-banner info">This topic was suggested by <b>{suggestedBy}</b>, who is the default reviewer. You can choose any other verified doctor in the Reviewer list; they are told that {suggestedBy} suggested the topic. Readers see only the reviewing doctor, never who suggested it.</div>}
       {view === 'edit' && status === 'IN_REVIEW' && hold && <div className="hw-banner info">Pulled back to review by the team. {medical ? 'Choose a doctor reviewer below; the article goes live again once they approve it.' : 'Approve it below when it is right.'} The author cannot publish it alone until then.</div>}
       {view === 'edit' && status === 'IN_REVIEW' && <div className="hw-banner info">Waiting for {waitingOn} to {medical ? 'review in EasyHMS' : 'approve'}. Editing is locked until a decision.</div>}
-      {view === 'edit' && status === 'PUBLISHED' && <div className="hw-banner ok">Published and visible on Doctor Dekho. Content is read-only here.</div>}
+      {view === 'edit' && status === 'PUBLISHED' && !waiting && <div className="hw-banner ok">Published and visible on Doctor Dekho. Content is read-only here.</div>}
+      {view === 'edit' && waiting && <div className="hw-banner info">Approved. Its author chose <b>{fmtWhen(scheduledFor!)}</b> for it to go live, so readers do not see it yet. Only the author can change that date, on Doctor Dekho. Content is read-only here.</div>}
+      {view === 'edit' && status !== 'PUBLISHED' && scheduledFor && new Date(scheduledFor).getTime() > Date.now() && <div className="hw-banner info">Its author chose <b>{fmtWhen(scheduledFor)}</b> for it to go live. Approving it before then keeps it hidden from readers until that time.</div>}
       {view === 'edit' && status === 'DRAFT' && reviewerComment && <div className="hw-banner warn"><b>Comment:</b> {reviewerComment}</div>}
 
       {view === 'preview' && (
@@ -488,6 +500,7 @@ export default function ArticleEditorPage() {
         </div>
       </div>
 
+      {!isNew && <WorkTogetherPanel coAuthors={coAuthors} comments={comments} />}
       {!isNew && <HistoryPanel slug={routeSlug!} refreshKey={historyKey} />}
 
       {leaveOpen && (
