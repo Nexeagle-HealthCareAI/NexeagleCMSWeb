@@ -72,6 +72,24 @@ describe('Article editor', () => {
     expect(screen.getByText(/never the reviewer badge/)).toBeInTheDocument();
   });
 
+  it('offers a kind only for a Sector update, and at most three topics', async () => {
+    renderAt('/health-wiki/new');
+    await screen.findByLabelText('Title');
+    expect(screen.queryByLabelText('Kind of article')).not.toBeInTheDocument();
+    const topics = screen.getByRole('group', { name: /Topics/ });
+    // A medical article is offered health topics first.
+    expect(within(topics).getAllByRole('button')[0]).toHaveTextContent('Heart health');
+
+    await userEvent.selectOptions(screen.getByLabelText('Article type'), 'SECTOR_UPDATE');
+    await userEvent.selectOptions(screen.getByLabelText('Kind of article'), 'RESEARCH');
+    expect(within(topics).getAllByRole('button')[0]).toHaveTextContent('Digital health');
+    for (const name of ['Digital health', 'AI in healthcare', 'Health policy']) await userEvent.click(within(topics).getByRole('button', { name }));
+    expect(within(topics).getByRole('button', { name: 'Health insurance' })).toBeDisabled();
+    await userEvent.click(within(topics).getByRole('button', { name: 'Digital health' }));
+    expect(within(topics).getByRole('button', { name: 'Health insurance' })).toBeEnabled();
+    expect(within(topics).getAllByRole('button', { pressed: true })).toHaveLength(2);
+  });
+
   it('offers only verified doctors as reviewer', async () => {
     renderAt('/health-wiki/new');
     await screen.findByLabelText('Title');

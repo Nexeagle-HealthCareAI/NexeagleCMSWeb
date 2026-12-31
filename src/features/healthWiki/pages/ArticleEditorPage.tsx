@@ -11,6 +11,7 @@ import StatusPill from '../components/StatusPill';
 import TiptapEditor from '../components/TiptapEditor';
 import CoverImageField from '../components/CoverImageField';
 import ConditionField from '../components/ConditionField';
+import { ARTICLE_KINDS, MAX_TOPICS, topicsFor } from '../topics';
 import ContributorPicker from '../components/ContributorPicker';
 import ArticlePagePreview from '../components/ArticlePagePreview';
 import SendLinkRow from '../components/SendLinkRow';
@@ -57,6 +58,8 @@ export default function ArticleEditorPage() {
   const [initialMd, setInitialMd] = useState('');
   const [contentHtml, setContentHtml] = useState('');
   const [condition, setCondition] = useState<string | null>(null);
+  const [topics, setTopics] = useState<string[]>([]);
+  const [kind, setKind] = useState('');
   const [coverUrl, setCoverUrl] = useState<string | null>(null);
   const [coverAlt, setCoverAlt] = useState('');
   const [disclosure, setDisclosure] = useState('');
@@ -96,6 +99,8 @@ export default function ArticleEditorPage() {
           setInitialMd(article.content);
           setContentMd(article.content);
           setCondition(article.relatedConditionSlug);
+          setTopics(article.tags ?? []);
+          setKind(article.kind ?? '');
           setCoverUrl(article.coverImageUrl);
           setCoverAlt(article.coverImageAlt ?? '');
           setAuthorId(article.authorContributorId);
@@ -112,8 +117,8 @@ export default function ArticleEditorPage() {
   }, [isNew, routeSlug, version]);
 
   const snapshot = useMemo(
-    () => JSON.stringify([type, title, slug, description, contentMd, condition, coverUrl, coverAlt, disclosure, references, authorId, reviewerId]),
-    [type, title, slug, description, contentMd, condition, coverUrl, coverAlt, disclosure, references, authorId, reviewerId],
+    () => JSON.stringify([type, title, slug, description, contentMd, condition, coverUrl, coverAlt, disclosure, references, authorId, reviewerId, topics, kind]),
+    [type, title, slug, description, contentMd, condition, coverUrl, coverAlt, disclosure, references, authorId, reviewerId, topics, kind],
   );
   useEffect(() => {
     // The editor reports its markdown once it mounts, so the baseline is taken after that settles.
@@ -178,6 +183,8 @@ export default function ArticleEditorPage() {
       coverImageAlt: coverUrl ? coverAlt.trim() || null : null,
       disclosure: disclosure.trim() || null,
       references: references.trim() || null,
+      tags: topics,
+      kind: medical ? '' : kind,
       authorContributorId: authorId,
       reviewerContributorId: medical ? reviewerId : null,
       status: submit ? 'IN_REVIEW' : 'DRAFT',
@@ -384,6 +391,31 @@ export default function ArticleEditorPage() {
           {medical && (
             <ConditionField key={routeSlug ?? 'new'} value={condition} options={conditions} disabled={locked} onChange={setCondition} />
           )}
+          {!medical && (
+            <div className="hw-field">
+              <label className="hw-label" htmlFor="hw-kind">Kind of article</label>
+              <select id="hw-kind" value={kind} disabled={locked} onChange={(e) => setKind(e.target.value)}>
+                <option value="">Not chosen</option>
+                {ARTICLE_KINDS.map((k) => <option key={k.value} value={k.value}>{k.label}</option>)}
+              </select>
+              <div className="hw-hint">Shown as the badge on the article. An opinion carries an "Opinion" notice for readers.</div>
+            </div>
+          )}
+          <div className="hw-field">
+            <span className="hw-label" id="hw-topics-label">Topics <span className="hw-muted">(up to {MAX_TOPICS})</span></span>
+            <div className="hw-topics" role="group" aria-labelledby="hw-topics-label">
+              {topicsFor(type).map((t) => {
+                const on = topics.includes(t.slug);
+                return (
+                  <button key={t.slug} type="button" aria-pressed={on} className={`hw-topic${on ? ' on' : ''}`} disabled={locked || (!on && topics.length >= MAX_TOPICS)}
+                    onClick={() => setTopics((now) => (on ? now.filter((x) => x !== t.slug) : [...now, t.slug]))}>
+                    {t.label}
+                  </button>
+                );
+              })}
+            </div>
+            <div className="hw-hint">Readers find the article on each topic's page on Doctor Dekho.</div>
+          </div>
           <div className="hw-field">
             <span className="hw-label" id="hw-author-label">Written by</span>
             <div className="hw-seg" role="radiogroup" aria-labelledby="hw-author-label" style={{ display: 'flex', width: '100%' }}>

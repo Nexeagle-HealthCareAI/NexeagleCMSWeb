@@ -247,3 +247,11 @@
 .hw-hint { margin: 0; padding: 6px 12px; font-size: 12px; color: var(--text-secondary); border: 1px solid var(--border); border-top: 0; background: #fafafa; }
 .hw-editor-content img.ProseMirror-selectednode { outline: 3px solid var(--primary); outline-offset: 2px; cursor: grab; }
 .dd-refs a { color: var(--dd-teal, var(--primary)); font-weight: 600; word-break: break-word; }
+
+/* Topic chips on the article form */
+.hw-topics { display: flex; flex-wrap: wrap; gap: 6px; max-height: 150px; overflow-y: auto; }
+.hw-topic { padding: 4px 10px; border-radius: 999px; border: 1px solid var(--border); background: #fff; font-size: 12px; font-weight: 600; color: var(--text-primary, #111827); cursor: pointer; }
+.hw-topic:hover:not(:disabled) { border-color: var(--primary); }
+.hw-topic.on { background: var(--primary); border-color: var(--primary); color: #fff; }
+.hw-topic:disabled { opacity: .45; cursor: not-allowed; }
+.hw-topic:focus-visible { outline: 2px solid var(--primary); outline-offset: 2px; }

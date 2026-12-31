@@ -76,6 +76,10 @@ export interface HealthArticle {
   disclosure: string | null;
   /** Sources for claims, one per line. */
   references: string | null;
+  /** Topic slugs (see topics.ts). Missing from an API that does not have them yet. */
+  tags?: string[];
+  /** The kind of sector update (see topics.ts). */
+  kind?: string | null;
   authorContributorId: string | null;
   reviewerContributorId: string | null;
   status: ArticleStatus;
@@ -101,6 +105,9 @@ export interface ArticlePayload {
   coverImageAlt: string | null;
   disclosure: string | null;
   references: string | null;
+  tags?: string[];
+  /** An empty string clears it. */
+  kind?: string;
   authorContributorId: string | null;
   reviewerContributorId: string | null;
   status: ArticleStatus;
