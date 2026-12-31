@@ -300,7 +300,7 @@ export default function ArticleEditorPage() {
       <div className="hw-top">
         <div>
           <h1 className="hw-h1">{isNew ? 'New article' : title || 'Untitled'}</h1>
-          <p className="hw-sub">{isNew ? 'Saved only in the CMS until you submit it.' : `/health/conditions/${slug}`}</p>
+          <p className="hw-sub">{isNew ? 'Saved only in the CMS until you submit it.' : `${type === 'SECTOR_UPDATE' ? '/insights' : '/health/conditions'}/${slug}`}</p>
         </div>
         <StatusPill status={status} />
       </div>
@@ -351,7 +351,7 @@ export default function ArticleEditorPage() {
             <input id="hw-slug" type="text" value={slug} disabled={locked || !isNew} placeholder="diabetes-type-2"
               onChange={(e) => { setSlugTouched(true); setSlug(e.target.value.toLowerCase().replace(/[^a-z0-9-]/g, '')); }} />
             <div className="hw-hint">
-              <span className={errors.slug ? 'hw-err' : ''}>{errors.slug ?? 'Becomes doctordekho.nexeagle.com/health/conditions/<slug>. Cannot change after creation.'}</span>
+              <span className={errors.slug ? 'hw-err' : ''}>{errors.slug ?? `Becomes doctordekho.nexeagle.com${type === 'SECTOR_UPDATE' ? '/insights' : '/health/conditions'}/<slug>. Cannot change after creation.`}</span>
             </div>
           </div>
           <div className="hw-field">

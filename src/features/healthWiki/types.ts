@@ -20,7 +20,7 @@ export const CONTRIBUTOR_TYPE_LABEL: Record<ContributorType, string> = {
   HOSPITAL_DOCTOR: 'Hospital doctor',
   INDEPENDENT_DOCTOR: 'Independent doctor',
   HEALTH_WORKER: 'Health worker',
-  WRITER: 'Writer / technologist',
+  WRITER: 'Researcher, technologist or writer',
   STAFF: 'NexEagle staff',
 };
 
@@ -44,7 +44,8 @@ export interface Contributor {
   qualification: string | null;
   roleTitle: string | null;
   organisation: string | null;
-  mobile: string;
+  /** Empty for someone who joined on Doctor Dekho with their email: they have no mobile number and get their notices by email. */
+  mobile: string | null;
   registrationNumber: string | null;
   registrationCouncil: string | null;
   status: ContributorStatus;

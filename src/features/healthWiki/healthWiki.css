@@ -101,6 +101,11 @@
 .hw-editor-content blockquote { border-left: 3px solid var(--primary); margin: 0 0 10px; padding: 2px 12px; color: var(--text-secondary); }
 .hw-editor-content img { max-width: 100%; border-radius: 8px; display: block; margin: 10px 0; }
 .hw-editor-content a { color: var(--primary); }
+.hw-editor-content table { border-collapse: collapse; width: 100%; margin: 10px 0; table-layout: fixed; }
+.hw-editor-content th, .hw-editor-content td { border: 1px solid var(--border); padding: 6px 10px; vertical-align: top; text-align: left; }
+.hw-editor-content th { background: #f3f4f6; font-weight: 600; }
+.hw-editor-content th p, .hw-editor-content td p { margin: 0; }
+.hw-editor-content .selectedCell { background: #e6f4f1; }
 .hw-editor-content p.is-editor-empty:first-child::before { content: 'Start writing in plain language. Use Heading 2 for sections.'; color: var(--text-secondary); float: left; height: 0; pointer-events: none; }
 
 /* Doctor Dekho page replica. Fixed light palette on purpose: the public page is light-only. */
