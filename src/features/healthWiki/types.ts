@@ -141,7 +141,7 @@ export interface ArticlePayload {
 
 export const SLUG_PATTERN = /^[a-z0-9]+(-[a-z0-9]+)*$/;
 /** Slugs that would clash with a Health Wiki page address. */
-export const RESERVED_SLUGS = ['new', 'contributors', 'topics'];
+export const RESERVED_SLUGS = ['new', 'contributors', 'topics', 'comments'];
 export const MAX_IMAGE_BYTES = 2 * 1024 * 1024;
 export const IMAGE_TYPES = ['image/jpeg', 'image/png', 'image/webp'];
 export const NMC_REGISTER_URL = 'https://www.nmc.org.in/information-desk/indian-medical-register/';
@@ -193,8 +193,47 @@ export interface HistoryEntry {
   detail: string | null;
 }
 
+/** A reply to a reader's comment from the article's author, a co-author or its reviewing doctor. */
+export interface ReaderReply {
+  id: string;
+  name: string;
+  role: 'AUTHOR' | 'COAUTHOR' | 'REVIEWER';
+  body: string;
+  createdAt: string;
+  /** Taken down by the team: readers no longer see it. */
+  takenDown?: boolean;
+  takenDownReason?: string | null;
+}
+
+/** What a reader wrote under a live article, as the team sees it. */
+export interface ReaderComment {
+  id: string;
+  name: string;
+  body: string;
+  createdAt: string;
+  /** Stopped by the words check: not shown to readers until someone allows it. */
+  held: boolean;
+  replies: ReaderReply[];
+  articleSlug: string;
+  articleTitle: string;
+  articleType: ArticleType;
+  /** Reports nobody has looked at yet. */
+  newReports: number;
+  takenDown?: boolean;
+  takenDownReason?: string | null;
+  takenDownBy?: string | null;
+  takenDownAt?: string | null;
+}
+
+export type ReaderCommentFilter = 'waiting' | 'all' | 'taken-down';
+export type ReaderCommentAction = 'allow' | 'seen' | 'take-down' | 'put-back';
+export interface ReaderCommentList { waiting: number; comments: ReaderComment[] }
+export const REPLY_ROLE_LABEL: Record<ReaderReply['role'], string> = { AUTHOR: 'Author', COAUTHOR: 'Co-author', REVIEWER: 'Reviewing doctor' };
+
 /** Numbers shown on the Health Wiki section tabs. */
 export interface NavCounts {
   pendingContributors: number;
   openTopics: number;
+  /** Readers' comments held by the words check or newly reported. Missing from an API that does not have them yet. */
+  waitingReaderComments?: number;
 }

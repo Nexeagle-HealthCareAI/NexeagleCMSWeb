@@ -11,6 +11,7 @@ import HealthWikiPage from './HealthWikiPage';
 import ArticleEditorPage from './ArticleEditorPage';
 import ContributorsPage from './ContributorsPage';
 import TopicRequestsPage from './TopicRequestsPage';
+import ReaderCommentsPage from './ReaderCommentsPage';
 import TopicRequestDetailPage from './TopicRequestDetailPage';
 
 beforeEach(() => resetMockHealthWiki());
@@ -21,6 +22,7 @@ const renderAt = (path: string) =>
       <Routes>
         <Route path="/health-wiki" element={<HealthWikiPage />} />
         <Route path="/health-wiki/contributors" element={<ContributorsPage />} />
+        <Route path="/health-wiki/comments" element={<ReaderCommentsPage />} />
         <Route path="/health-wiki/topics" element={<TopicRequestsPage />} />
         <Route path="/health-wiki/topics/:id" element={<TopicRequestDetailPage />} />
         <Route path="/health-wiki/new" element={<ArticleEditorPage />} />
@@ -379,5 +381,53 @@ describe('Topic requests', () => {
     renderAt('/health-wiki/topics/t5');
     expect(await screen.findByText(/Too broad and promotional/)).toBeInTheDocument();
     expect(screen.queryByRole('button', { name: 'Accept and create draft' })).not.toBeInTheDocument();
+  });
+});
+
+describe('Reader comments', () => {
+  it('lists what is waiting, held first, and shows the count on the section tab', async () => {
+    renderAt('/health-wiki/comments');
+    const items = await screen.findAllByRole('listitem');
+    expect(within(items[0]).getByText('This is a scam.')).toBeInTheDocument();
+    expect(within(items[0]).getByText(/Held: not shown to readers yet/)).toBeInTheDocument();
+    expect(screen.getByText('Reported by 2 readers')).toBeInTheDocument();
+    expect(screen.queryByText('Very clear, thank you.')).not.toBeInTheDocument();
+    await waitFor(() => expect(within(screen.getByRole('link', { name: /Reader comments/ })).getByText('2')).toBeInTheDocument());
+  });
+
+  it('allows a held comment', async () => {
+    renderAt('/health-wiki/comments');
+    await userEvent.click(await screen.findByRole('button', { name: 'Allow' }));
+    await waitFor(() => expect(screen.queryByText(/Held: not shown to readers yet/)).not.toBeInTheDocument());
+  });
+
+  it('takes a comment down only with a reason, keeps it on record, and can put it back', async () => {
+    renderAt('/health-wiki/comments');
+    const item = (await screen.findByText(/My neighbour Sunil/)).closest('li')!;
+    await userEvent.click(within(item).getByRole('button', { name: 'Take down' }));
+    const dialog = await screen.findByRole('dialog');
+    await userEvent.click(within(dialog).getByRole('button', { name: 'Take down' }));
+    expect(within(dialog).getByRole('alert')).toHaveTextContent('Say why');
+    await userEvent.type(within(dialog).getByLabelText('Reason'), "Names another person's illness");
+    await userEvent.click(within(dialog).getByRole('button', { name: 'Take down' }));
+    await waitFor(() => expect(screen.queryByRole('dialog')).not.toBeInTheDocument());
+    expect(within(item).getByText('Taken down')).toBeInTheDocument();
+    expect(within(item).getByText(/Names another person's illness/)).toBeInTheDocument();
+
+    await userEvent.click(screen.getByRole('tab', { name: 'Taken down' }));
+    const down = (await screen.findByText(/My neighbour Sunil/)).closest('li')!;
+    await userEvent.click(within(down).getByRole('button', { name: 'Put back' }));
+    await waitFor(() => expect(within(down).queryByText('Taken down')).not.toBeInTheDocument());
+  });
+
+  it('takes down one reply and leaves the comment', async () => {
+    renderAt('/health-wiki/comments');
+    const item = (await screen.findByText(/My neighbour Sunil/)).closest('li')!;
+    await userEvent.click(within(item).getByRole('button', { name: 'Take this reply down' }));
+    const dialog = await screen.findByRole('dialog', { name: /the reply by Dr. Meera Nair/ });
+    await userEvent.type(within(dialog).getByLabelText('Reason'), 'Sent by mistake');
+    await userEvent.click(within(dialog).getByRole('button', { name: 'Take down' }));
+    await waitFor(() => expect(within(item).getByRole('button', { name: 'Put this reply back' })).toBeInTheDocument());
+    expect(within(item).getByRole('button', { name: 'Take down' })).toBeInTheDocument();
   });
 });

@@ -29,6 +29,9 @@ export default function SectionNav() {
       <NavLink to="/health-wiki/topics" className={cls}>
         Topic requests{!!counts?.openTopics && <span className="hw-count" title="Waiting for a decision">{counts.openTopics}</span>}
       </NavLink>
+      <NavLink to="/health-wiki/comments" className={cls}>
+        Reader comments{!!counts?.waitingReaderComments && <span className="hw-count" title="Held back or reported by readers">{counts.waitingReaderComments}</span>}
+      </NavLink>
     </nav>
   );
 }
