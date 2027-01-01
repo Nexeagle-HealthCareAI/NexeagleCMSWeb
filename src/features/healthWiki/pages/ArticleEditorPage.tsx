@@ -17,6 +17,7 @@ import ArticlePagePreview from '../components/ArticlePagePreview';
 import SendLinkRow from '../components/SendLinkRow';
 import HistoryPanel from '../components/HistoryPanel';
 import WorkTogetherPanel from '../components/WorkTogetherPanel';
+import HindiVersionCard from '../components/HindiVersionCard';
 
 const fmtWhen = (iso: string) => new Date(iso).toLocaleString('en-GB', { day: 'numeric', month: 'short', year: 'numeric', hour: 'numeric', minute: '2-digit' });
 import Modal from '../components/Modal';
@@ -500,6 +501,7 @@ export default function ArticleEditorPage() {
         </div>
       </div>
 
+      {!isNew && status === 'PUBLISHED' && <HindiVersionCard slug={routeSlug!} />}
       {!isNew && <WorkTogetherPanel coAuthors={coAuthors} comments={comments} />}
       {!isNew && <HistoryPanel slug={routeSlug!} refreshKey={historyKey} />}
 

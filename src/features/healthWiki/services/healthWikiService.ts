@@ -1,7 +1,7 @@
 import { api } from '../../../services/api';
 import { HEALTH_WIKI_MOCK } from '../access';
 import { toast } from 'sonner';
-import type { ArticlePayload, Contributor, HealthArticle, HistoryEntry, InviteContributorPayload, NavCounts, ReaderComment, ReaderCommentAction, ReaderCommentFilter, ReaderCommentList, TopicDecision, TopicRequest } from '../types';
+import type { ArticlePayload, Contributor, HealthArticle, HindiAction, HindiText, HindiVersion, HistoryEntry, InviteContributorPayload, NavCounts, ReaderComment, ReaderCommentAction, ReaderCommentFilter, ReaderCommentList, TopicDecision, TopicRequest } from '../types';
 import { mockHealthWiki } from './mockHealthWiki';
 
 // The CMS API passes the EasyHMS answer through unchanged. Lists come back wrapped ({ articles }), and a change to an article or a
@@ -75,6 +75,12 @@ const real = {
   /** allow a held comment, mark reports as seen, take a comment or reply down (a reason is required) or put it back. Answers the whole comment. */
   readerCommentAction: async (id: string, what: ReaderCommentAction, reason?: string) =>
     (await api.post(`/health-wiki/reader-comments/${enc(id)}/${what}`, what === 'take-down' ? { reason } : {})).data.data as ReaderComment,
+  /** An article's Hindi version: the English beside the working copy. */
+  getHindi: async (slug: string) => (await api.get(`/health-wiki/articles/${enc(slug)}/hindi`)).data.data as HindiVersion,
+  saveHindi: async (slug: string, text: HindiText) => (await api.put(`/health-wiki/articles/${enc(slug)}/hindi`, text)).data.data as HindiVersion,
+  /** draft: an automatic translation fills the working copy. submit: publish, or send to the article's doctor. take-down: readers go back to the English. */
+  hindiAction: async (slug: string, what: HindiAction, body: { replace?: boolean; reason?: string } = {}) =>
+    (await api.post(`/health-wiki/articles/${enc(slug)}/hindi/${what}`, body, what === 'draft' ? { timeout: 120000 } : undefined)).data.data as HindiVersion,
   navCounts: async () => (await api.get('/health-wiki/summary')).data.data as NavCounts,
 };
 

@@ -237,3 +237,29 @@ export interface NavCounts {
   /** Readers' comments held by the words check or newly reported. Missing from an API that does not have them yet. */
   waitingReaderComments?: number;
 }
+
+export interface HindiText { title: string; description: string | null; content: string }
+
+/** An article's Hindi version as the team sees it: the English beside the working copy, where it stands and what the team may do. */
+export interface HindiVersion {
+  slug: string;
+  articleType: ArticleType;
+  english: HindiText;
+  hindi: HindiText | null;
+  status: 'NONE' | 'DRAFT' | 'IN_REVIEW' | 'PUBLISHED';
+  /** Readers see a Hindi version now (it may be older than the working copy). */
+  live: boolean;
+  outOfDate: boolean;
+  machineDrafted: boolean;
+  reviewerNote: string | null;
+  updatedAt: string | null;
+  canEdit: boolean;
+  /** The team's own check puts it live (a sector update). Otherwise the article's doctor approves it. */
+  publishesDirectly: boolean;
+  canSubmit: boolean;
+  canTakeDown: boolean;
+  reviewerName: string | null;
+  approvedByName: string | null;
+  publishedAt: string | null;
+}
+export type HindiAction = 'draft' | 'submit' | 'take-down';
