@@ -4,17 +4,21 @@ import { ArrowLeft } from 'lucide-react';
 import { toast } from 'sonner';
 import { healthWikiService, errorMessage } from '../services/healthWikiService';
 import {
-  RESERVED_SLUGS, SLUG_PATTERN, TYPE_LABEL, isDoctor,
-  type ArticlePayload, type ArticleStatus, type ArticleType, type Contributor, type HealthArticle,
+  RESERVED_SLUGS, SLUG_PATTERN, TYPE_LABEL, isDoctor, isWaitingForDate,
+  type ArticleCoAuthor, type ArticleComment, type ArticlePayload, type ArticleStatus, type ArticleType, type Contributor, type HealthArticle,
 } from '../types';
 import StatusPill from '../components/StatusPill';
 import TiptapEditor from '../components/TiptapEditor';
 import CoverImageField from '../components/CoverImageField';
 import ConditionField from '../components/ConditionField';
+import { ARTICLE_KINDS, MAX_TOPICS, topicsFor } from '../topics';
 import ContributorPicker from '../components/ContributorPicker';
 import ArticlePagePreview from '../components/ArticlePagePreview';
 import SendLinkRow from '../components/SendLinkRow';
 import HistoryPanel from '../components/HistoryPanel';
+import WorkTogetherPanel from '../components/WorkTogetherPanel';
+
+const fmtWhen = (iso: string) => new Date(iso).toLocaleString('en-GB', { day: 'numeric', month: 'short', year: 'numeric', hour: 'numeric', minute: '2-digit' });
 import Modal from '../components/Modal';
 import '../healthWiki.css';
 
@@ -57,6 +61,11 @@ export default function ArticleEditorPage() {
   const [initialMd, setInitialMd] = useState('');
   const [contentHtml, setContentHtml] = useState('');
   const [condition, setCondition] = useState<string | null>(null);
+  const [topics, setTopics] = useState<string[]>([]);
+  const [kind, setKind] = useState('');
+  const [scheduledFor, setScheduledFor] = useState<string | null>(null);
+  const [coAuthors, setCoAuthors] = useState<ArticleCoAuthor[]>([]);
+  const [comments, setComments] = useState<ArticleComment[]>([]);
   const [coverUrl, setCoverUrl] = useState<string | null>(null);
   const [coverAlt, setCoverAlt] = useState('');
   const [disclosure, setDisclosure] = useState('');
@@ -96,6 +105,11 @@ export default function ArticleEditorPage() {
           setInitialMd(article.content);
           setContentMd(article.content);
           setCondition(article.relatedConditionSlug);
+          setTopics(article.tags ?? []);
+          setKind(article.kind ?? '');
+          setScheduledFor(article.scheduledFor ?? null);
+          setCoAuthors(article.coAuthors ?? []);
+          setComments(article.comments ?? []);
           setCoverUrl(article.coverImageUrl);
           setCoverAlt(article.coverImageAlt ?? '');
           setAuthorId(article.authorContributorId);
@@ -112,8 +126,8 @@ export default function ArticleEditorPage() {
   }, [isNew, routeSlug, version]);
 
   const snapshot = useMemo(
-    () => JSON.stringify([type, title, slug, description, contentMd, condition, coverUrl, coverAlt, disclosure, references, authorId, reviewerId]),
-    [type, title, slug, description, contentMd, condition, coverUrl, coverAlt, disclosure, references, authorId, reviewerId],
+    () => JSON.stringify([type, title, slug, description, contentMd, condition, coverUrl, coverAlt, disclosure, references, authorId, reviewerId, topics, kind]),
+    [type, title, slug, description, contentMd, condition, coverUrl, coverAlt, disclosure, references, authorId, reviewerId, topics, kind],
   );
   useEffect(() => {
     // The editor reports its markdown once it mounts, so the baseline is taken after that settles.
@@ -178,6 +192,8 @@ export default function ArticleEditorPage() {
       coverImageAlt: coverUrl ? coverAlt.trim() || null : null,
       disclosure: disclosure.trim() || null,
       references: references.trim() || null,
+      tags: topics,
+      kind: medical ? '' : kind,
       authorContributorId: authorId,
       reviewerContributorId: medical ? reviewerId : null,
       status: submit ? 'IN_REVIEW' : 'DRAFT',
@@ -290,6 +306,7 @@ export default function ArticleEditorPage() {
 
   // A medical article pulled back to review has no reviewer yet: the team picks one and sends it on.
   const canAssignReviewer = !isNew && medical && status === 'IN_REVIEW' && !reviewer;
+  const waiting = isWaitingForDate({ status, scheduledFor });
   const waitingOn = medical ? (reviewer?.fullName ?? 'the reviewer') : 'a CMS editor';
   const independent = [author, medical ? reviewer : null].filter((p): p is Contributor => !!p && p.type === 'INDEPENDENT_DOCTOR');
   const sendRows = independent.filter((p, i, l) => l.findIndex((x) => x.contributorId === p.contributorId) === i);
@@ -300,9 +317,9 @@ export default function ArticleEditorPage() {
       <div className="hw-top">
         <div>
           <h1 className="hw-h1">{isNew ? 'New article' : title || 'Untitled'}</h1>
-          <p className="hw-sub">{isNew ? 'Saved only in the CMS until you submit it.' : `/health/conditions/${slug}`}</p>
+          <p className="hw-sub">{isNew ? 'Saved only in the CMS until you submit it.' : `${type === 'SECTOR_UPDATE' ? '/insights' : '/health/conditions'}/${slug}`}</p>
         </div>
-        <StatusPill status={status} />
+        <StatusPill status={status} waiting={waiting} />
       </div>
 
       <div className="hw-seg" role="tablist" aria-label="Editor view">
@@ -313,7 +330,9 @@ export default function ArticleEditorPage() {
       {view === 'edit' && medical && suggestedBy && <div className="hw-banner info">This topic was suggested by <b>{suggestedBy}</b>, who is the default reviewer. You can choose any other verified doctor in the Reviewer list; they are told that {suggestedBy} suggested the topic. Readers see only the reviewing doctor, never who suggested it.</div>}
       {view === 'edit' && status === 'IN_REVIEW' && hold && <div className="hw-banner info">Pulled back to review by the team. {medical ? 'Choose a doctor reviewer below; the article goes live again once they approve it.' : 'Approve it below when it is right.'} The author cannot publish it alone until then.</div>}
       {view === 'edit' && status === 'IN_REVIEW' && <div className="hw-banner info">Waiting for {waitingOn} to {medical ? 'review in EasyHMS' : 'approve'}. Editing is locked until a decision.</div>}
-      {view === 'edit' && status === 'PUBLISHED' && <div className="hw-banner ok">Published and visible on Doctor Dekho. Content is read-only here.</div>}
+      {view === 'edit' && status === 'PUBLISHED' && !waiting && <div className="hw-banner ok">Published and visible on Doctor Dekho. Content is read-only here.</div>}
+      {view === 'edit' && waiting && <div className="hw-banner info">Approved. Its author chose <b>{fmtWhen(scheduledFor!)}</b> for it to go live, so readers do not see it yet. Only the author can change that date, on Doctor Dekho. Content is read-only here.</div>}
+      {view === 'edit' && status !== 'PUBLISHED' && scheduledFor && new Date(scheduledFor).getTime() > Date.now() && <div className="hw-banner info">Its author chose <b>{fmtWhen(scheduledFor)}</b> for it to go live. Approving it before then keeps it hidden from readers until that time.</div>}
       {view === 'edit' && status === 'DRAFT' && reviewerComment && <div className="hw-banner warn"><b>Comment:</b> {reviewerComment}</div>}
 
       {view === 'preview' && (
@@ -351,7 +370,7 @@ export default function ArticleEditorPage() {
             <input id="hw-slug" type="text" value={slug} disabled={locked || !isNew} placeholder="diabetes-type-2"
               onChange={(e) => { setSlugTouched(true); setSlug(e.target.value.toLowerCase().replace(/[^a-z0-9-]/g, '')); }} />
             <div className="hw-hint">
-              <span className={errors.slug ? 'hw-err' : ''}>{errors.slug ?? 'Becomes doctordekho.nexeagle.com/health/conditions/<slug>. Cannot change after creation.'}</span>
+              <span className={errors.slug ? 'hw-err' : ''}>{errors.slug ?? `Becomes doctordekho.nexeagle.com${type === 'SECTOR_UPDATE' ? '/insights' : '/health/conditions'}/<slug>. Cannot change after creation.`}</span>
             </div>
           </div>
           <div className="hw-field">
@@ -384,6 +403,31 @@ export default function ArticleEditorPage() {
           {medical && (
             <ConditionField key={routeSlug ?? 'new'} value={condition} options={conditions} disabled={locked} onChange={setCondition} />
           )}
+          {!medical && (
+            <div className="hw-field">
+              <label className="hw-label" htmlFor="hw-kind">Kind of article</label>
+              <select id="hw-kind" value={kind} disabled={locked} onChange={(e) => setKind(e.target.value)}>
+                <option value="">Not chosen</option>
+                {ARTICLE_KINDS.map((k) => <option key={k.value} value={k.value}>{k.label}</option>)}
+              </select>
+              <div className="hw-hint">Shown as the badge on the article. An opinion carries an "Opinion" notice for readers.</div>
+            </div>
+          )}
+          <div className="hw-field">
+            <span className="hw-label" id="hw-topics-label">Topics <span className="hw-muted">(up to {MAX_TOPICS})</span></span>
+            <div className="hw-topics" role="group" aria-labelledby="hw-topics-label">
+              {topicsFor(type).map((t) => {
+                const on = topics.includes(t.slug);
+                return (
+                  <button key={t.slug} type="button" aria-pressed={on} className={`hw-topic${on ? ' on' : ''}`} disabled={locked || (!on && topics.length >= MAX_TOPICS)}
+                    onClick={() => setTopics((now) => (on ? now.filter((x) => x !== t.slug) : [...now, t.slug]))}>
+                    {t.label}
+                  </button>
+                );
+              })}
+            </div>
+            <div className="hw-hint">Readers find the article on each topic's page on Doctor Dekho.</div>
+          </div>
           <div className="hw-field">
             <span className="hw-label" id="hw-author-label">Written by</span>
             <div className="hw-seg" role="radiogroup" aria-labelledby="hw-author-label" style={{ display: 'flex', width: '100%' }}>
@@ -456,6 +500,7 @@ export default function ArticleEditorPage() {
         </div>
       </div>
 
+      {!isNew && <WorkTogetherPanel coAuthors={coAuthors} comments={comments} />}
       {!isNew && <HistoryPanel slug={routeSlug!} refreshKey={historyKey} />}
 
       {leaveOpen && (

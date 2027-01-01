@@ -3,7 +3,7 @@ import { useNavigate } from 'react-router-dom';
 import { BookOpen, Plus, Search, AlertTriangle } from 'lucide-react';
 import { toast } from 'sonner';
 import { healthWikiService, errorMessage } from '../services/healthWikiService';
-import { STATUS_LABEL, TYPE_LABEL, type ArticleStatus, type ArticleType, type Contributor, type HealthArticle } from '../types';
+import { STATUS_LABEL, isWaitingForDate, TYPE_LABEL, type ArticleStatus, type ArticleType, type Contributor, type HealthArticle } from '../types';
 import StatusPill, { TypePill } from '../components/StatusPill';
 import SectionNav from '../components/SectionNav';
 import '../healthWiki.css';
@@ -113,7 +113,7 @@ export default function HealthWikiPage() {
                       </div>
                     </td>
                     <td><TypePill type={a.type} /></td>
-                    <td><StatusPill status={a.status} /></td>
+                    <td><StatusPill status={a.status} waiting={isWaitingForDate(a)} /></td>
                     <td>{nameOf(a.authorContributorId) ?? <span className="hw-muted">Not set</span>}</td>
                     <td>{a.type === 'SECTOR_UPDATE' ? <span className="hw-muted">Editor approves</span> : (nameOf(a.reviewerContributorId) ?? <span className="hw-muted">Not assigned</span>)}</td>
                     <td>{fmtDate(a.updatedAt)}</td>

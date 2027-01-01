@@ -20,7 +20,7 @@ export const CONTRIBUTOR_TYPE_LABEL: Record<ContributorType, string> = {
   HOSPITAL_DOCTOR: 'Hospital doctor',
   INDEPENDENT_DOCTOR: 'Independent doctor',
   HEALTH_WORKER: 'Health worker',
-  WRITER: 'Writer / technologist',
+  WRITER: 'Researcher, technologist or writer',
   STAFF: 'NexEagle staff',
 };
 
@@ -44,7 +44,8 @@ export interface Contributor {
   qualification: string | null;
   roleTitle: string | null;
   organisation: string | null;
-  mobile: string;
+  /** Empty for someone who joined on Doctor Dekho with their email: they have no mobile number and get their notices by email. */
+  mobile: string | null;
   registrationNumber: string | null;
   registrationCouncil: string | null;
   status: ContributorStatus;
@@ -61,6 +62,23 @@ export interface InviteContributorPayload {
   type: Exclude<ContributorType, 'HOSPITAL_DOCTOR' | 'STAFF'>;
 }
 
+/** Someone the author invited to write the article with them, on Doctor Dekho. */
+export interface ArticleCoAuthor {
+  contributorId: string;
+  name: string;
+  status: 'INVITED' | 'ACCEPTED' | 'DECLINED';
+}
+
+/** A working comment its writers and reviewer left on the article, on Doctor Dekho. Never public. */
+export interface ArticleComment {
+  authorName: string;
+  /** The words the comment is about, when some were selected. */
+  quote: string | null;
+  body: string;
+  createdAt: string;
+  resolved: boolean;
+}
+
 /** Health Wiki article as returned by the CMS API. `content` is markdown. */
 export interface HealthArticle {
   slug: string;
@@ -75,6 +93,10 @@ export interface HealthArticle {
   disclosure: string | null;
   /** Sources for claims, one per line. */
   references: string | null;
+  /** Topic slugs (see topics.ts). Missing from an API that does not have them yet. */
+  tags?: string[];
+  /** The kind of sector update (see topics.ts). */
+  kind?: string | null;
   authorContributorId: string | null;
   reviewerContributorId: string | null;
   status: ArticleStatus;
@@ -86,7 +108,16 @@ export interface HealthArticle {
   suggestedByName?: string | null;
   publishedAt: string | null;
   updatedAt: string;
+  /** The date its author chose for it to go live. Until then a published article is hidden from readers. */
+  scheduledFor?: string | null;
+  /** Only when one article is read, not in the list. */
+  coAuthors?: ArticleCoAuthor[] | null;
+  comments?: ArticleComment[] | null;
 }
+
+/** A published article whose author chose a later date: approved, and not yet visible to readers. */
+export const isWaitingForDate = (a: Pick<HealthArticle, 'status' | 'scheduledFor'>, now = Date.now()) =>
+  a.status === 'PUBLISHED' && !!a.scheduledFor && new Date(a.scheduledFor).getTime() > now;
 
 /** Fields the creator form can send. On create `slug` is required; on update it is the URL key. */
 export interface ArticlePayload {
@@ -100,6 +131,9 @@ export interface ArticlePayload {
   coverImageAlt: string | null;
   disclosure: string | null;
   references: string | null;
+  tags?: string[];
+  /** An empty string clears it. */
+  kind?: string;
   authorContributorId: string | null;
   reviewerContributorId: string | null;
   status: ArticleStatus;
@@ -107,7 +141,7 @@ export interface ArticlePayload {
 
 export const SLUG_PATTERN = /^[a-z0-9]+(-[a-z0-9]+)*$/;
 /** Slugs that would clash with a Health Wiki page address. */
-export const RESERVED_SLUGS = ['new', 'contributors', 'topics'];
+export const RESERVED_SLUGS = ['new', 'contributors', 'topics', 'comments'];
 export const MAX_IMAGE_BYTES = 2 * 1024 * 1024;
 export const IMAGE_TYPES = ['image/jpeg', 'image/png', 'image/webp'];
 export const NMC_REGISTER_URL = 'https://www.nmc.org.in/information-desk/indian-medical-register/';
@@ -159,8 +193,47 @@ export interface HistoryEntry {
   detail: string | null;
 }
 
+/** A reply to a reader's comment from the article's author, a co-author or its reviewing doctor. */
+export interface ReaderReply {
+  id: string;
+  name: string;
+  role: 'AUTHOR' | 'COAUTHOR' | 'REVIEWER';
+  body: string;
+  createdAt: string;
+  /** Taken down by the team: readers no longer see it. */
+  takenDown?: boolean;
+  takenDownReason?: string | null;
+}
+
+/** What a reader wrote under a live article, as the team sees it. */
+export interface ReaderComment {
+  id: string;
+  name: string;
+  body: string;
+  createdAt: string;
+  /** Stopped by the words check: not shown to readers until someone allows it. */
+  held: boolean;
+  replies: ReaderReply[];
+  articleSlug: string;
+  articleTitle: string;
+  articleType: ArticleType;
+  /** Reports nobody has looked at yet. */
+  newReports: number;
+  takenDown?: boolean;
+  takenDownReason?: string | null;
+  takenDownBy?: string | null;
+  takenDownAt?: string | null;
+}
+
+export type ReaderCommentFilter = 'waiting' | 'all' | 'taken-down';
+export type ReaderCommentAction = 'allow' | 'seen' | 'take-down' | 'put-back';
+export interface ReaderCommentList { waiting: number; comments: ReaderComment[] }
+export const REPLY_ROLE_LABEL: Record<ReaderReply['role'], string> = { AUTHOR: 'Author', COAUTHOR: 'Co-author', REVIEWER: 'Reviewing doctor' };
+
 /** Numbers shown on the Health Wiki section tabs. */
 export interface NavCounts {
   pendingContributors: number;
   openTopics: number;
+  /** Readers' comments held by the words check or newly reported. Missing from an API that does not have them yet. */
+  waitingReaderComments?: number;
 }

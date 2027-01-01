@@ -11,6 +11,7 @@ import HealthWikiPage from './HealthWikiPage';
 import ArticleEditorPage from './ArticleEditorPage';
 import ContributorsPage from './ContributorsPage';
 import TopicRequestsPage from './TopicRequestsPage';
+import ReaderCommentsPage from './ReaderCommentsPage';
 import TopicRequestDetailPage from './TopicRequestDetailPage';
 
 beforeEach(() => resetMockHealthWiki());
@@ -21,6 +22,7 @@ const renderAt = (path: string) =>
       <Routes>
         <Route path="/health-wiki" element={<HealthWikiPage />} />
         <Route path="/health-wiki/contributors" element={<ContributorsPage />} />
+        <Route path="/health-wiki/comments" element={<ReaderCommentsPage />} />
         <Route path="/health-wiki/topics" element={<TopicRequestsPage />} />
         <Route path="/health-wiki/topics/:id" element={<TopicRequestDetailPage />} />
         <Route path="/health-wiki/new" element={<ArticleEditorPage />} />
@@ -70,6 +72,24 @@ describe('Article editor', () => {
     expect(screen.queryByText('Reviewer')).not.toBeInTheDocument();
     expect(screen.queryByLabelText('Related condition')).not.toBeInTheDocument();
     expect(screen.getByText(/never the reviewer badge/)).toBeInTheDocument();
+  });
+
+  it('offers a kind only for a Sector update, and at most three topics', async () => {
+    renderAt('/health-wiki/new');
+    await screen.findByLabelText('Title');
+    expect(screen.queryByLabelText('Kind of article')).not.toBeInTheDocument();
+    const topics = screen.getByRole('group', { name: /Topics/ });
+    // A medical article is offered health topics first.
+    expect(within(topics).getAllByRole('button')[0]).toHaveTextContent('Heart health');
+
+    await userEvent.selectOptions(screen.getByLabelText('Article type'), 'SECTOR_UPDATE');
+    await userEvent.selectOptions(screen.getByLabelText('Kind of article'), 'RESEARCH');
+    expect(within(topics).getAllByRole('button')[0]).toHaveTextContent('Digital health');
+    for (const name of ['Digital health', 'AI in healthcare', 'Health policy']) await userEvent.click(within(topics).getByRole('button', { name }));
+    expect(within(topics).getByRole('button', { name: 'Health insurance' })).toBeDisabled();
+    await userEvent.click(within(topics).getByRole('button', { name: 'Digital health' }));
+    expect(within(topics).getByRole('button', { name: 'Health insurance' })).toBeEnabled();
+    expect(within(topics).getAllByRole('button', { pressed: true })).toHaveLength(2);
   });
 
   it('offers only verified doctors as reviewer', async () => {
@@ -256,6 +276,34 @@ describe('Editor extras', () => {
     expect(within(history).getByText('Created draft')).toBeInTheDocument();
   });
 
+  it('says when an approved article is waiting for the date its author chose', async () => {
+    renderAt('/health-wiki/winter-coughs-in-children');
+    expect(await screen.findByText(/readers do not see it yet/)).toBeInTheDocument();
+    expect(screen.getByText('Scheduled')).toBeInTheDocument();
+    expect(screen.queryByText(/Published and visible on Doctor Dekho/)).not.toBeInTheDocument();
+  });
+
+  it('marks a waiting article as Scheduled in the list', async () => {
+    renderAt('/health-wiki');
+    const row = (await screen.findByText('Winter Coughs in Children')).closest('tr')!;
+    expect(within(row).getByText('Scheduled')).toBeInTheDocument();
+  });
+
+  it('shows the co-authors and the working comments from Doctor Dekho, open ones counted', async () => {
+    renderAt('/health-wiki/abdm-and-hospital-records');
+    const panel = await screen.findByRole('region', { name: 'Co-authors and comments' });
+    expect(within(panel).getByText('Rohan Das')).toBeInTheDocument();
+    expect(within(panel).getByText('Invited, not answered yet')).toBeInTheDocument();
+    expect(within(panel).getByText('Comments (1 open)')).toBeInTheDocument();
+    expect(within(panel).getByText('Say that the patient must agree first.')).toBeInTheDocument();
+  });
+
+  it('shows no co-author panel when nobody else worked on the article', async () => {
+    renderAt('/health-wiki/diabetes-type-2');
+    await screen.findByRole('region', { name: 'History' });
+    expect(screen.queryByRole('region', { name: 'Co-authors and comments' })).not.toBeInTheDocument();
+  });
+
   it('offers the governance fields: references and a disclosure', async () => {
     renderAt('/health-wiki/new');
     expect(await screen.findByLabelText(/References/)).toBeInTheDocument();
@@ -333,5 +381,53 @@ describe('Topic requests', () => {
     renderAt('/health-wiki/topics/t5');
     expect(await screen.findByText(/Too broad and promotional/)).toBeInTheDocument();
     expect(screen.queryByRole('button', { name: 'Accept and create draft' })).not.toBeInTheDocument();
+  });
+});
+
+describe('Reader comments', () => {
+  it('lists what is waiting, held first, and shows the count on the section tab', async () => {
+    renderAt('/health-wiki/comments');
+    const items = await screen.findAllByRole('listitem');
+    expect(within(items[0]).getByText('This is a scam.')).toBeInTheDocument();
+    expect(within(items[0]).getByText(/Held: not shown to readers yet/)).toBeInTheDocument();
+    expect(screen.getByText('Reported by 2 readers')).toBeInTheDocument();
+    expect(screen.queryByText('Very clear, thank you.')).not.toBeInTheDocument();
+    await waitFor(() => expect(within(screen.getByRole('link', { name: /Reader comments/ })).getByText('2')).toBeInTheDocument());
+  });
+
+  it('allows a held comment', async () => {
+    renderAt('/health-wiki/comments');
+    await userEvent.click(await screen.findByRole('button', { name: 'Allow' }));
+    await waitFor(() => expect(screen.queryByText(/Held: not shown to readers yet/)).not.toBeInTheDocument());
+  });
+
+  it('takes a comment down only with a reason, keeps it on record, and can put it back', async () => {
+    renderAt('/health-wiki/comments');
+    const item = (await screen.findByText(/My neighbour Sunil/)).closest('li')!;
+    await userEvent.click(within(item).getByRole('button', { name: 'Take down' }));
+    const dialog = await screen.findByRole('dialog');
+    await userEvent.click(within(dialog).getByRole('button', { name: 'Take down' }));
+    expect(within(dialog).getByRole('alert')).toHaveTextContent('Say why');
+    await userEvent.type(within(dialog).getByLabelText('Reason'), "Names another person's illness");
+    await userEvent.click(within(dialog).getByRole('button', { name: 'Take down' }));
+    await waitFor(() => expect(screen.queryByRole('dialog')).not.toBeInTheDocument());
+    expect(within(item).getByText('Taken down')).toBeInTheDocument();
+    expect(within(item).getByText(/Names another person's illness/)).toBeInTheDocument();
+
+    await userEvent.click(screen.getByRole('tab', { name: 'Taken down' }));
+    const down = (await screen.findByText(/My neighbour Sunil/)).closest('li')!;
+    await userEvent.click(within(down).getByRole('button', { name: 'Put back' }));
+    await waitFor(() => expect(within(down).queryByText('Taken down')).not.toBeInTheDocument());
+  });
+
+  it('takes down one reply and leaves the comment', async () => {
+    renderAt('/health-wiki/comments');
+    const item = (await screen.findByText(/My neighbour Sunil/)).closest('li')!;
+    await userEvent.click(within(item).getByRole('button', { name: 'Take this reply down' }));
+    const dialog = await screen.findByRole('dialog', { name: /the reply by Dr. Meera Nair/ });
+    await userEvent.type(within(dialog).getByLabelText('Reason'), 'Sent by mistake');
+    await userEvent.click(within(dialog).getByRole('button', { name: 'Take down' }));
+    await waitFor(() => expect(within(item).getByRole('button', { name: 'Put this reply back' })).toBeInTheDocument());
+    expect(within(item).getByRole('button', { name: 'Take down' })).toBeInTheDocument();
   });
 });

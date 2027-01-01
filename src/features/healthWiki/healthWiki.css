@@ -41,6 +41,14 @@
 .hw-pill-DRAFT { background: #eef0f3; color: #4b5563; }
 .hw-pill-IN_REVIEW { background: #fef3c7; color: #b45309; }
 .hw-pill-PUBLISHED { background: #e6f6ef; color: #0e9f6e; }
+.hw-pill-SCHEDULED { background: #e0ecff; color: #1d4ed8; }
+.hw-pill-co-ACCEPTED { background: #e6f6ef; color: #0e9f6e; }
+.hw-pill-co-INVITED { background: #fef3c7; color: #b45309; }
+.hw-pill-co-DECLINED { background: #f1f5f9; color: #64748b; }
+.hw-together h3 { font-size: 13px; margin: 4px 0 0; }
+.hw-together-people { list-style: none; margin: 0; padding: 0; display: flex; flex-wrap: wrap; gap: 8px 16px; font-size: 13px; }
+.hw-together blockquote { margin: 0; padding-left: 8px; border-left: 2px solid var(--border); font-style: italic; color: var(--muted, #64748b); }
+.hw-together li.hw-resolved { opacity: .6; }
 
 /* editor page */
 .hw-seg { display: inline-flex; border: 1px solid var(--border); border-radius: 8px; overflow: hidden; margin-bottom: 12px; }
@@ -101,6 +109,11 @@
 .hw-editor-content blockquote { border-left: 3px solid var(--primary); margin: 0 0 10px; padding: 2px 12px; color: var(--text-secondary); }
 .hw-editor-content img { max-width: 100%; border-radius: 8px; display: block; margin: 10px 0; }
 .hw-editor-content a { color: var(--primary); }
+.hw-editor-content table { border-collapse: collapse; width: 100%; margin: 10px 0; table-layout: fixed; }
+.hw-editor-content th, .hw-editor-content td { border: 1px solid var(--border); padding: 6px 10px; vertical-align: top; text-align: left; }
+.hw-editor-content th { background: #f3f4f6; font-weight: 600; }
+.hw-editor-content th p, .hw-editor-content td p { margin: 0; }
+.hw-editor-content .selectedCell { background: #e6f4f1; }
 .hw-editor-content p.is-editor-empty:first-child::before { content: 'Start writing in plain language. Use Heading 2 for sections.'; color: var(--text-secondary); float: left; height: 0; pointer-events: none; }
 
 /* Doctor Dekho page replica. Fixed light palette on purpose: the public page is light-only. */
@@ -242,3 +255,29 @@
 .hw-hint { margin: 0; padding: 6px 12px; font-size: 12px; color: var(--text-secondary); border: 1px solid var(--border); border-top: 0; background: #fafafa; }
 .hw-editor-content img.ProseMirror-selectednode { outline: 3px solid var(--primary); outline-offset: 2px; cursor: grab; }
 .dd-refs a { color: var(--dd-teal, var(--primary)); font-weight: 600; word-break: break-word; }
+
+/* Topic chips on the article form */
+.hw-topics { display: flex; flex-wrap: wrap; gap: 6px; max-height: 150px; overflow-y: auto; }
+.hw-topic { padding: 4px 10px; border-radius: 999px; border: 1px solid var(--border); background: #fff; font-size: 12px; font-weight: 600; color: var(--text-primary, #111827); cursor: pointer; }
+.hw-topic:hover:not(:disabled) { border-color: var(--primary); }
+.hw-topic.on { background: var(--primary); border-color: var(--primary); color: #fff; }
+.hw-topic:disabled { opacity: .45; cursor: not-allowed; }
+.hw-topic:focus-visible { outline: 2px solid var(--primary); outline-offset: 2px; }
+
+/* Readers' comments */
+.hw-rc-list { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; }
+.hw-rc { padding: 16px; border-bottom: 1px solid var(--border); display: flex; flex-direction: column; gap: 6px; }
+.hw-rc:last-child { border-bottom: 0; }
+.hw-rc.down > .hw-rc-body, .hw-rc-replies li.down > .hw-rc-body { color: var(--muted, #64748b); text-decoration: line-through; }
+.hw-rc-head { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; font-size: 13px; }
+.hw-rc-on { font-size: 12px; }
+.hw-rc-on a { color: var(--primary); font-weight: 600; }
+.hw-rc-body { margin: 0; font-size: 14px; line-height: 1.5; white-space: pre-line; overflow-wrap: anywhere; }
+.hw-rc-why { margin: 0; font-size: 12px; background: #f8fafc; border: 1px solid var(--border); border-radius: 8px; padding: 8px 10px; }
+.hw-rc-replies { list-style: none; margin: 4px 0 0 8px; padding: 0 0 0 12px; border-left: 2px solid var(--border); display: flex; flex-direction: column; gap: 10px; }
+.hw-rc-replies li { display: flex; flex-direction: column; gap: 4px; }
+.hw-rc-actions { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 4px; }
+.hw-pill-rc-held { background: #fef3c7; color: #b45309; display: inline-flex; align-items: center; gap: 4px; }
+.hw-pill-rc-down { background: #f1f5f9; color: #475569; }
+.hw-rc-quote { margin: 0 0 12px; padding: 8px 12px; border-left: 3px solid var(--border); background: #f8fafc; font-size: 13px; white-space: pre-line; overflow-wrap: anywhere; max-height: 160px; overflow: auto; }
+.hw-rc-reason { width: 100%; box-sizing: border-box; border: 1px solid var(--border); border-radius: 8px; padding: 8px 10px; font: inherit; }

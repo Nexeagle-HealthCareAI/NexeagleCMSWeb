@@ -47,7 +47,7 @@ export default function ContributorsPage() {
 
   const rows = useMemo(() => {
     const q = query.trim().toLowerCase();
-    return people.filter((p) => (!type || p.type === type) && (!status || p.status === status) && (!q || `${p.fullName} ${p.mobile}`.toLowerCase().includes(q)));
+    return people.filter((p) => (!type || p.type === type) && (!status || p.status === status) && (!q || `${p.fullName} ${p.mobile ?? ''}`.toLowerCase().includes(q)));
   }, [people, type, status, query]);
 
   const resend = async (c: Contributor) => {
@@ -113,7 +113,7 @@ export default function ContributorsPage() {
                       <div className="hw-slug">{c.speciality || c.roleTitle || 'Profile not filled in yet'}</div>
                     </td>
                     <td>{CONTRIBUTOR_TYPE_LABEL[c.type]}</td>
-                    <td>{c.type === 'STAFF' ? <span className="hw-muted">Staff</span> : c.mobile}</td>
+                    <td>{c.type === 'STAFF' ? <span className="hw-muted">Staff</span> : c.mobile || <span className="hw-muted" title="Joined with an email address. Notices go by email.">Signs in by email</span>}</td>
                     <td>
                       {isDoctor(c.type)
                         ? (c.registrationNumber ? `Reg. ${c.registrationNumber}, ${c.registrationCouncil ?? ''}` : <span className="hw-muted">Not provided</span>)

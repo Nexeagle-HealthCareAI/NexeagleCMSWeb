@@ -45,7 +45,7 @@ export default function InviteDialog({ onClose, onInvited }: Props) {
         <select id="inv-type" value={type} onChange={(e) => setType(e.target.value as InviteType)}>
           <option value="INDEPENDENT_DOCTOR">Independent doctor</option>
           <option value="HEALTH_WORKER">Health worker</option>
-          <option value="WRITER">Writer / technologist</option>
+          <option value="WRITER">Researcher, technologist or writer</option>
         </select>
       </div>
       <div className="hw-field">

@@ -2,8 +2,9 @@ import { useEffect, useRef, useState } from 'react';
 import { EditorContent, useEditor, useEditorState } from '@tiptap/react';
 import StarterKit from '@tiptap/starter-kit';
 import Image from '@tiptap/extension-image';
+import { TableKit } from '@tiptap/extension-table';
 import { Markdown } from '@tiptap/markdown';
-import { Bold, Italic, List, ListOrdered, Quote, Link2, ImagePlus, Undo2, Redo2 } from 'lucide-react';
+import { Bold, Italic, List, ListOrdered, Quote, Link2, ImagePlus, Table as TableIcon, Undo2, Redo2 } from 'lucide-react';
 import { toast } from 'sonner';
 import { errorMessage } from '../services/healthWikiService';
 import { IMAGE_ACCEPT, ImageProblem, prepareImage } from './prepareImage';
@@ -32,6 +33,8 @@ export default function TiptapEditor({ initialMarkdown, disabled, onChange, uplo
     extensions: [
       StarterKit.configure({ heading: { levels: [2, 3] }, link: { openOnClick: false, autolink: false } }),
       Image,
+      // Writers add tables on Doctor Dekho. Without this an article with a table would lose it when saved from here.
+      TableKit.configure({ table: { resizable: false } }),
       Markdown,
     ],
     content: initialMarkdown,
@@ -81,6 +84,7 @@ export default function TiptapEditor({ initialMarkdown, disabled, onChange, uplo
       imageAt: e?.isActive('image') ? e.state.selection.from : -1,
       canUndo: e?.can().undo() ?? false,
       canRedo: e?.can().redo() ?? false,
+      table: e?.isActive('table') ?? false,
     }),
   });
 
@@ -166,10 +170,21 @@ export default function TiptapEditor({ initialMarkdown, disabled, onChange, uplo
           <input type="file" accept={IMAGE_ACCEPT} hidden disabled={off || uploading}
             onChange={(e) => { onPickImage(e.target.files?.[0]); e.target.value = ''; }} />
         </label>
+        <button type="button" className={tb(s.table)} title="Table" aria-label="Table" disabled={off || s.table} onClick={() => editor.chain().focus().insertTable({ rows: 3, cols: 3, withHeaderRow: true }).run()}><TableIcon size={15} /></button>
         <span className="hw-sep" />
         <button type="button" className="hw-tb" title="Undo" disabled={off || !s.canUndo} onClick={() => editor.chain().focus().undo().run()}><Undo2 size={15} /></button>
         <button type="button" className="hw-tb" title="Redo" disabled={off || !s.canRedo} onClick={() => editor.chain().focus().redo().run()}><Redo2 size={15} /></button>
       </div>
+      {s.table && !off && (
+        <div className="hw-linkbar" role="group" aria-label="Table">
+          <span className="hw-label" style={{ margin: 0 }}>Table</span>
+          <button type="button" className="hw-btn hw-sm" onClick={() => editor.chain().focus().addRowAfter().run()}>Add row</button>
+          <button type="button" className="hw-btn hw-sm" onClick={() => editor.chain().focus().addColumnAfter().run()}>Add column</button>
+          <button type="button" className="hw-btn hw-sm" onClick={() => editor.chain().focus().deleteRow().run()}>Delete row</button>
+          <button type="button" className="hw-btn hw-sm" onClick={() => editor.chain().focus().deleteColumn().run()}>Delete column</button>
+          <button type="button" className="hw-btn hw-sm" onClick={() => editor.chain().focus().deleteTable().run()}>Delete table</button>
+        </div>
+      )}
 
       {linkOpen && (
         <div className="hw-inline-box">

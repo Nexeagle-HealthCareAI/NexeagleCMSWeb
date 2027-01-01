@@ -1,4 +1,4 @@
-import type { ArticlePayload, Contributor, HealthArticle, HistoryEntry, InviteContributorPayload, NavCounts, TopicDecision, TopicRequest } from '../types';
+import type { ArticlePayload, Contributor, HealthArticle, HistoryEntry, InviteContributorPayload, NavCounts, ReaderComment, ReaderCommentAction, ReaderCommentFilter, ReaderCommentList, TopicDecision, TopicRequest } from '../types';
 
 // In-memory stand-in used when VITE_HEALTH_WIKI_MOCK=true. Example data only; resets on reload.
 const person = (c: Partial<Contributor> & Pick<Contributor, 'contributorId' | 'type' | 'fullName' | 'mobile' | 'status'>): Contributor => ({
@@ -50,6 +50,18 @@ const seedArticles = (): HealthArticle[] => [
     description: 'What the Ayushman Bharat Digital Mission means for how hospitals store and share patient records.',
     content: '## What is changing\n\nHospitals are linking patient records to a national ID so that records can follow the patient.\n\n## What it means for hospitals\n\n- Digital records instead of paper files\n- Consent-based sharing between hospitals',
     relatedConditionSlug: null, authorContributorId: 'c7', reviewerContributorId: null, status: 'IN_REVIEW', publishedAt: null, updatedAt: '2026-10-03T08:00:00Z',
+    coAuthors: [{ contributorId: 'x1', name: 'Rohan Das', status: 'ACCEPTED' }, { contributorId: 'x2', name: 'Asha Verma', status: 'INVITED' }],
+    comments: [
+      { authorName: 'Rohan Das', quote: 'records can follow the patient', body: 'Say that the patient must agree first.', createdAt: '2026-10-02T09:00:00Z', resolved: false },
+      { authorName: 'Asha Verma', quote: null, body: 'Shorter title, please.', createdAt: '2026-10-01T09:00:00Z', resolved: true },
+    ],
+  },
+  {
+    ...base, slug: 'winter-coughs-in-children', type: 'MEDICAL', title: 'Winter Coughs in Children',
+    description: 'When a cough needs a doctor.',
+    content: '## Most coughs pass\n\nMost coughs pass in a week.',
+    relatedConditionSlug: null, authorContributorId: 'c10', reviewerContributorId: 'c1', status: 'PUBLISHED', publishedAt: '2026-10-04T08:00:00Z', updatedAt: '2026-10-04T08:00:00Z',
+    scheduledFor: '2099-01-05T03:30:00Z',
   },
 ];
 let articles = seedArticles();
@@ -96,7 +108,19 @@ const findPerson = (id: string) => {
 };
 
 /** Test helper: put every in-memory list back to its starting data. */
+const seedReaderComments = (): ReaderComment[] => [
+  { id: 'rc1', name: 'Angry reader', body: 'This is a scam.', createdAt: '2026-10-05T09:00:00Z', held: true, replies: [], articleSlug: 'diabetes-type-2', articleTitle: 'Understanding Type 2 Diabetes', articleType: 'MEDICAL', newReports: 0 },
+  {
+    id: 'rc2', name: 'Arif K', body: 'My neighbour Sunil was treated for this at home last year.', createdAt: '2026-10-04T09:00:00Z', held: false, articleSlug: 'diabetes-type-2', articleTitle: 'Understanding Type 2 Diabetes', articleType: 'MEDICAL', newReports: 2,
+    replies: [{ id: 'rr1', name: 'Dr. Meera Nair', role: 'REVIEWER', body: 'Please do not share other people\'s details here.', createdAt: '2026-10-04T12:00:00Z' }],
+  },
+  { id: 'rc3', name: 'Sunita', body: 'Very clear, thank you.', createdAt: '2026-10-03T09:00:00Z', held: false, replies: [], articleSlug: 'diabetes-type-2', articleTitle: 'Understanding Type 2 Diabetes', articleType: 'MEDICAL', newReports: 0 },
+];
+let readerComments = seedReaderComments();
+const commentWaits = (c: ReaderComment) => !c.takenDown && (c.held || c.newReports > 0);
+
 export const resetMockHealthWiki = () => {
+  readerComments = seedReaderComments();
   contributors = seedContributors();
   articles = seedArticles();
   topics = seedTopics();
@@ -221,6 +245,27 @@ export const mockHealthWiki = {
     }
     return wait({ ...t });
   },
+  listReaderComments: (filter: ReaderCommentFilter): Promise<ReaderCommentList> => {
+    const rank = (c: ReaderComment) => (c.takenDown ? 0 : c.held ? 2 : c.newReports > 0 ? 1 : 0);
+    const shown = readerComments.filter((c) => (filter === 'all' ? true : filter === 'taken-down' ? c.takenDown || c.replies.some((r) => r.takenDown) : commentWaits(c)));
+    return wait({ waiting: readerComments.filter(commentWaits).length, comments: [...shown].sort((a, b) => rank(b) - rank(a) || b.createdAt.localeCompare(a.createdAt)).map((c) => ({ ...c, replies: [...c.replies] })) });
+  },
+  readerCommentAction: (id: string, what: ReaderCommentAction, reason?: string): Promise<ReaderComment> => {
+    const parent = readerComments.find((c) => c.id === id || c.replies.some((r) => r.id === id));
+    if (!parent) throw new Error('Comment not found.');
+    const reply = parent.replies.find((r) => r.id === id);
+    if (what === 'take-down') {
+      const why = (reason ?? '').trim();
+      if (why.length < 5) throw new Error('Say why the comment is being taken down.');
+      if (reply) Object.assign(reply, { takenDown: true, takenDownReason: why });
+      else Object.assign(parent, { takenDown: true, takenDownReason: why, takenDownBy: 'You', takenDownAt: now() });
+    } else if (what === 'put-back') {
+      if (reply) Object.assign(reply, { takenDown: false, takenDownReason: null });
+      else Object.assign(parent, { takenDown: false, takenDownReason: null, takenDownBy: null, takenDownAt: null });
+    } else if (what === 'allow') parent.held = false;
+    else parent.newReports = 0;
+    return wait({ ...parent, replies: [...parent.replies] });
+  },
   navCounts: (): Promise<NavCounts> =>
-    wait({ pendingContributors: contributors.filter((c) => c.status === 'PENDING').length, openTopics: topics.filter((t) => t.status === 'SUBMITTED').length }),
+    wait({ pendingContributors: contributors.filter((c) => c.status === 'PENDING').length, openTopics: topics.filter((t) => t.status === 'SUBMITTED').length, waitingReaderComments: readerComments.filter(commentWaits).length }),
 };

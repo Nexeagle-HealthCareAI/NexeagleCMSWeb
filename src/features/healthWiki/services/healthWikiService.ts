@@ -1,7 +1,7 @@
 import { api } from '../../../services/api';
 import { HEALTH_WIKI_MOCK } from '../access';
 import { toast } from 'sonner';
-import type { ArticlePayload, Contributor, HealthArticle, HistoryEntry, InviteContributorPayload, NavCounts, TopicDecision, TopicRequest } from '../types';
+import type { ArticlePayload, Contributor, HealthArticle, HistoryEntry, InviteContributorPayload, NavCounts, ReaderComment, ReaderCommentAction, ReaderCommentFilter, ReaderCommentList, TopicDecision, TopicRequest } from '../types';
 import { mockHealthWiki } from './mockHealthWiki';
 
 // The CMS API passes the EasyHMS answer through unchanged. Lists come back wrapped ({ articles }), and a change to an article or a
@@ -70,6 +70,11 @@ const real = {
       : { ...(d.writerContributorId ? { writerContributorId: d.writerContributorId } : {}), ...(d.contentTeam ? { contentTeam: true } : {}) };
     return (await api.post(`/health-wiki/topic-requests/${enc(id)}/${path}`, body)).data.data as TopicRequest;
   },
+  /** Readers' comments on every article: what is waiting (held or newly reported), everything, or what was taken down. */
+  listReaderComments: async (filter: ReaderCommentFilter) => (await api.get('/health-wiki/reader-comments', { params: { filter } })).data.data as ReaderCommentList,
+  /** allow a held comment, mark reports as seen, take a comment or reply down (a reason is required) or put it back. Answers the whole comment. */
+  readerCommentAction: async (id: string, what: ReaderCommentAction, reason?: string) =>
+    (await api.post(`/health-wiki/reader-comments/${enc(id)}/${what}`, what === 'take-down' ? { reason } : {})).data.data as ReaderComment,
   navCounts: async () => (await api.get('/health-wiki/summary')).data.data as NavCounts,
 };
 

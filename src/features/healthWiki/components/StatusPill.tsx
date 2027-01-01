@@ -1,6 +1,8 @@
 import { STATUS_LABEL, TOPIC_STATUS_LABEL, TYPE_LABEL, contributorStatusLabel, type ArticleStatus, type ArticleType, type ContributorStatus, type ContributorType, type TopicStatus } from '../types';
 
-export default function StatusPill({ status }: { status: ArticleStatus }) {
+export default function StatusPill({ status, waiting = false }: { status: ArticleStatus; waiting?: boolean }) {
+  // Approved, and hidden from readers until the date its author chose.
+  if (waiting) return <span className="hw-pill hw-pill-SCHEDULED">Scheduled</span>;
   return <span className={`hw-pill hw-pill-${status}`}>{STATUS_LABEL[status]}</span>;
 }
 

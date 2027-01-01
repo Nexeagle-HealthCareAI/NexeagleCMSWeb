@@ -59,7 +59,7 @@ export default function VerifyDialog({ contributor: c, onClose, onDecided }: Pro
             {row('Organisation', c.organisation)}
           </>
         )}
-        {row('WhatsApp', c.mobile)}
+        {row('WhatsApp', c.mobile || 'None. Signs in by email.')}
       </dl>
       {doctor && (
         <div className="hw-banner info">
