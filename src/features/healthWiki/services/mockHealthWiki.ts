@@ -1,4 +1,4 @@
-import type { ArticlePayload, Contributor, HealthArticle, HistoryEntry, InviteContributorPayload, NavCounts, ReaderComment, ReaderCommentAction, ReaderCommentFilter, ReaderCommentList, TopicDecision, TopicRequest } from '../types';
+import type { ArticlePayload, Contributor, HealthArticle, HindiAction, HindiText, HindiVersion, HistoryEntry, InviteContributorPayload, NavCounts, ReaderComment, ReaderCommentAction, ReaderCommentFilter, ReaderCommentList, TopicDecision, TopicRequest } from '../types';
 
 // In-memory stand-in used when VITE_HEALTH_WIKI_MOCK=true. Example data only; resets on reload.
 const person = (c: Partial<Contributor> & Pick<Contributor, 'contributorId' | 'type' | 'fullName' | 'mobile' | 'status'>): Contributor => ({
@@ -117,10 +117,28 @@ const seedReaderComments = (): ReaderComment[] => [
   { id: 'rc3', name: 'Sunita', body: 'Very clear, thank you.', createdAt: '2026-10-03T09:00:00Z', held: false, replies: [], articleSlug: 'diabetes-type-2', articleTitle: 'Understanding Type 2 Diabetes', articleType: 'MEDICAL', newReports: 0 },
 ];
 let readerComments = seedReaderComments();
+// Hindi versions by article slug: the working copy, and what readers see.
+type MockHindi = { text: HindiText; status: HindiVersion['status']; live: HindiText | null; machine: boolean; note: string | null; approvedBy: string | null };
+let hindi: Record<string, MockHindi> = {};
+const hindiView = (slug: string): HindiVersion => {
+  const a = find(slug);
+  const h = hindi[slug];
+  const sector = a.type === 'SECTOR_UPDATE';
+  const doctor = contributors.find((c) => c.contributorId === a.reviewerContributorId)?.fullName ?? null;
+  const published = a.status === 'PUBLISHED';
+  return {
+    slug, articleType: a.type, english: { title: a.title, description: a.description ?? null, content: a.content },
+    hindi: h ? { ...h.text } : null, status: h?.status ?? 'NONE', live: !!h?.live, outOfDate: false, machineDrafted: !!h?.machine,
+    reviewerNote: h?.note ?? null, updatedAt: h ? now() : null, canEdit: published && h?.status !== 'IN_REVIEW', publishesDirectly: sector,
+    canSubmit: published && h?.status === 'DRAFT' && (sector || !!doctor), canTakeDown: !!h?.live, reviewerName: sector ? null : doctor,
+    approvedByName: h?.approvedBy ?? null, publishedAt: h?.live ? now() : null,
+  };
+};
 const commentWaits = (c: ReaderComment) => !c.takenDown && (c.held || c.newReports > 0);
 
 export const resetMockHealthWiki = () => {
   readerComments = seedReaderComments();
+  hindi = {};
   contributors = seedContributors();
   articles = seedArticles();
   topics = seedTopics();
@@ -265,6 +283,32 @@ export const mockHealthWiki = {
     } else if (what === 'allow') parent.held = false;
     else parent.newReports = 0;
     return wait({ ...parent, replies: [...parent.replies] });
+  },
+  getHindi: async (slug: string): Promise<HindiVersion> => wait(hindiView(slug)),
+  saveHindi: async (slug: string, text: HindiText): Promise<HindiVersion> => {
+    if (!text.title.trim()) throw new Error('Give the Hindi version a title.');
+    const h = hindi[slug];
+    hindi[slug] = { text: { ...text }, status: 'DRAFT', live: h?.live ?? null, machine: h?.machine ?? false, note: h?.note ?? null, approvedBy: h?.approvedBy ?? null };
+    return wait(hindiView(slug));
+  },
+  hindiAction: async (slug: string, what: HindiAction, body: { replace?: boolean; reason?: string } = {}): Promise<HindiVersion> => {
+    const a = find(slug);
+    const h = hindi[slug];
+    if (what === 'draft') {
+      if (h?.text.content.trim() && !body.replace) throw new Error('There is already Hindi text. A new draft would replace it.');
+      hindi[slug] = { text: { title: `${a.title} (हिन्दी)`, description: null, content: 'यह एक उदाहरण मसौदा है।' }, status: 'DRAFT', live: h?.live ?? null, machine: true, note: null, approvedBy: h?.approvedBy ?? null };
+    } else if (what === 'submit') {
+      if (!h) throw new Error('Write the Hindi version first.');
+      if (a.type === 'SECTOR_UPDATE') Object.assign(h, { status: 'PUBLISHED', live: { ...h.text }, note: null, approvedBy: 'You' });
+      else if (a.reviewerContributorId) Object.assign(h, { status: 'IN_REVIEW', note: null });
+      else throw new Error('No doctor on the Health Wiki is named on this medical article, so nobody can check its Hindi.');
+    } else {
+      const why = (body.reason ?? '').trim();
+      if (!h?.live) throw new Error('Readers see no Hindi version of this article.');
+      if (why.length < 3) throw new Error('Say why it is being taken down.');
+      Object.assign(h, { status: 'DRAFT', live: null, approvedBy: null, note: `Taken down by the NexEagle team: ${why}` });
+    }
+    return wait(hindiView(slug));
   },
   navCounts: (): Promise<NavCounts> =>
     wait({ pendingContributors: contributors.filter((c) => c.status === 'PENDING').length, openTopics: topics.filter((t) => t.status === 'SUBMITTED').length, waitingReaderComments: readerComments.filter(commentWaits).length }),

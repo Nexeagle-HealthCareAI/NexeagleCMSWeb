@@ -6,7 +6,8 @@ import { MemoryRouter, Route, Routes } from 'react-router-dom';
 vi.mock('../access', () => ({ HEALTH_WIKI_MOCK: true, canUseHealthWiki: () => true }));
 vi.mock('sonner', () => ({ toast: { success: vi.fn(), error: vi.fn() } }));
 
-import { resetMockHealthWiki } from '../services/mockHealthWiki';
+import { mockHealthWiki, resetMockHealthWiki } from '../services/mockHealthWiki';
+import HindiVersionPage from './HindiVersionPage';
 import HealthWikiPage from './HealthWikiPage';
 import ArticleEditorPage from './ArticleEditorPage';
 import ContributorsPage from './ContributorsPage';
@@ -27,6 +28,7 @@ const renderAt = (path: string) =>
         <Route path="/health-wiki/topics/:id" element={<TopicRequestDetailPage />} />
         <Route path="/health-wiki/new" element={<ArticleEditorPage />} />
         <Route path="/health-wiki/:slug" element={<ArticleEditorPage />} />
+        <Route path="/health-wiki/:slug/hindi" element={<HindiVersionPage />} />
       </Routes>
     </MemoryRouter>,
   );
@@ -429,5 +431,65 @@ describe('Reader comments', () => {
     await userEvent.click(within(dialog).getByRole('button', { name: 'Take down' }));
     await waitFor(() => expect(within(item).getByRole('button', { name: 'Put this reply back' })).toBeInTheDocument());
     expect(within(item).getByRole('button', { name: 'Take down' })).toBeInTheDocument();
+  });
+});
+
+describe('Hindi versions', () => {
+  it('shows on a published article where its Hindi version stands, and leads to its page', async () => {
+    renderAt('/health-wiki/diabetes-type-2');
+    const card = (await screen.findByRole('heading', { name: 'Hindi version' })).closest('section')!;
+    await waitFor(() => expect(within(card).getByText('Not started')).toBeInTheDocument());
+    expect(within(card).getByRole('link', { name: 'Write the Hindi version' })).toHaveAttribute('href', '/health-wiki/diabetes-type-2/hindi');
+  });
+
+  it('does not offer a Hindi version before the article is published', async () => {
+    renderAt('/health-wiki/thyroid-basics');
+    await screen.findByDisplayValue('Thyroid Basics');
+    expect(screen.queryByRole('heading', { name: 'Hindi version' })).not.toBeInTheDocument();
+  });
+
+  it("starts a medical article's Hindi from a draft and sends it to the article's doctor, never live from here", async () => {
+    renderAt('/health-wiki/diabetes-type-2/hindi');
+    await userEvent.click(await screen.findByRole('button', { name: 'Make a Hindi draft' }));
+    expect(await screen.findByDisplayValue('Understanding Type 2 Diabetes (हिन्दी)')).toBeInTheDocument();
+    expect(screen.getByText(/started as an automatic translation/)).toBeInTheDocument();
+    expect(screen.getByText(/Dr. Meera Nair checks the Hindi before readers see it/)).toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: 'Publish Hindi version' })).not.toBeInTheDocument();
+
+    await userEvent.click(screen.getByRole('button', { name: 'Send to the doctor' }));
+    expect(await screen.findByText("With the article's doctor")).toBeInTheDocument();
+    expect(screen.getByText(/Waiting for Dr. Meera Nair/)).toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: 'Save draft' })).not.toBeInTheDocument();
+    expect(screen.getByLabelText('Title in Hindi')).toBeDisabled();
+  });
+
+  it('asks before a new draft replaces Hindi text that is already there', async () => {
+    await mockHealthWiki.saveHindi('diabetes-type-2', { title: 'मधुमेह', description: null, content: 'हाथ से लिखा पाठ।' });
+    renderAt('/health-wiki/diabetes-type-2/hindi');
+    await userEvent.click(await screen.findByRole('button', { name: 'Make a new draft' }));
+    expect(screen.getByText('This replaces the Hindi text below.')).toBeInTheDocument();
+    await userEvent.click(screen.getByRole('button', { name: 'Keep the text' }));
+    expect(screen.getByDisplayValue('मधुमेह')).toBeInTheDocument();
+  });
+
+  it("publishes a sector update's Hindi, and takes it down only with a reason, keeping the text", async () => {
+    await mockHealthWiki.approveArticle('abdm-and-hospital-records');
+    await mockHealthWiki.saveHindi('abdm-and-hospital-records', { title: 'एबीडीएम', description: null, content: 'अस्पताल के रिकॉर्ड बदल रहे हैं।' });
+    renderAt('/health-wiki/abdm-and-hospital-records/hindi');
+    await userEvent.click(await screen.findByRole('button', { name: 'Publish Hindi version' }));
+    expect(await screen.findByText('Live')).toBeInTheDocument();
+    expect(screen.getByText(/Readers can switch this article to Hindi/)).toBeInTheDocument();
+
+    await userEvent.click(screen.getByRole('button', { name: 'Take the Hindi version down' }));
+    const dialog = await screen.findByRole('dialog');
+    await userEvent.click(within(dialog).getByRole('button', { name: 'Take it down' }));
+    expect(within(dialog).getByRole('alert')).toHaveTextContent('Say why');
+    await userEvent.type(within(dialog).getByLabelText('Why is it being taken down?'), 'A dose is wrong in the Hindi');
+    await userEvent.click(within(dialog).getByRole('button', { name: 'Take it down' }));
+    await waitFor(() => expect(screen.queryByRole('dialog')).not.toBeInTheDocument());
+    expect(screen.getByText('Draft')).toBeInTheDocument();
+    expect(screen.getByText(/A dose is wrong in the Hindi/)).toBeInTheDocument();
+    expect(screen.getByDisplayValue('एबीडीएम')).toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: 'Take the Hindi version down' })).not.toBeInTheDocument();
   });
 });

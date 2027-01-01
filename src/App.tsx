@@ -41,6 +41,7 @@ import ArticleEditorPage from './features/healthWiki/pages/ArticleEditorPage';
 import ContributorsPage from './features/healthWiki/pages/ContributorsPage';
 import TopicRequestsPage from './features/healthWiki/pages/TopicRequestsPage';
 import ReaderCommentsPage from './features/healthWiki/pages/ReaderCommentsPage';
+import HindiVersionPage from './features/healthWiki/pages/HindiVersionPage';
 import TopicRequestDetailPage from './features/healthWiki/pages/TopicRequestDetailPage';
 import { canUseHealthWiki } from './features/healthWiki/access';
 import WorkBoardPage from './features/work/pages/WorkBoardPage';
@@ -258,6 +259,7 @@ function App() {
             <Route path="health-wiki/topics/:id" element={<RequireHealthWiki><TopicRequestDetailPage /></RequireHealthWiki>} />
             <Route path="health-wiki/new" element={<RequireHealthWiki><ArticleEditorPage key="new" /></RequireHealthWiki>} />
             <Route path="health-wiki/:slug" element={<RequireHealthWiki><ArticleEditorPage key="edit" /></RequireHealthWiki>} />
+            <Route path="health-wiki/:slug/hindi" element={<RequireHealthWiki><HindiVersionPage /></RequireHealthWiki>} />
             {/* What is left of Marketing: the demo logins log. */}
             <Route path="demo-logins" element={<RequirePermission perm="marketing.view"><MarketingPage key="demo" section="demo" /></RequirePermission>} />
             <Route path="marketing" element={<RequireMarketing><MarketingHome /></RequireMarketing>} />
